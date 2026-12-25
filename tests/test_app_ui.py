@@ -146,6 +146,54 @@ def test_analytics_shows_kpis_after_search() -> None:
     assert values["Popular destination"] == "Research Block"
 
 
+def test_route_history_empty_state() -> None:
+    at = _new_app()
+    _go_to(at, "Route History")
+    assert any("No route searches recorded" in (info.value or "") for info in at.info)
+
+
+def test_route_history_shows_records_and_exports() -> None:
+    at = _new_app()
+    _plan_route(at, "main_gate", "research_block", "Dijkstra")
+    _go_to(at, "Route History")
+    assert not at.exception
+
+    assert len(at.dataframe) >= 1
+    labels = [s.label for s in at.selectbox]
+    assert any("Select a record" in label for label in labels)
+    download_labels = [b.label for b in at.download_button]
+    assert "Export CSV" in download_labels
+    assert "Export JSON" in download_labels
+
+
+def test_route_history_clear_requires_confirmation() -> None:
+    at = _new_app()
+    _plan_route(at, "main_gate", "research_block", "Dijkstra")
+    _go_to(at, "Route History")
+
+    clear_buttons = [b for b in at.button if b.label == "Clear history"]
+    assert clear_buttons and clear_buttons[0].disabled
+
+    confirm = [c for c in at.checkbox if c.label.startswith("Confirm deletion")]
+    assert confirm
+    confirm[0].set_value(True)
+    at.run()
+
+    clear_buttons = [b for b in at.button if b.label == "Clear history"]
+    clear_buttons[0].click()
+    at.run()
+    assert any("No route searches recorded" in (info.value or "") for info in at.info)
+
+
+def test_overview_quick_navigation() -> None:
+    at = _new_app()
+    plan_buttons = [b for b in at.button if "Plan a route" in b.label]
+    assert plan_buttons
+    plan_buttons[0].click()
+    at.run()
+    assert at.radio[0].value == "Route Planner"
+
+
 def test_route_calculation_creates_history_record() -> None:
     at = _new_app()
     _plan_route(at, "main_gate", "research_block", "Dijkstra")
