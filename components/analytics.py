@@ -9,7 +9,7 @@ import streamlit as st
 
 import config
 from analysis.analytics import HistoryAnalytics
-from components.ui import metric_row, page_header
+from components.ui import metric_grid, page_header
 from services.route_history import RouteHistory
 
 
@@ -31,7 +31,7 @@ def render_analytics(history: RouteHistory) -> None:
     analytics = HistoryAnalytics(history)
     kpis = analytics.kpis(records)
 
-    metric_row(
+    metric_grid(
         [
             ("Total searches", kpis["total_searches"], "Recorded route calculations"),
             ("Most used algorithm", kpis["most_used_algorithm"] or "—", "Highest-frequency algorithm"),
@@ -47,7 +47,8 @@ def render_analytics(history: RouteHistory) -> None:
             ),
             ("Popular destination", kpis["most_popular_destination"] or "—", "Most frequent destination"),
             ("Popular start", kpis["most_popular_source"] or "—", "Most frequent starting location"),
-        ]
+        ],
+        per_row=3,
     )
 
     st.divider()
