@@ -16,6 +16,7 @@ import streamlit as st
 import config
 from components.about import render_about
 from components.algorithm_lab import render_algorithm_lab
+from components.analytics import render_analytics
 from components.dashboard import render_dashboard
 from components.environment_simulator import render_environment_simulator
 from components.route_planner import render_route_planner
@@ -108,6 +109,8 @@ def main() -> None:
         _render_campus_map_page(campus_map)
     elif page == "Route Planner":
         render_route_planner(campus_map, service)
+    elif page == "Analytics Dashboard":
+        render_analytics(history)
     elif page == "Environment Simulator":
         render_environment_simulator(campus_map, simulator, service)
     elif page == "Algorithm Lab":
