@@ -321,7 +321,7 @@ validation rules.
 
 | Milestone | Scope | Status |
 | --- | --- | --- |
-| 1 | GitHub repository & project scaffolding | In progress |
+| 1 | GitHub repository & project scaffolding | ✅ Complete |
 | 2 | Campus graph data model & OOP architecture | Planned |
 | 3 | BFS, Dijkstra, A\* implementations | Planned |
 | 4 | Algorithm unit tests & validation | Planned |

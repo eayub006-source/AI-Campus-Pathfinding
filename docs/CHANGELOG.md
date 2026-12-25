@@ -17,8 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `DEVELOPMENT.md`, `CHANGELOG.md`.
 - `LICENSE` — MIT.
 
+### Added (repository)
+- Published the repository to GitHub as a **private** repository:
+  `https://github.com/eayub006-source/AI-Campus-Pathfinding`.
+- Initial commit `8f1cf6b` (scaffolding) and `62b107e` (MIT LICENSE) pushed to
+  `main`.
+
 ### Notes
-- GitHub repository publication is pending access (see README / project chat).
 - Application functionality (algorithms, UI, tests) is planned for Milestones
   2–10 and is **not** implemented yet.
 
