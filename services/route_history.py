@@ -23,6 +23,7 @@ import config
 from core.models import RouteResult
 from core.route_record import RouteRecord
 from services.history_store import HistoryStore, create_history_store
+from services.result_adapter import record_from_any
 
 
 class RouteHistoryError(RuntimeError):
@@ -54,6 +55,28 @@ class RouteHistory:
             search_id=search_id,
             timestamp=timestamp,
         )
+        return self._save(record)
+
+    def record_any(
+        self,
+        source: object,
+        campus_map: Any | None = None,
+        environment: Optional[Dict[str, Any]] = None,
+        search_id: str | None = None,
+        timestamp: str | None = None,
+    ) -> RouteRecord:
+        """Store a :class:`RouteResult` **or** a standard result dictionary."""
+        return self._save(
+            record_from_any(
+                source,
+                campus_map=campus_map,
+                environment=environment,
+                search_id=search_id,
+                timestamp=timestamp,
+            )
+        )
+
+    def _save(self, record: RouteRecord) -> RouteRecord:
         try:
             self.store.add(record)
         except Exception as exc:  # surface a domain-specific error
