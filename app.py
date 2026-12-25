@@ -23,6 +23,8 @@ from components.sidebar import render_sidebar
 from components.ui import inject_styles
 from core.campus_map import CampusMap, CampusMapError
 from core.environment import EnvironmentSimulator
+from services.history_store import InMemoryHistoryStore
+from services.route_history import RouteHistory
 from services.route_service import RouteService
 
 
@@ -48,6 +50,13 @@ def _init_state() -> None:
     st.session_state.previous_result = None
     st.session_state.auto_recalc = True
     st.session_state.initialised = True
+
+    # Route history. Falls back to an in-memory store if no persistent store is
+    # available (for example a read-only filesystem), so the app never breaks.
+    try:
+        st.session_state.history = RouteHistory()
+    except Exception:
+        st.session_state.history = RouteHistory(store=InMemoryHistoryStore())
 
 
 def _build_campus_map() -> CampusMap:
@@ -88,7 +97,8 @@ def main() -> None:
     campus_map: CampusMap = _build_campus_map()
     st.session_state.campus_map = campus_map
     simulator: EnvironmentSimulator = EnvironmentSimulator(campus_map)
-    service: RouteService = RouteService(campus_map, simulator)
+    history: RouteHistory = st.session_state.history
+    service: RouteService = RouteService(campus_map, simulator, history=history)
 
     page = render_sidebar(campus_map, simulator)
 

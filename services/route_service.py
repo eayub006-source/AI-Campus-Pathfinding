@@ -20,18 +20,26 @@ from core.campus_map import CampusMap, CampusMapError
 from core.environment import EnvironmentSimulator
 from core.models import RouteResult
 from core.pathfinder import Pathfinder
+from services.route_history import RouteHistory
 
 
 class RouteService:
-    """Validate selections and compute routes against the campus map."""
+    """Validate selections and compute routes against the campus map.
+
+    When a :class:`RouteHistory` is supplied, every valid route request is
+    recorded automatically (including unreachable-destination results, which are
+    stored with ``found=False``). Recording failures never break routing.
+    """
 
     def __init__(
         self,
         campus_map: CampusMap,
         simulator: EnvironmentSimulator | None = None,
+        history: RouteHistory | None = None,
     ) -> None:
         self.campus_map = campus_map
         self.simulator = simulator or EnvironmentSimulator(campus_map)
+        self.history = history
 
     # ------------------------------------------------------------------
     # Metadata
@@ -83,15 +91,31 @@ class RouteService:
             )
         try:
             finder: Pathfinder = create_pathfinder(algorithm, self.campus_map)
-            return finder.find_path(start, goal)
+            result = finder.find_path(start, goal)
         except CampusMapError as exc:
-            return RouteResult(
+            result = RouteResult(
                 algorithm=algorithm,
                 start=start,
                 goal=goal,
                 found=False,
                 message=str(exc),
             )
+        self._record(result)
+        return result
+
+    def _record(self, result: RouteResult) -> None:
+        """Persist a result to the history service, if one is configured."""
+        if self.history is None:
+            return
+        try:
+            self.history.record(
+                result,
+                campus_map=self.campus_map,
+                environment=self.simulator.describe(),
+            )
+        except Exception:
+            # History is a secondary concern: never let it break routing.
+            pass
 
     # ------------------------------------------------------------------
     # Environment
