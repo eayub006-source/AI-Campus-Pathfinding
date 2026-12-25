@@ -6,7 +6,12 @@ import pandas as pd
 import streamlit as st
 
 from analysis.route_analyzer import RouteAnalyzer
-from components.ui import connection_choices, page_header, render_map
+from components.ui import (
+    approximate_layout_notice,
+    connection_choices,
+    page_header,
+    render_map,
+)
 from core.campus_map import CampusMap
 from core.environment import EnvironmentSimulator
 from core.models import RouteResult
@@ -65,12 +70,15 @@ def render_environment_simulator(
 ) -> None:
     page_header(
         "Environment Simulator",
-        "Block or congest connections and watch the recommended route change.",
+        "Block or congest approximate PAF-IAST walkways and watch the "
+        "recommended route change.",
     )
+    approximate_layout_notice(campus_map)
     st.markdown(
-        "Select a connection, apply a change, and the campus map updates "
-        "immediately. If a route is already calculated, it can be recalculated "
-        "automatically to show the effect."
+        "Select a routable connection, apply a change, and the campus map "
+        "updates immediately. If a route is already calculated, it can be "
+        "recalculated automatically to show the effect. Lakeside edges incident "
+        "to Campus Lake are excluded because the lake is a non-walkable landmark."
     )
 
     connections, labels = connection_choices(campus_map)
@@ -136,7 +144,11 @@ def render_environment_simulator(
         simulator.reset()
         _after_environment_change(service)
 
-    st.caption(f"Selected: **{name_a} ↔ {name_b}**")
+    st.caption(
+        f"Selected: **{name_a} ↔ {name_b}** · confidence: "
+        f"{getattr(conn, 'confidence', 'approximate')}"
+        + (f" · evidence: {conn.evidence}" if getattr(conn, "evidence", "") else "")
+    )
 
     st.divider()
     render_map(campus_map, title="Campus environment", key="env_map")

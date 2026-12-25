@@ -1,7 +1,7 @@
 # Algorithms
 
-**Project:** AI Campus Pathfinding & Dynamic Route Optimizer
-**Last updated:** Milestone 1 (documented ahead of implementation)
+**Project:** PAF-IAST Campus Pathfinding & Dynamic Route Optimizer
+**Last updated:** PAF-IAST dataset branch — heuristic admissibility re-verified on the 29-location dataset
 
 This document is the reference for the viva. It describes each algorithm,
 pseudocode, complexity, assumptions, and the exact heuristic used by A\*.
@@ -134,10 +134,17 @@ h(n) = heuristic_scale × euclidean_distance(coord(n), coord(goal))
 
 **Why this is admissible:** the cost of any path between two points is at least
 the straight-line (Euclidean) distance between them, because every edge cost is
-defined as the Euclidean distance between its endpoints (times a non-negative
-factor). With `heuristic_scale = 1.0`, `h(n)` never overestimates the true
-remaining cost. If a scale > 1.0 is used, A\* is **no longer guaranteed
-optimal**, and this is reported to the user.
+defined as the Euclidean distance between its endpoints multiplied by a detour
+factor ≥ 1.0 (`tools/build_campus_map.py` validates this for every edge). With
+`heuristic_scale = 1.0`, `h(n)` never overestimates the true remaining cost,
+so A\* returns the same minimum cost as Dijkstra on the PAF-IAST dataset
+(verified by `tests/test_astar.py` and `tests/test_paf_iast_dataset.py`). If a
+scale > 1.0 is used, A\* is **no longer guaranteed optimal**, and this is
+reported to the user.
+
+**Landmark exclusion:** non-walkable landmarks (Campus Lake) are excluded by
+`CampusMap.neighbors()`, and the shared endpoint validation rejects them as
+start/goal, so no algorithm can route through or terminate at the lake.
 
 **Pseudocode**
 

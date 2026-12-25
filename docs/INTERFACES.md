@@ -1,7 +1,7 @@
 # Shared Interfaces
 
-**Project:** AI Campus Pathfinding & Dynamic Route Optimizer
-**Last updated:** Phase 5 (history / analytics workstream)
+**Project:** PAF-IAST Campus Pathfinding & Dynamic Route Optimizer
+**Last updated:** PAF-IAST dataset branch (contract unchanged; endpoints are walkable locations only)
 
 This document defines the result contract shared between the algorithm
 workstream (BFS, Dijkstra, A\*, comparison) and the history/analytics
@@ -17,7 +17,7 @@ working algorithm code.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `algorithm` | str | `BFS`, `Dijkstra`, or `A*` |
-| `start` | str | Source location id |
+| `start` | str | Source location id (walkable location; landmarks such as Campus Lake are rejected) |
 | `goal` | str | Destination location id |
 | `found` | bool | Whether a route was found |
 | `path` | list[str] | Ordered location ids, start → goal |

@@ -1,7 +1,7 @@
 # Architecture
 
-**Project:** AI Campus Pathfinding & Dynamic Route Optimizer
-**Last updated:** Milestone 7 (MVP)
+**Project:** PAF-IAST Campus Pathfinding & Dynamic Route Optimizer
+**Last updated:** PAF-IAST dataset branch (`feature/paf-iast-campus`)
 
 This document explains the modules, their responsibilities, and how they
 interact. The design goal is a strict separation of concerns so the project
@@ -59,8 +59,8 @@ workstreams is documented in [`docs/INTERFACES.md`](INTERFACES.md).
 ### `core/models.py`
 Plain data classes shared across layers:
 
-- `Location` — id, name, category, x, y, description.
-- `Connection` — source, destination, base cost, current cost, status.
+- `Location` — id, name, category, x, y (local-plane metres), description, latitude/longitude (optional WGS84), `confidence`, `source`, `walkable`.
+- `Connection` — source, destination, base cost, current cost, status, `confidence`, `evidence`.
 - `RouteResult` — found, path, total cost, edge count, explored nodes,
   execution time, algorithm name.
 
@@ -71,9 +71,15 @@ Plain data classes shared across layers:
 - `from_result()` adapts a `RouteResult`; storage- and UI-free.
 
 ### `core/campus_map.py` — `CampusMap`
-- Loads and validates the campus map from JSON.
-- Stores nodes and edges.
-- Exposes neighbor and edge-cost queries.
+- Loads and validates the campus map from JSON, including dataset `meta`,
+  confidence/source/evidence fields, lat/lon ranges, and the `walkable` flag.
+- Stores nodes and edges plus dataset metadata (`name`, coordinate units,
+  accuracy statement). Map axis titles are derived from `meta`.
+- Exposes neighbor and edge-cost queries for **open, walkable** edges only:
+  edges incident to a non-walkable landmark (Campus Lake) are excluded, so no
+  algorithm can route through or end on it.
+- `walkable_location_ids()` / `is_walkable()` support the planner, simulator,
+  and dashboard counts.
 - Supports blocked connections and graph updates.
 
 ### `core/pathfinder.py` — `Pathfinder`
@@ -124,7 +130,9 @@ Each extends `Pathfinder`, is fully independent of the UI, and uses the
 
 ### `visualization/map_view.py`
 - Builds the Plotly figure: nodes, edges, labels, blocked styling, congestion
-  styling, start/goal markers, and route highlight.
+  styling, start/goal markers, route highlight, non-walkable landmark
+  styling (Campus Lake diamond + dotted lakeside edges), and confidence/
+  source hover text. Axis titles come from dataset `meta`.
 
 ### `components/`
 Streamlit UI panels, one per navigation section:
@@ -153,7 +161,10 @@ the active component. Contains **no** algorithm or graph logic.
 
 - **Algorithms are UI-free** and unit-testable in isolation.
 - **Data-driven graph**: editing `campus_map.json` changes the map without code
-  changes.
+  changes. Structural dataset changes belong in `tools/build_campus_map.py`
+  (see `docs/CAMPUS_DATA.md`).
+- **Honest provenance**: unverified positions/paths are marked `approximate`;
+  only independently evidenced positions may be `verified`.
 - **Single source of truth**: `config.py` owns paths and constants.
 - **Consistent result contract** across all algorithms.
 - **No hardcoded campus values** in logic modules.

@@ -26,7 +26,7 @@ from services.route_service import RouteService
 def _result(
     algorithm="Dijkstra",
     start="main_gate",
-    goal="research_block",
+    goal="technology_park_fitp",
     found=True,
     path=None,
     cost=11.07,
@@ -57,7 +57,7 @@ def history(tmp_path) -> RouteHistory:
 @pytest.fixture
 def populated(history) -> RouteHistory:
     history.record(
-        _result("Dijkstra", "main_gate", "research_block", cost=11.07),
+        _result("Dijkstra", "main_gate", "technology_park_fitp", cost=1189.3),
         campus_map=None,
         environment={"blocked": [], "congested": []},
         search_id="id-1",
@@ -69,7 +69,7 @@ def populated(history) -> RouteHistory:
         timestamp="2026-12-21T11:30:00+00:00",
     )
     history.record(
-        _result("A*", "hostel", "sports_ground", cost=15.2),
+        _result("A*", "boys_hostel", "football_ground", cost=15.2),
         search_id="id-3",
         timestamp="2026-12-22T09:15:00+00:00",
     )
@@ -85,17 +85,17 @@ def populated(history) -> RouteHistory:
 # RouteRecord
 # ---------------------------------------------------------------------------
 def test_record_from_result_maps_fields(real_map):
-    result = _result(path=["main_gate", "academic_block", "research_block"])
+    result = _result(goal="library", path=["main_gate", "admin_block", "smart_classroom_complex", "library"])
     record = RouteRecord.from_result(result, campus_map=real_map)
 
     assert record.algorithm == "Dijkstra"
     assert record.source_id == "main_gate"
     assert record.source_name == "Main Gate"
-    assert record.destination_id == "research_block"
-    assert record.destination_name == "Research Block"
+    assert record.destination_id == "library"
+    assert record.destination_name == "Library"
     assert record.found is True
-    assert record.path == ["main_gate", "academic_block", "research_block"]
-    assert record.path_names == ["Main Gate", "Academic Block", "Research Block"]
+    assert record.path == ["main_gate", "admin_block", "smart_classroom_complex", "library"]
+    assert record.path_names == ["Main Gate", "Administration Block", "Smart Classroom Complex", "Library"]
     assert record.total_cost == pytest.approx(11.07)
     assert record.edge_count == 4
     assert record.explored_nodes == 6
@@ -218,7 +218,7 @@ def test_filter_by_source_and_destination(populated):
     assert len(populated.list_records(source="main_gate")) == 2
     assert len(populated.list_records(source="Main Gate")) == 2  # by name
     assert len(populated.list_records(destination="library")) == 2
-    assert len(populated.list_records(source="hostel", destination="sports_ground")) == 1
+    assert len(populated.list_records(source="boys_hostel", destination="football_ground")) == 1
 
 
 def test_filter_by_date_range(populated):
@@ -273,13 +273,13 @@ def test_route_service_records_success(real_map, tmp_path):
     history = RouteHistory(store=SQLiteHistoryStore(tmp_path / "svc.db"))
     service = RouteService(real_map, history=history)
 
-    result = service.compute_route("main_gate", "research_block", "Dijkstra")
+    result = service.compute_route("main_gate", "technology_park_fitp", "Dijkstra")
     assert result.found
     assert history.count() == 1
     record = history.store.all()[0]
     assert record.algorithm == "Dijkstra"
     assert record.source_id == "main_gate"
-    assert record.destination_id == "research_block"
+    assert record.destination_id == "technology_park_fitp"
     assert record.found is True
     assert record.total_cost == pytest.approx(result.total_cost)
 
@@ -288,11 +288,11 @@ def test_route_service_records_unreachable(real_map, tmp_path):
     """A valid selection with no route is still recorded with found=False."""
     history = RouteHistory(store=SQLiteHistoryStore(tmp_path / "svc.db"))
     service = RouteService(real_map, history=history)
-    real_map.block_connection("main_gate", "academic_block")
+    real_map.block_connection("main_gate", "admin_block")
     real_map.block_connection("main_gate", "parking_area")
-    real_map.block_connection("main_gate", "student_center")
+    real_map.block_connection("main_gate", "transport_office")
 
-    result = service.compute_route("main_gate", "research_block", "Dijkstra")
+    result = service.compute_route("main_gate", "technology_park_fitp", "Dijkstra")
     assert not result.found
     assert history.count() == 1
     assert history.store.all()[0].found is False
@@ -301,7 +301,7 @@ def test_route_service_records_unreachable(real_map, tmp_path):
 def test_route_service_ignores_invalid_selection(real_map, tmp_path):
     history = RouteHistory(store=SQLiteHistoryStore(tmp_path / "svc.db"))
     service = RouteService(real_map, history=history)
-    result = service.compute_route("", "research_block", "Dijkstra")
+    result = service.compute_route("", "technology_park_fitp", "Dijkstra")
     assert not result.found
     assert history.count() == 0
 
@@ -311,13 +311,13 @@ def test_route_service_records_environment_snapshot(real_map, tmp_path):
     simulator = EnvironmentSimulator(real_map)
     service = RouteService(real_map, simulator=simulator, history=history)
 
-    simulator.block_connection("central_courtyard", "computing_lab")
-    simulator.apply_congestion("academic_block", "computing_lab", multiplier=3.0)
+    simulator.block_connection("library", "sino_pak_ai_center")
+    simulator.apply_congestion("admin_block", "smart_classroom_complex", multiplier=3.0)
 
-    service.compute_route("main_gate", "research_block", "Dijkstra")
+    service.compute_route("main_gate", "technology_park_fitp", "Dijkstra")
     environment = history.store.all()[0].environment
-    assert "central_courtyard" in environment["blocked"][0]
-    assert any("academic_block" in pair for pair in environment["congested"])
+    assert "library" in environment["blocked"][0]
+    assert any("admin_block" in pair for pair in environment["congested"])
 
 
 def test_route_service_without_history_still_routes(real_map):

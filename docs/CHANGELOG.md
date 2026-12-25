@@ -96,6 +96,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tests: `test_route_history.py`, `test_analytics.py`,
   `test_result_adapter.py`, plus AppTest coverage (113 total).
 
+### Changed (PAF-IAST campus dataset — `feature/paf-iast-campus`)
+- Replaced the simulated 15-location/27-connection sample dataset with an
+  approximate PAF-IAST Haripur dataset: **29 locations, 43 connections**
+  (28 walkable + Campus Lake landmark; 39 routable connections). `main` was
+  not modified for this work.
+- `core/models.py` / `core/campus_map.py`: locations gain `latitude`,
+  `longitude`, `confidence`, `source`, `walkable`; connections gain
+  `confidence`, `evidence`; maps carry dataset `meta`. Only Campus Lake is
+  `verified`; all other positions/paths are explicitly `approximate`.
+- Campus Lake is non-walkable: excluded from `neighbors()`/`edge_cost()`,
+  rejected as a route endpoint by every pathfinder and by `RouteService`,
+  hidden from planner/simulator choices, and drawn as a landmark diamond
+  with dotted lakeside edges.
+- `tools/build_campus_map.py`: reproducible generator/validator enforcing
+  building (30 m) and lake (70 m) clearance, walkable connectivity, and
+  A\*-admissible costs (≥ straight-line distance). Costs are approximate
+  metres (straight-line × detour).
+- Visualization/UI: axis titles from dataset `meta` (metres, local tangent
+  plane), confidence/source hover text, "approximate layout" notices on
+  Overview/Campus Map/Route Planner/Environment Simulator, and a rewritten
+  About page. Route Planner, Environment Simulator, Algorithm Lab, Route
+  History, and Analytics all work unchanged against the new dataset.
+- Tests updated from the old sample IDs/costs to PAF-IAST IDs, plus new
+  `tests/test_paf_iast_dataset.py` (counts/provenance, landmark non-routing,
+  multi-location Dijkstra=A\* agreement, unreachable leaf). Suite: **132 passed**.
+- Docs: new `docs/CAMPUS_DATA.md`; README, ARCHITECTURE, DEVELOPMENT,
+  ALGORITHMS, and INTERFACES updated for the new schema and confidence model.
+
 ### Notes
 - Algorithm Comparison and benchmarking remain with the algorithm workstream;
   the shared result interface it will use is already defined in
@@ -119,3 +147,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | 8 | Algorithm comparison (algorithm workstream) | Planned |
 | 9 | Analytics & Route History | Complete |
 | 10 | UI refinement, documentation & final testing | Complete |
+| 11 | PAF-IAST approximate campus dataset | Complete (branch `feature/paf-iast-campus`) |

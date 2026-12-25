@@ -47,6 +47,17 @@ class Pathfinder(ABC):
             raise CampusMapError(f"Unknown start location {start!r}.")
         if not self.campus_map.has_location(goal):
             raise CampusMapError(f"Unknown destination location {goal!r}.")
+        # Landmarks (for example the campus lake) are drawn but not routable.
+        if not self.campus_map.is_walkable(start):
+            raise CampusMapError(
+                f"Start location {start!r} is a landmark, not a routable "
+                "location."
+            )
+        if not self.campus_map.is_walkable(goal):
+            raise CampusMapError(
+                f"Destination location {goal!r} is a landmark, not a routable "
+                "location."
+            )
 
     def _make_result(
         self,

@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from analysis.route_analyzer import RouteAnalyzer
-from components.ui import metric_grid, page_header, render_map
+from components.ui import approximate_layout_notice, metric_grid, page_header, render_map
 from core.campus_map import CampusMap
 from core.models import RouteResult
 from services.route_service import RouteService
@@ -33,9 +33,10 @@ def _swap_selection() -> None:
 def render_route_planner(campus_map: CampusMap, service: RouteService) -> None:
     page_header(
         "Route Planner",
-        "Select a start and destination, choose a search algorithm, and "
-        "calculate a route.",
+        "Select a start and destination at PAF-IAST Haripur, choose a search "
+        "algorithm, and calculate a route. Costs are approximate metres.",
     )
+    approximate_layout_notice(campus_map)
 
     names = service.location_names()
     location_ids = list(names.keys())
@@ -51,6 +52,10 @@ def render_route_planner(campus_map: CampusMap, service: RouteService) -> None:
         "Algorithm", service.algorithms(), key="algorithm"
     )
     st.caption(ALGORITHM_INFO.get(algorithm, ""))
+    st.caption(
+        "Campus Lake is a non-walkable landmark, so it is not offered as a "
+        "start or destination and routes never pass through it."
+    )
 
     col_calc, col_swap, col_clear = st.columns([1.2, 1, 1])
     if col_calc.button("Calculate Route", type="primary", width="stretch"):
@@ -102,7 +107,7 @@ def _render_result(campus_map: CampusMap, result: RouteResult) -> None:
     metric_grid(
         [
             ("Algorithm", result.algorithm, "Search method used"),
-            ("Total cost", f"{result.total_cost:.2f}", "Sum of edge costs"),
+            ("Total cost", f"{result.total_cost:.2f}", "Sum of edge costs (m, approximate)"),
             ("Edges", result.edge_count, "Number of connections in the route"),
             (
                 "Explored nodes",

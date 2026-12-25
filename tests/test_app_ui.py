@@ -44,23 +44,24 @@ def test_app_boots() -> None:
 
 def test_route_planner_computes_route() -> None:
     at = _new_app()
-    _plan_route(at, "main_gate", "research_block", "Dijkstra")
+    _plan_route(at, "main_gate", "technology_park_fitp", "Dijkstra")
 
     metrics = {m.label: m.value for m in at.metric}
     assert metrics["Algorithm"] == "Dijkstra"
-    assert metrics["Total cost"] == "11.07"
-    assert metrics["Edges"] == "4"
+    assert metrics["Total cost"] == "1189.30"
+    assert metrics["Edges"] == "6"
     assert int(metrics["Explored nodes"]) >= 1
 
     route_text = " ".join(m.value for m in at.markdown)
-    assert "Main Gate" in route_text and "Research Block" in route_text
-    assert "Computing Lab" in route_text
+    assert "Main Gate" in route_text and "Technology Park" in route_text
+    assert "Library" in route_text
+    assert "Campus Lake" not in route_text
 
 
 def test_route_planner_all_algorithms_run() -> None:
     at = _new_app()
     for algorithm in ("BFS", "Dijkstra", "A*"):
-        _plan_route(at, "main_gate", "research_block", algorithm)
+        _plan_route(at, "main_gate", "technology_park_fitp", algorithm)
         metrics = {m.label: m.value for m in at.metric}
         assert metrics["Algorithm"] == algorithm
         assert float(metrics["Total cost"]) > 0
@@ -89,11 +90,11 @@ def test_swap_button() -> None:
 
 def test_environment_block_changes_route() -> None:
     at = _new_app()
-    _plan_route(at, "main_gate", "research_block", "Dijkstra")
+    _plan_route(at, "main_gate", "technology_park_fitp", "Dijkstra")
 
     _go_to(at, "Environment Simulator")
-    # The connection 'Academic Block ↔ Computing Lab' is on the current route.
-    at.selectbox[0].set_value("Academic Block ↔ Computing Lab")
+    # The connection 'Smart Classroom Complex ↔ Library' is on the current route.
+    at.selectbox[0].set_value("Smart Classroom Complex ↔ Library")
     at.run()
     at.button[0].click()  # Block
     at.run()
@@ -106,7 +107,7 @@ def test_environment_block_changes_route() -> None:
 def test_environment_reset() -> None:
     at = _new_app()
     _go_to(at, "Environment Simulator")
-    at.selectbox[0].set_value("Main Gate ↔ Academic Block")
+    at.selectbox[0].set_value("Main Gate ↔ Administration Block")
     at.run()
     at.button[0].click()  # Block
     at.run()
@@ -138,12 +139,12 @@ def test_analytics_empty_state() -> None:
 
 def test_analytics_shows_kpis_after_search() -> None:
     at = _new_app()
-    _plan_route(at, "main_gate", "research_block", "Dijkstra")
+    _plan_route(at, "main_gate", "library", "Dijkstra")
     _go_to(at, "Analytics Dashboard")
     values = {metric.label: metric.value for metric in at.metric}
     assert values["Total searches"] == "1"
     assert values["Most used algorithm"] == "Dijkstra"
-    assert values["Popular destination"] == "Research Block"
+    assert values["Popular destination"] == "Library"
 
 
 def test_route_history_empty_state() -> None:
@@ -154,7 +155,7 @@ def test_route_history_empty_state() -> None:
 
 def test_route_history_shows_records_and_exports() -> None:
     at = _new_app()
-    _plan_route(at, "main_gate", "research_block", "Dijkstra")
+    _plan_route(at, "main_gate", "technology_park_fitp", "Dijkstra")
     _go_to(at, "Route History")
     assert not at.exception
 
@@ -168,7 +169,7 @@ def test_route_history_shows_records_and_exports() -> None:
 
 def test_route_history_clear_requires_confirmation() -> None:
     at = _new_app()
-    _plan_route(at, "main_gate", "research_block", "Dijkstra")
+    _plan_route(at, "main_gate", "technology_park_fitp", "Dijkstra")
     _go_to(at, "Route History")
 
     clear_buttons = [b for b in at.button if b.label == "Clear history"]
@@ -196,13 +197,13 @@ def test_overview_quick_navigation() -> None:
 
 def test_route_calculation_creates_history_record() -> None:
     at = _new_app()
-    _plan_route(at, "main_gate", "research_block", "Dijkstra")
+    _plan_route(at, "main_gate", "technology_park_fitp", "Dijkstra")
 
     history = at.session_state["history"]
     assert history.count() == 1
     record = history.store.all()[0]
     assert record.algorithm == "Dijkstra"
     assert record.source_id == "main_gate"
-    assert record.destination_id == "research_block"
+    assert record.destination_id == "technology_park_fitp"
     assert record.found is True
     assert record.environment == {"blocked": [], "congested": []}
