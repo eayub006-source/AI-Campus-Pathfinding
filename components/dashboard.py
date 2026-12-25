@@ -13,6 +13,7 @@ from components.ui import (
     navigate_button,
     page_header,
     render_map,
+    walkable_location_ids,
 )
 from core.campus_map import CampusMap
 from core.environment import EnvironmentSimulator
@@ -67,7 +68,7 @@ def render_dashboard(
 
     modified, status_message = environment_status(simulator)
 
-    walkable_ids = campus_map.walkable_location_ids()
+    walkable_ids = walkable_location_ids(campus_map)
     landmark_count = campus_map.location_count - len(walkable_ids)
     routable_connections = [
         c

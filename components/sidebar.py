@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 import config
-from components.ui import environment_status
+from components.ui import environment_status, walkable_location_ids
 from core.campus_map import CampusMap
 from core.environment import EnvironmentSimulator
 
@@ -36,7 +36,7 @@ def render_sidebar(campus_map: CampusMap, simulator: EnvironmentSimulator) -> st
             st.warning(message)
         else:
             st.success(message)
-        walkable_count = len(campus_map.walkable_location_ids())
+        walkable_count = len(walkable_location_ids(campus_map))
         landmark_count = campus_map.location_count - walkable_count
         routable = sum(
             1

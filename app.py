@@ -22,7 +22,7 @@ from components.environment_simulator import render_environment_simulator
 from components.route_history import render_route_history
 from components.route_planner import render_route_planner
 from components.sidebar import render_sidebar
-from components.ui import inject_styles
+from components.ui import inject_styles, walkable_location_ids
 from core.campus_map import CampusMap, CampusMapError
 from core.environment import EnvironmentSimulator
 from services.history_store import InMemoryHistoryStore
@@ -45,7 +45,10 @@ def _init_state() -> None:
     st.session_state.env_costs = {}
 
     campus = CampusMap.from_json(config.CAMPUS_MAP_PATH)
-    ids = campus.walkable_location_ids()
+    # Use the compatibility helper rather than assuming this exact
+    # CampusMap build provides walkable_location_ids(); startup must not
+    # crash if a deployment mixes a newer app.py with an older core module.
+    ids = walkable_location_ids(campus)
     st.session_state.start = ids[0]
     # Prefer a meaningful default destination when it exists (non-walkable
     # landmarks are never offered as endpoints).
