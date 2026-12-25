@@ -92,7 +92,16 @@ def render_map(
     fig = build_campus_figure(
         campus_map, path=path, start=start, goal=goal, title=title
     )
-    st.plotly_chart(fig, width="stretch", key=key)
+    # Responsive sizing lets the Overview, Campus Map, and Route Planner
+    # maps (which all render through this helper) resize cleanly from
+    # desktop down to smaller screens without distorting the equal-scale
+    # axes. The figure's own height follows the data aspect ratio.
+    st.plotly_chart(
+        fig,
+        width="stretch",
+        config={"responsive": True, "displaylogo": False},
+        key=key,
+    )
 
 
 def walkable_location_ids(campus_map: CampusMap) -> List[str]:
