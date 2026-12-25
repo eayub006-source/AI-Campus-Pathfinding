@@ -6,18 +6,35 @@ Plotly rendering of the campus graph.
 
 This module depends only on the domain model (:class:`core.campus_map.CampusMap`)
 and Plotly — never on Streamlit — so it can be unit-tested and reused anywhere.
+
+Presentation notes
+------------------
+The underlying dataset coordinates are never moved. Readability is improved
+purely at render time:
+
+* node markers are drawn separately from text labels;
+* labels are wrapped, use a smaller consistent font, and are placed by a
+  deterministic collision-avoidance pass (no label should cover another
+  label or a node marker where the geometry allows);
+* a selected route is drawn as a translucent halo under a solid core line,
+  after the base network and before the nodes, so it stands out without
+  hiding the remaining connections;
+* axis ranges are padded tightly around the data extent and the figure
+  height follows the data aspect ratio with compact margins, which reduces
+  empty space on desktop and keeps label text at a readable absolute size
+  when Streamlit stretches the chart to smaller screens.
 """
 
 from __future__ import annotations
 
-from typing import Iterable, List, Optional, Sequence, Set
+import math
+from typing import Dict, List, Optional, Sequence, Set, Tuple
 
 import plotly.graph_objects as go
 
 import config
 from core.campus_map import CampusMap
 from core.models import Connection
-
 
 # ---------------------------------------------------------------------------
 # Styling constants
@@ -28,20 +45,40 @@ COLOR_NODE_START = "#16A34A"     # green
 COLOR_NODE_GOAL = "#DC2626"      # red
 COLOR_NODE_LANDMARK = "#0284C7"  # sky blue, non-walkable landmark (e.g. lake)
 COLOR_EDGE_DEFAULT = "#CBD5E1"   # light slate
+COLOR_EDGE_DIMMED = "#D9E2EE"    # paler slate for non-route edges when a route is shown
 COLOR_EDGE_CONGESTED = "#F59E0B"  # orange
 COLOR_EDGE_BLOCKED = "#DC2626"   # red
 COLOR_EDGE_ROUTE = config.ACCENT_COLOR
 COLOR_EDGE_LAKESIDE = "#7DD3FC"  # pale blue, drawn but not routable
+COLOR_EDGE_ROUTE_HALO = "rgba(37, 99, 235, 0.16)"
+COLOR_LEADER = "rgba(100, 116, 139, 0.35)"
 
-SIZE_NODE_DEFAULT = 15
-SIZE_NODE_PATH = 19
-SIZE_NODE_ENDPOINT = 25
-SIZE_NODE_LANDMARK = 22
+SIZE_NODE_DEFAULT = 13
+SIZE_NODE_PATH = 17
+SIZE_NODE_ENDPOINT = 22
+SIZE_NODE_LANDMARK = 20
 
 WIDTH_EDGE_DEFAULT = 2.0
-WIDTH_EDGE_CONGESTED = 4.0
+WIDTH_EDGE_DIMMED = 1.7
+WIDTH_EDGE_CONGESTED = 3.5
 WIDTH_EDGE_BLOCKED = 2.0
-WIDTH_EDGE_ROUTE = 5.5
+WIDTH_EDGE_ROUTE = 5.0
+WIDTH_EDGE_ROUTE_HALO = 11.0
+WIDTH_LEADER = 1.0
+
+LABEL_FONT_SIZE = 9
+LABEL_MAX_CHARS = 17
+LABEL_COLORS = {
+    "normal": "#334155",
+    "path": "#92400E",
+    "start": "#166534",
+    "goal": "#991B1B",
+    "landmark": "#075985",
+}
+
+# A label box is (x_min, x_max, y_min, y_max) in data coordinates.
+_Box = Tuple[float, float, float, float]
+_LabelPlacement = Tuple[float, float, str, _Box]  # centre x, centre y, wrapped text, box
 
 
 def path_edges(path: Optional[Sequence[str]]) -> Set[frozenset]:
@@ -61,6 +98,192 @@ def _node_role(node_id: str, start: Optional[str], goal: Optional[str], path: Op
     return "normal"
 
 
+# ---------------------------------------------------------------------------
+# Label wrapping and collision-aware placement (render-time only)
+# ---------------------------------------------------------------------------
+def _wrap_label(name: str, max_chars: int = LABEL_MAX_CHARS) -> str:
+    """Wrap a location name to at most ``max_chars`` characters per line."""
+    lines: List[str] = []
+    current = ""
+    for word in name.split():
+        tokens = (
+            [word]
+            if len(word) <= max_chars
+            else [word[i : i + max_chars] for i in range(0, len(word), max_chars)]
+        )
+        for token in tokens:
+            if not current:
+                current = token
+            elif len(current) + 1 + len(token) <= max_chars:
+                current = f"{current} {token}"
+            else:
+                lines.append(current)
+                current = token
+    if current:
+        lines.append(current)
+    return "<br>".join(lines) or name
+
+
+def _label_dimensions(text: str, char_w: float, line_h: float) -> Tuple[float, float]:
+    lines = text.split("<br>")
+    width = max((len(line) for line in lines), default=0) * char_w
+    height = max(len(lines), 1) * line_h
+    return float(width), float(height)
+
+
+def _overlap_area(a: _Box, b: _Box) -> float:
+    width = min(a[1], b[1]) - max(a[0], b[0])
+    height = min(a[3], b[3]) - max(a[2], b[2])
+    return float(width * height) if width > 0 and height > 0 else 0.0
+
+
+def _segment_intersects_box(x1: float, y1: float, x2: float, y2: float, box: _Box) -> bool:
+    """Liang–Barsky segment/box intersection test."""
+    xmin, xmax, ymin, ymax = box
+    if xmin <= x1 <= xmax and ymin <= y1 <= ymax:
+        return True
+    if xmin <= x2 <= xmax and ymin <= y2 <= ymax:
+        return True
+    dx, dy = x2 - x1, y2 - y1
+    t0, t1 = 0.0, 1.0
+    for p, q in ((-dx, x1 - xmin), (dx, xmax - x1), (-dy, y1 - ymin), (dy, ymax - y1)):
+        if p == 0:
+            if q < 0:
+                return False
+        else:
+            r = q / p
+            if p < 0:
+                t0 = max(t0, r)
+            else:
+                t1 = min(t1, r)
+            if t0 > t1:
+                return False
+    return True
+
+
+def _compute_label_anchors(
+    campus_map: CampusMap,
+    bounds: Tuple[float, float, float, float],
+    start: Optional[str] = None,
+    goal: Optional[str] = None,
+    path: Optional[Sequence[str]] = None,
+) -> Dict[str, _LabelPlacement]:
+    """Choose a label anchor for every location without moving any node.
+
+    Labels are placed greedily, most important/crowded first. Each candidate
+    (top/bottom/left/right/diagonals) is scored by overlap with already
+    placed labels, covering other node markers, crossing edges, leaving the
+    plot bounds, distance from its node, and a mild preference for placing
+    labels away from the campus centroid. Fully deterministic.
+    """
+    locations = campus_map.sorted_locations()
+    if not locations:
+        return {}
+    by_id = {loc.id: loc for loc in locations}
+    min_x, max_x, min_y, max_y = bounds
+    x_range = max(max_x - min_x, 1.0)
+    y_range = max(max_y - min_y, 1.0)
+    scale = max(x_range, y_range)
+    char_w = x_range / 160.0
+    line_h = y_range / 50.0
+    gap_x = x_range * 0.018
+    gap_y = y_range * 0.028
+
+    segments: List[Tuple[float, float, float, float]] = []
+    for conn in campus_map.connections:
+        if conn.source in by_id and conn.destination in by_id:
+            a, b = by_id[conn.source], by_id[conn.destination]
+            segments.append((a.x, a.y, b.x, b.y))
+
+    centroid_x = sum(loc.x for loc in locations) / len(locations)
+    centroid_y = sum(loc.y for loc in locations) / len(locations)
+
+    def _nearest_neighbour_distance(loc) -> float:
+        return min(
+            (math.hypot(loc.x - other.x, loc.y - other.y) for other in locations if other.id != loc.id),
+            default=scale,
+        )
+
+    def _priority(loc) -> Tuple[int, float, str]:
+        role = _node_role(loc.id, start, goal, path)
+        if role in ("start", "goal"):
+            rank = 0
+        elif role == "path":
+            rank = 1
+        elif not loc.walkable:
+            rank = 2
+        else:
+            rank = 3
+        return (rank, _nearest_neighbour_distance(loc), loc.id)
+
+    placed_boxes: List[_Box] = []
+    anchors: Dict[str, _LabelPlacement] = {}
+
+    for loc in sorted(locations, key=_priority):
+        text = _wrap_label(loc.name)
+        width, height = _label_dimensions(text, char_w, line_h)
+        half_w, half_h = width / 2.0, height / 2.0
+        candidates = [
+            (loc.x, loc.y + half_h + gap_y),                    # top
+            (loc.x, loc.y - half_h - gap_y),                    # bottom
+            (loc.x + half_w + gap_x, loc.y),                    # right
+            (loc.x - half_w - gap_x, loc.y),                    # left
+            (loc.x + half_w + gap_x, loc.y + half_h + gap_y),   # top-right
+            (loc.x - half_w - gap_x, loc.y + half_h + gap_y),   # top-left
+            (loc.x + half_w + gap_x, loc.y - half_h - gap_y),   # bottom-right
+            (loc.x - half_w - gap_x, loc.y - half_h - gap_y),   # bottom-left
+            (loc.x + half_w * 0.55 + gap_x, loc.y + half_h + gap_y),
+            (loc.x - half_w * 0.55 - gap_x, loc.y + half_h + gap_y),
+            (loc.x + half_w * 0.55 + gap_x, loc.y - half_h - gap_y),
+            (loc.x - half_w * 0.55 - gap_x, loc.y - half_h - gap_y),
+        ]
+
+        best: Optional[Tuple[float, int, float, float, _Box]] = None
+        for index, (cx, cy) in enumerate(candidates):
+            box: _Box = (cx - half_w, cx + half_w, cy - half_h, cy + half_h)
+            score = math.hypot(cx - loc.x, cy - loc.y) / scale * 3.0
+
+            # Mild preference for labels pointing away from the centroid.
+            vx, vy = loc.x - centroid_x, loc.y - centroid_y
+            ox, oy = cx - loc.x, cy - loc.y
+            v_len = math.hypot(vx, vy)
+            o_len = math.hypot(ox, oy)
+            if v_len > 0 and o_len > 0:
+                score += max(0.0, -(vx * ox + vy * oy) / (v_len * o_len)) * 1.5
+
+            # Penalise leaving the plot bounds.
+            overflow_x = max(min_x - box[0], 0.0) + max(box[1] - max_x, 0.0)
+            overflow_y = max(min_y - box[2], 0.0) + max(box[3] - max_y, 0.0)
+            score += (overflow_x + overflow_y) / 10.0
+
+            box_area = max(width * height, 1.0)
+            for placed in placed_boxes:
+                area = _overlap_area(box, placed)
+                if area > 0:
+                    score += 100.0 * (area / box_area) + 10.0
+
+            for other in locations:
+                if other.id == loc.id:
+                    continue
+                if box[0] - 3.0 <= other.x <= box[1] + 3.0 and box[2] - 3.0 <= other.y <= box[3] + 3.0:
+                    score += 28.0
+
+            for seg in segments:
+                if _segment_intersects_box(seg[0], seg[1], seg[2], seg[3], box):
+                    score += 2.5
+
+            ranked = (score, index, cx, cy, box)
+            if best is None or ranked[:2] < best[:2]:
+                best = ranked
+
+        assert best is not None  # candidates is never empty
+        _, _, cx, cy, box = best
+        anchors[loc.id] = (cx, cy, text, box)
+        placed_boxes.append(box)
+
+    return anchors
+
+
 def build_campus_figure(
     campus_map: CampusMap,
     path: Optional[Sequence[str]] = None,
@@ -73,7 +296,8 @@ def build_campus_figure(
     Parameters
     ----------
     campus_map:
-        The graph to draw.
+        The graph to draw. Node coordinates are used exactly as stored;
+        only label anchors are computed at render time.
     path:
         Optional ordered node ids to highlight as the selected route.
     start, goal:
@@ -82,6 +306,7 @@ def build_campus_figure(
         Figure title.
     """
     highlighted = path_edges(path)
+    locations = campus_map.sorted_locations()
 
     # Axis titles come from the dataset metadata so the map stays honest about
     # what x/y mean (metres in the local tangent plane for PAF-IAST, arbitrary
@@ -94,6 +319,25 @@ def build_campus_figure(
         x_title = "X (arbitrary units)"
         y_title = "Y (arbitrary units)"
 
+    # Tight, data-driven plot bounds: pad just enough for wrapped labels and
+    # markers at the extremes instead of leaving large empty margins.
+    if locations:
+        data_min_x = min(loc.x for loc in locations)
+        data_max_x = max(loc.x for loc in locations)
+        data_min_y = min(loc.y for loc in locations)
+        data_max_y = max(loc.y for loc in locations)
+    else:
+        data_min_x = data_min_y = 0.0
+        data_max_x = data_max_y = 1.0
+    data_x_range = max(data_max_x - data_min_x, 1.0)
+    data_y_range = max(data_max_y - data_min_y, 1.0)
+    x_pad = data_x_range * 0.07
+    y_pad = data_y_range * 0.10
+    plot_min_x, plot_max_x = data_min_x - x_pad, data_max_x + x_pad
+    plot_min_y, plot_max_y = data_min_y - y_pad, data_max_y + y_pad
+    bounds = (plot_min_x, plot_max_x, plot_min_y, plot_max_y)
+    anchors = _compute_label_anchors(campus_map, bounds, start=start, goal=goal, path=path)
+
     def _hover_for(loc) -> str:
         description = f"<br>{loc.description}" if loc.description else ""
         source = f"<br>Source: {loc.source}" if getattr(loc, "source", "") else ""
@@ -104,31 +348,26 @@ def build_campus_figure(
             f"{source}{description}"
         )
 
-    # ---- walkable nodes --------------------------------------------------
+    # ---- node markers (separate from labels so anchors can move) ----------
     xs: List[float] = []
     ys: List[float] = []
-    names: List[str] = []
     colors: List[str] = []
     sizes: List[float] = []
     hover: List[str] = []
 
-    # ---- non-walkable landmarks (drawn, never routed through) ------------
     lx: List[float] = []
     ly: List[float] = []
-    lnames: List[str] = []
     lhover: List[str] = []
 
-    for loc in campus_map.sorted_locations():
+    for loc in locations:
         if not loc.walkable:
             lx.append(loc.x)
             ly.append(loc.y)
-            lnames.append(loc.name)
             lhover.append(_hover_for(loc))
             continue
         role = _node_role(loc.id, start, goal, path)
         xs.append(loc.x)
         ys.append(loc.y)
-        names.append(loc.name)
         if role == "start":
             colors.append(COLOR_NODE_START)
             sizes.append(SIZE_NODE_ENDPOINT)
@@ -146,14 +385,11 @@ def build_campus_figure(
     node_trace = go.Scatter(
         x=xs,
         y=ys,
-        mode="markers+text",
-        text=names,
-        textposition="top center",
-        textfont=dict(size=11, color="#334155"),
+        mode="markers",
         marker=dict(
             color=colors,
             size=sizes,
-            line=dict(width=1.5, color="white"),
+            line=dict(width=1.2, color="white"),
         ),
         customdata=hover,
         hovertemplate="%{customdata}<extra></extra>",
@@ -164,15 +400,12 @@ def build_campus_figure(
     landmark_trace = go.Scatter(
         x=lx,
         y=ly,
-        mode="markers+text",
-        text=lnames,
-        textposition="top center",
-        textfont=dict(size=11, color="#075985"),
+        mode="markers",
         marker=dict(
             color=COLOR_NODE_LANDMARK,
             size=SIZE_NODE_LANDMARK,
             symbol="diamond",
-            line=dict(width=1.5, color="white"),
+            line=dict(width=1.2, color="white"),
         ),
         customdata=lhover,
         hovertemplate="%{customdata}<extra></extra>",
@@ -180,8 +413,50 @@ def build_campus_figure(
         showlegend=bool(lx),
     )
 
-    # ---- edges -----------------------------------------------------------
-    edge_traces: List[go.Scatter] = []
+    # ---- labels (collision-placed, small consistent type) -----------------
+    label_traces: List[go.Scatter] = []
+    leader_x: List[Optional[float]] = []
+    leader_y: List[Optional[float]] = []
+    leader_threshold = max(data_x_range * 0.035, data_y_range * 0.045)
+    for loc in locations:
+        anchor_x, anchor_y, text, box = anchors[loc.id]
+        role = _node_role(loc.id, start, goal, path)
+        colour_key = "landmark" if not loc.walkable else role
+        label_traces.append(
+            go.Scatter(
+                x=[anchor_x],
+                y=[anchor_y],
+                mode="text",
+                text=[text],
+                textposition="middle center",
+                textfont=dict(size=LABEL_FONT_SIZE, color=LABEL_COLORS[colour_key]),
+                hoverinfo="skip",
+                showlegend=False,
+                name=f"label:{loc.id}",
+            )
+        )
+        if math.hypot(anchor_x - loc.x, anchor_y - loc.y) > leader_threshold:
+            # Leader stops at the label-box edge nearest the node.
+            edge_x = min(max(loc.x, box[0]), box[1])
+            edge_y = min(max(loc.y, box[2]), box[3])
+            leader_x.extend([loc.x, edge_x, None])
+            leader_y.extend([loc.y, edge_y, None])
+
+    leader_trace = go.Scatter(
+        x=leader_x,
+        y=leader_y,
+        mode="lines",
+        line=dict(color=COLOR_LEADER, width=WIDTH_LEADER, dash="dot"),
+        hoverinfo="skip",
+        showlegend=False,
+        name="Label leader lines",
+    )
+
+    # ---- edges: base network first, route halo/core last (before nodes) ---
+    base_edge_traces: List[go.Scatter] = []
+    route_halo_traces: List[go.Scatter] = []
+    route_core_traces: List[go.Scatter] = []
+    has_route = bool(highlighted)
     for conn in campus_map.sorted_connections():
         loc_a = campus_map.get_location(conn.source)
         loc_b = campus_map.get_location(conn.destination)
@@ -191,30 +466,30 @@ def build_campus_figure(
             campus_map.get_location(conn.source).walkable
             and campus_map.get_location(conn.destination).walkable
         )
+        congested = conn.current_cost > conn.base_cost + 1e-12
         if pair in highlighted:
-            color, width, dash = COLOR_EDGE_ROUTE, WIDTH_EDGE_ROUTE, "solid"
-            label = "Selected route"
+            style = ("route", COLOR_EDGE_ROUTE, WIDTH_EDGE_ROUTE, "solid", "Selected route")
         elif is_lakeside:
             # Lakeside sightlines are drawn for context but are not walkable
             # routing edges while the landmark endpoint is non-walkable.
-            color, width, dash = COLOR_EDGE_LAKESIDE, 2.0, "dot"
-            label = "Lakeside (non-walkable landmark)"
+            style = ("base", COLOR_EDGE_LAKESIDE, 2.0, "dot", "Lakeside (non-walkable landmark)")
         elif conn.status == config.STATUS_BLOCKED:
-            color, width, dash = COLOR_EDGE_BLOCKED, WIDTH_EDGE_BLOCKED, "dash"
-            label = "Blocked connection"
-        elif conn.current_cost > conn.base_cost + 1e-12:
-            color, width, dash = COLOR_EDGE_CONGESTED, WIDTH_EDGE_CONGESTED, "solid"
-            label = "Congested connection"
+            style = ("base", COLOR_EDGE_BLOCKED, WIDTH_EDGE_BLOCKED, "dash", "Blocked connection")
+        elif congested:
+            style = ("base", COLOR_EDGE_CONGESTED, WIDTH_EDGE_CONGESTED, "solid", "Congested connection")
+        elif has_route:
+            # Keep non-route edges visible but visually subordinate to the route.
+            style = ("base", COLOR_EDGE_DIMMED, WIDTH_EDGE_DIMMED, "solid", "Open connection")
         else:
-            color, width, dash = COLOR_EDGE_DEFAULT, WIDTH_EDGE_DEFAULT, "solid"
-            label = "Open connection"
+            style = ("base", COLOR_EDGE_DEFAULT, WIDTH_EDGE_DEFAULT, "solid", "Open connection")
+        kind, color, width, dash, label = style
 
         status_text = (
             "blocked"
             if conn.status == config.STATUS_BLOCKED
             else (
                 f"congested ({conn.current_cost / conn.base_cost:.1f}x)"
-                if conn.current_cost > conn.base_cost + 1e-12
+                if congested
                 else "open"
             )
         )
@@ -234,18 +509,44 @@ def build_campus_figure(
             f"Confidence: {getattr(conn, 'confidence', 'approximate')}"
             f"{route_note}{evidence}"
         )
-        edge_traces.append(
-            go.Scatter(
-                x=[loc_a.x, loc_b.x],
-                y=[loc_a.y, loc_b.y],
-                mode="lines",
-                line=dict(color=color, width=width, dash=dash),
-                hovertemplate=f"{edge_hover}<extra></extra>",
-                name=label,
-                showlegend=False,
-                legendgroup=label,
+        if kind == "route":
+            route_halo_traces.append(
+                go.Scatter(
+                    x=[loc_a.x, loc_b.x],
+                    y=[loc_a.y, loc_b.y],
+                    mode="lines",
+                    line=dict(color=COLOR_EDGE_ROUTE_HALO, width=WIDTH_EDGE_ROUTE_HALO),
+                    hoverinfo="skip",
+                    showlegend=False,
+                    name="Selected route halo",
+                    legendgroup="Selected route",
+                )
             )
-        )
+            route_core_traces.append(
+                go.Scatter(
+                    x=[loc_a.x, loc_b.x],
+                    y=[loc_a.y, loc_b.y],
+                    mode="lines",
+                    line=dict(color=color, width=width, dash=dash),
+                    hovertemplate=f"{edge_hover}<extra></extra>",
+                    showlegend=False,
+                    name=label,
+                    legendgroup=label,
+                )
+            )
+        else:
+            base_edge_traces.append(
+                go.Scatter(
+                    x=[loc_a.x, loc_b.x],
+                    y=[loc_a.y, loc_b.y],
+                    mode="lines",
+                    line=dict(color=color, width=width, dash=dash),
+                    hovertemplate=f"{edge_hover}<extra></extra>",
+                    name=label,
+                    showlegend=False,
+                    legendgroup=label,
+                )
+            )
 
     # ---- legend placeholders --------------------------------------------
     legend_entries = [
@@ -268,26 +569,59 @@ def build_campus_figure(
         for name, color, _ in legend_entries
     ]
 
-    fig = go.Figure(data=[node_trace, landmark_trace, *edge_traces, *legend_traces])
+    # Fixed canvas aspect follows the data aspect ratio so equal-scale axes
+    # fill the plot instead of leaving large empty bands. Plotly's responsive
+    # scaling (enabled in components.ui.render_map) then shrinks/grows the
+    # whole canvas proportionally on smaller screens rather than stretching
+    # the axis ranges; compact side/bottom margins reclaim space, while the
+    # larger top margin separates the title from the legend row.
+    plot_x_range = max(plot_max_x - plot_min_x, 1.0)
+    plot_y_range = max(plot_max_y - plot_min_y, 1.0)
+    fig_width = 1040
+    fig_height = int(min(880, max(700, round(130 + 994 * (plot_y_range / plot_x_range)))))
+
+    fig = go.Figure(
+        data=[
+            *base_edge_traces,
+            *route_halo_traces,
+            *route_core_traces,
+            leader_trace,
+            node_trace,
+            landmark_trace,
+            *label_traces,
+            *legend_traces,
+        ]
+    )
+    axis_font = dict(size=11)
+    tick_font = dict(size=9)
     fig.update_layout(
-        title=dict(text=title, x=0.5, font=dict(size=18)),
+        # Left-aligned title + top-right legend share the header band without
+        # overlapping on desktop widths.
+        title=dict(text=title, x=0.02, xanchor="left", font=dict(size=16)),
+        autosize=True,
+        width=fig_width,
+        height=fig_height,
         plot_bgcolor="white",
         paper_bgcolor="white",
         xaxis=dict(
-            title=x_title,
+            title=dict(text=x_title, font=axis_font),
+            range=[plot_min_x, plot_max_x],
+            tickfont=tick_font,
             showgrid=True,
             gridcolor="#EEF2F6",
             zeroline=False,
         ),
         yaxis=dict(
-            title=y_title,
+            title=dict(text=y_title, font=axis_font),
+            range=[plot_min_y, plot_max_y],
+            tickfont=tick_font,
             showgrid=True,
             gridcolor="#EEF2F6",
             zeroline=False,
             scaleanchor="x",
             scaleratio=1,
         ),
-        margin=dict(l=40, r=30, t=70, b=50),
+        margin=dict(l=30, r=16, t=92, b=38),
         showlegend=True,
         legend=dict(
             orientation="h",
@@ -296,6 +630,7 @@ def build_campus_figure(
             xanchor="right",
             x=1,
             bgcolor="rgba(255,255,255,0.85)",
+            font=dict(size=10),
         ),
         hovermode="closest",
     )
