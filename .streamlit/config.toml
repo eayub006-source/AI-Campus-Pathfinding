@@ -1,0 +1,20 @@
+# =============================================================================
+# Streamlit configuration for AI-Campus-Pathfinding
+# =============================================================================
+# Theme values are placeholders until the UI theme is finalized in Milestone 10.
+# Override per-environment with environment variables if needed.
+
+[server]
+headless = true
+runOnSave = false
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#2563EB"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F6F8"
+textColor = "#1A1A1A"
+font = "sans serif"
