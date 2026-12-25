@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from analysis.comparison import ComparisonEngine
+from components.algorithm_visualizer import render_visualizer
 from components.ui import page_header
 
 PSEUDOCODE = {
@@ -159,7 +160,7 @@ def render_algorithm_lab(campus_map) -> None:
         "the **Route Planner** to run them on the same scenario."
     )
 
-    tabs = st.tabs(["BFS", "Dijkstra", "A*", "Comparison"])
+    tabs = st.tabs(["BFS", "Dijkstra", "A*", "Comparison", "Visualize"])
     for tab, name in zip(tabs, ["BFS", "Dijkstra", "A*"]):
         with tab:
             info = EXPLANATIONS[name]
@@ -203,3 +204,6 @@ def render_algorithm_lab(campus_map) -> None:
         )
 
         _render_live_comparison(campus_map)
+
+    with tabs[4]:
+        render_visualizer(campus_map)
