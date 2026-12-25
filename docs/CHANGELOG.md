@@ -74,9 +74,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   navigation, route calculation, all algorithms, identical endpoints, swap,
   environment block/reset, and page loads.
 
+### Added (history / analytics workstream)
+- `core/route_record.py`: validated, serializable `RouteRecord` with
+  shared-interface aliases and `from_result()` adaptation.
+- `services/history_store.py`: pluggable storage — SQLite (standard library),
+  in-memory, and lazy-import PostgreSQL; database URL resolved from the
+  environment / Streamlit secrets (never hardcoded).
+- `services/route_history.py`: `RouteHistory` service — record, filter, search,
+  detail, CSV/JSON export, clear, dataframe.
+- `services/result_adapter.py`: maps `RouteResult` ⇄ the shared result
+  interface; `RouteHistory.record_any()` accepts either.
+- `analysis/analytics.py`: KPIs and seven chart datasets derived from real
+  records.
+- `components/route_history.py`: searchable/filterable history table, detail
+  view, CSV/JSON export, confirmation-gated clear, empty and error states.
+- `components/analytics.py`: KPI cards, seven Plotly charts, algorithm and
+  date-range filters, empty states.
+- UI/UX refinement: 8-item navigation, Overview quick navigation and recent
+  searches, wrapped responsive metric grids, clearer map labels.
+- `docs/INTERFACES.md`: agreed shared result contract and coordination rules.
+- Tests: `test_route_history.py`, `test_analytics.py`,
+  `test_result_adapter.py`, plus AppTest coverage (113 total).
+
 ### Notes
-- Algorithm Comparison and Analytics & Route History (Milestones 8–9) and
-  final UI refinement (Milestone 10) are planned and **not** yet implemented.
+- Algorithm Comparison and benchmarking remain with the algorithm workstream;
+  the shared result interface it will use is already defined in
+  `docs/INTERFACES.md`.
+- On Streamlit Community Cloud the default SQLite history is not durable across
+  redeploys unless a PostgreSQL `DATABASE_URL` is configured.
 
 ---
 
@@ -91,4 +116,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | 5 | Interactive campus graph visualization | Complete |
 | 6 | Streamlit dashboard & Route Planner | Complete |
 | 7 | Environment Simulator | Complete |
-| 8–10 | Comparison, analytics/history, refinement | Planned |
+| 8 | Algorithm comparison (algorithm workstream) | Planned |
+| 9 | Analytics & Route History | Complete |
+| 10 | UI refinement, documentation & final testing | Complete |
