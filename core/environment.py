@@ -12,7 +12,7 @@ observe the same state.
 
 from __future__ import annotations
 
-from typing import Dict, List
+from typing import Any, Dict, List
 
 import config
 from core.campus_map import CampusMap, CampusMapError
@@ -94,3 +94,23 @@ class EnvironmentSimulator:
             "blocked_connections": len(self.blocked_connections()),
             "congested_connections": len(self.congested_connections()),
         }
+
+    def describe(self) -> Dict[str, Any]:
+        """JSON-serializable snapshot of the current environment.
+
+        Used by the Route History service to record the conditions under which
+        a route was calculated.
+        """
+        blocked = sorted(
+            [conn.source, conn.destination] for conn in self.blocked_connections()
+        )
+        congested: List[List[Any]] = []
+        for conn in self.congested_connections():
+            factor = (
+                round(conn.current_cost / conn.base_cost, 3)
+                if conn.base_cost > 0
+                else None
+            )
+            congested.append([conn.source, conn.destination, factor])
+        congested.sort()
+        return {"blocked": blocked, "congested": congested}

@@ -139,3 +139,21 @@ class RouteResult:
             "execution_time_ms": self.execution_time_ms,
             "message": self.message,
         }
+
+    def to_standard_dict(self) -> Dict[str, Any]:
+        """Shared-interface view of a result.
+
+        Provides the ``source`` / ``destination`` / ``success`` aliases used by
+        the Route History and Analytics layers *without* changing the existing
+        result fields that the algorithms and the rest of the app rely on.
+        """
+        data = self.to_dict()
+        data.update(
+            {
+                "source": self.start,
+                "destination": self.goal,
+                "success": self.found,
+                "execution_time": self.execution_time_ms,
+            }
+        )
+        return data

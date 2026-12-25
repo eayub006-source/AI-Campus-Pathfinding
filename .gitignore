@@ -46,10 +46,12 @@ coverage.xml
 *.pem
 *.key
 
-# --- Local data artifacts (keep the source data, ignore generated outputs) ---
-# route_history.csv is a persisted runtime artifact; keep an example instead.
-# Uncomment the following line if you do not want history committed:
-# data/route_history.csv
+# --- Runtime data artifacts (keep the source map, ignore generated history) ---
+data/route_history.db
+data/route_history.db-shm
+data/route_history.db-wal
+data/route_history.csv
+data/route_history.json
 
 # --- IDE / editors ------------------------------------------------------------
 .vscode/
