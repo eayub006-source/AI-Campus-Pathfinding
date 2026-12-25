@@ -56,6 +56,7 @@ class AStarPathfinder(Pathfinder):
 
     def find_path(self, start: str, goal: str) -> RouteResult:
         self._validate_endpoints(start, goal)
+        self.explored_order = []  # nodes in the order they were explored
         started = time.perf_counter()
 
         if start == goal:
@@ -73,6 +74,7 @@ class AStarPathfinder(Pathfinder):
 
         g_score: Dict[str, float] = {start: 0.0}
         parent: Dict[str, str] = {}
+        self.best_cost = g_score  # node -> cost from start, g(n)
         closed = set()
         counter = 0
         heap: List[Tuple[float, int, str]] = [
@@ -87,6 +89,7 @@ class AStarPathfinder(Pathfinder):
                 continue
             closed.add(node)
             explored += 1
+            self.explored_order.append(node)
             if node == goal:
                 found = True
                 break

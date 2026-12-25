@@ -27,6 +27,7 @@ class DijkstraPathfinder(Pathfinder):
 
     def find_path(self, start: str, goal: str) -> RouteResult:
         self._validate_endpoints(start, goal)
+        self.explored_order = []  # nodes in the order they were explored
         started = time.perf_counter()
 
         if start == goal:
@@ -44,6 +45,7 @@ class DijkstraPathfinder(Pathfinder):
 
         dist: Dict[str, float] = {start: 0.0}
         parent: Dict[str, str] = {}
+        self.best_cost = dist  # node -> cost from start, g(n)
         visited = set()
         counter = 0
         heap: List[Tuple[float, int, str]] = [(0.0, counter, start)]
@@ -56,6 +58,7 @@ class DijkstraPathfinder(Pathfinder):
                 continue
             visited.add(node)
             explored += 1
+            self.explored_order.append(node)
             if node == goal:
                 found = True
                 break
