@@ -149,3 +149,55 @@ Append to `connections` with valid `source`, `destination`, `base_cost`, and
 - Docstrings on modules, classes, and public methods.
 - No logic in `app.py` beyond navigation/dispatch.
 - Keep algorithms free of Streamlit imports.
+
+---
+
+## 11. Testing the user interface
+
+The UI is tested end-to-end with Streamlit's `AppTest` framework
+(`tests/test_app_ui.py`):
+
+```bash
+pytest tests/test_app_ui.py -v
+```
+
+`AppTest` runs the real `app.py` headlessly, so navigation, widget interaction,
+route calculation, and environment changes are exercised for real.
+
+For a manual browser check:
+
+```bash
+streamlit run app.py
+# then open http://localhost:8501
+```
+
+Note: `AppTest` does not persist in-place mutations of mutable session-state
+objects between runs. The app therefore stores environment changes as plain
+serializable data (`env_blocked`, `env_costs`) and rebuilds the graph from
+`data/campus_map.json` on every run.
+
+---
+
+## 12. Deployment
+
+### Streamlit Community Cloud
+
+1. Push to GitHub.
+2. Create a new app at <https://streamlit.io/cloud> pointing at `app.py`.
+3. Dependencies install from `requirements.txt` automatically.
+
+### Docker
+
+```bash
+docker build -t campus-pathfinding .
+docker run --rm -p 8501:8501 campus-pathfinding
+```
+
+### Any Python host
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py --server.port=$PORT --server.address=0.0.0.0
+```
+
+See the README **Deployment** section for details.

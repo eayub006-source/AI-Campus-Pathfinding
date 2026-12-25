@@ -1,0 +1,71 @@
+"""About & Documentation page."""
+
+from __future__ import annotations
+
+import streamlit as st
+
+import config
+from components.ui import page_header
+
+
+def render_about() -> None:
+    page_header(
+        "About & Documentation",
+        "Project details, scope, and where to read more.",
+    )
+
+    st.markdown(
+        "**AI Campus Pathfinding & Dynamic Route Optimizer** is a semester "
+        "project for **COMP-212L — Programming for AI Lab** at the "
+        "Pak-Austria Fachhochschule: Institute of Applied Sciences and "
+        "Technology, School of Computing Sciences."
+    )
+
+    st.subheader("Scope & disclaimer")
+    st.markdown(
+        "- The campus is a **simulated** weighted graph. Locations, connections, "
+        "and travel costs are illustrative and editable in "
+        "`data/campus_map.json`.\n"
+        "- The application does **not** provide real GPS positioning, live "
+        "pedestrian tracking, real-time campus traffic, or officially surveyed "
+        "navigation data.\n"
+        "- Congestion is simulated by raising an edge's cost; blocked "
+        "connections are excluded from routing."
+    )
+
+    st.subheader("Technology stack")
+    st.markdown(
+        "- **Language:** Python 3.10+\n"
+        "- **Interface:** Streamlit\n"
+        "- **Data:** NumPy, Pandas, JSON, CSV\n"
+        "- **Visualization:** Plotly, Matplotlib\n"
+        "- **Algorithms:** custom BFS, Dijkstra, and A* using `heapq`\n"
+        "- **Testing:** pytest\n"
+        "- **Version control:** Git + GitHub"
+    )
+
+    st.subheader("Architecture")
+    st.markdown(
+        "The UI (`components/`) calls the service layer "
+        "(`services/route_service.py`), which uses the domain model "
+        "(`core/campus_map.py`, `core/environment.py`) and the UI-free "
+        "algorithms (`algorithms/`). `app.py` contains only navigation and "
+        "dispatch. See `docs/ARCHITECTURE.md` for details."
+    )
+
+    st.subheader("Documentation")
+    st.markdown(
+        "- `README.md` — overview, installation, and usage\n"
+        "- `docs/ARCHITECTURE.md` — modules and responsibilities\n"
+        "- `docs/ALGORITHMS.md` — pseudocode, complexity, and the A* heuristic\n"
+        "- `docs/DEVELOPMENT.md` — setup, data schema, and testing\n"
+        "- `docs/CHANGELOG.md` — change history"
+    )
+
+    st.subheader("License")
+    st.markdown(
+        "Released under the **MIT License** (see `LICENSE`). The repository is "
+        "private for academic use."
+    )
+
+    st.caption(f"Application title: {config.APP_TITLE}")

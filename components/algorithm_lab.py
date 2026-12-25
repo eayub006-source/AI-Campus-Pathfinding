@@ -1,0 +1,179 @@
+"""Algorithm Lab page: educational explanations of the three algorithms."""
+
+from __future__ import annotations
+
+import pandas as pd
+import streamlit as st
+
+from components.ui import page_header
+
+PSEUDOCODE = {
+    "BFS": """
+```
+function BFS(graph, start, goal):
+    if start == goal: return [start]
+    queue ← deque([start])
+    visited ← {start}
+    parent ← {}
+    while queue not empty:
+        node ← queue.popleft()
+        if node == goal: return reconstruct(parent, start, goal)
+        for neighbor in graph.neighbors(node):     # open edges only
+            if neighbor not in visited:
+                visited.add(neighbor)
+                parent[neighbor] ← node
+                queue.append(neighbor)
+    return no path
+```
+""",
+    "Dijkstra": """
+```
+function Dijkstra(graph, start, goal):
+    if start == goal: return [start]
+    dist ← {start: 0}
+    parent ← {}
+    heap ← [(0, start)]                  # min-heap on g(n)
+    visited ← {}
+    while heap not empty:
+        (cost, node) ← heappop(heap)
+        if node in visited: continue
+        visited.add(node)
+        if node == goal: return reconstruct(parent, start, goal)
+        for (neighbor, w) in graph.neighbors(node):
+            if neighbor not in visited and cost + w < dist.get(neighbor, ∞):
+                dist[neighbor] ← cost + w
+                parent[neighbor] ← node
+                heappush(heap, (cost + w, neighbor))
+    return no path
+```
+""",
+    "A*": """
+```
+function AStar(graph, start, goal):
+    if start == goal: return [start]
+    open ← min-heap [(h(start), 0, start)]     # ordered by f(n) = g(n) + h(n)
+    g ← {start: 0}
+    parent ← {}
+    closed ← {}
+    while open not empty:
+        (f, _, node) ← heappop(open)
+        if node in closed: continue
+        closed.add(node)
+        if node == goal: return reconstruct(parent, start, goal)
+        for (neighbor, w) in graph.neighbors(node):
+            tentative ← g[node] + w
+            if tentative < g.get(neighbor, ∞):
+                g[neighbor] ← tentative
+                parent[neighbor] ← node
+                heappush(open, (tentative + h(neighbor, goal), tentative, neighbor))
+    return no path
+```
+""",
+}
+
+EXPLANATIONS = {
+    "BFS": {
+        "summary": (
+            "Breadth-First Search explores the graph **level by level** using a "
+            "FIFO queue. It expands all nodes at distance 1, then distance 2, "
+            "and so on."
+        ),
+        "objective": "Fewest edges (unweighted).",
+        "weights": "Ignores edge costs — every edge counts as one hop.",
+        "optimal": "Yes, for the number of edges on an unweighted graph.",
+        "complexity": "Time O(V + E) · Space O(V).",
+        "notes": (
+            "BFS is the **baseline**. It is not a minimum weighted-cost "
+            "optimizer: when edges have different costs, the fewest-edges path "
+            "can be far more expensive than the cheapest path."
+        ),
+    },
+    "Dijkstra": {
+        "summary": (
+            "Dijkstra's algorithm uses a **priority queue** to always expand the "
+            "discovered node with the lowest accumulated cost g(n)."
+        ),
+        "objective": "Minimum total cost.",
+        "weights": "Requires non-negative edge weights (validated at load).",
+        "optimal": "Yes, for graphs with non-negative weights.",
+        "complexity": "Time O((V + E) log V) · Space O(V).",
+        "notes": (
+            "Blocked connections are excluded by the graph query, so Dijkstra "
+            "automatically routes around them."
+        ),
+    },
+    "A*": {
+        "summary": (
+            "A* orders the frontier by **f(n) = g(n) + h(n)**, combining the "
+            "accumulated cost with an estimate of the remaining cost."
+        ),
+        "objective": "Minimum total cost, with heuristic guidance.",
+        "weights": "Non-negative weights, plus a heuristic h(n).",
+        "optimal": (
+            "Yes, when h(n) is admissible (never overestimates the true "
+            "remaining cost)."
+        ),
+        "complexity": "Time O((V + E) log V) · Space O(V).",
+        "notes": (
+            "This project uses `h(n) = scale × euclidean_distance(n, goal)`. "
+            "Because every edge cost is at least the straight-line distance "
+            "between its endpoints, a scale of 1.0 is admissible and A* returns "
+            "the same minimum cost as Dijkstra — usually exploring fewer nodes. "
+            "A scale above 1.0 is faster but no longer guarantees optimality."
+        ),
+    },
+}
+
+
+def render_algorithm_lab() -> None:
+    page_header(
+        "Algorithm Lab",
+        "Understand how each search explores the campus graph, and when to use it.",
+    )
+
+    st.markdown(
+        "All three algorithms return the same result structure: found status, "
+        "path, total cost, edge count, explored nodes, and execution time. Use "
+        "the **Route Planner** to run them on the same scenario."
+    )
+
+    tabs = st.tabs(["BFS", "Dijkstra", "A*", "Comparison"])
+    for tab, name in zip(tabs, ["BFS", "Dijkstra", "A*"]):
+        with tab:
+            info = EXPLANATIONS[name]
+            st.markdown(info["summary"])
+            st.markdown(f"**Objective:** {info['objective']}")
+            st.markdown(f"**Weights:** {info['weights']}")
+            st.markdown(f"**Optimality:** {info['optimal']}")
+            st.markdown(f"**Complexity:** {info['complexity']}")
+            st.markdown(f"**Notes:** {info['notes']}")
+            st.markdown("**Pseudocode**")
+            st.markdown(PSEUDOCODE[name])
+
+    with tabs[3]:
+        st.markdown("**Side-by-side**")
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {
+                        "Algorithm": name,
+                        "Optimizes": EXPLANATIONS[name]["objective"],
+                        "Edge weights": EXPLANATIONS[name]["weights"],
+                        "Time": EXPLANATIONS[name]["complexity"].split("·")[-1].strip(),
+                    }
+                    for name in ["BFS", "Dijkstra", "A*"]
+                ]
+            ),
+            width="stretch",
+            hide_index=True,
+        )
+        st.markdown(
+            "On the simulated campus, BFS and Dijkstra frequently choose "
+            "different paths — for example, from **Parking Area** to **Research "
+            "Block**, BFS takes 4 edges at cost 15.5, while Dijkstra takes 5 "
+            "edges at cost 13.3. This is why weighted search matters."
+        )
+        st.info(
+            "A* and Dijkstra return equal minimum costs on this map because the "
+            "Euclidean heuristic is admissible. A* normally explores fewer nodes."
+        )

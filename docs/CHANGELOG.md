@@ -44,9 +44,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   simulation, all three algorithms, blocked/unreachable/identical-endpoint
   cases, and Dijkstra/A* consistency.
 
+### Added (Milestone 5 — interactive visualization)
+- `visualization/map_view.py`: Plotly campus graph with node labels, blocked
+  (dashed red) and congested (orange) styling, start/goal markers, a highlighted
+  selected route, per-edge hover details, and a legend.
+
+### Added (Milestone 6 — Streamlit dashboard & Route Planner)
+- `app.py`: entry point with session-state initialisation and navigation.
+- `components/`: sidebar, overview dashboard, Route Planner, Algorithm Lab, and
+  About panels.
+- `services/route_service.py`: input validation and routing orchestration.
+- `algorithms/__init__.py`: algorithm registry/factory.
+- `analysis/route_analyzer.py`: result formatting and summaries.
+
+### Added (Milestone 7 — Environment Simulator)
+- `components/environment_simulator.py`: block/unblock, congestion multiplier,
+  reset, optional automatic route recalculation, and a before/after route-impact
+  comparison.
+- Environment changes are stored as serializable session state and the graph is
+  rebuilt from the data file on every run, keeping UI, algorithms, and map in
+  sync.
+
+### Added (deployment)
+- `Dockerfile`, `.python-version`, completed `.streamlit/config.toml`, and a
+  README deployment guide (Streamlit Cloud, Docker, any Python host).
+
+### Added (UI testing)
+- `tests/test_app_ui.py`: end-to-end Streamlit `AppTest` coverage for
+  navigation, route calculation, all algorithms, identical endpoints, swap,
+  environment block/reset, and page loads.
+
 ### Notes
-- The Streamlit UI, visualization, comparison, and history are planned for
-  Milestones 5–10 and are **not** implemented yet.
+- Algorithm Comparison and Analytics & Route History (Milestones 8–9) and
+  final UI refinement (Milestone 10) are planned and **not** yet implemented.
 
 ---
 
@@ -58,3 +88,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | 2 | Campus graph data model & OOP core | Complete |
 | 3 | BFS, Dijkstra, A* implementations | Complete |
 | 4 | Algorithm unit tests & validation | Complete (50 tests) |
+| 5 | Interactive campus graph visualization | Complete |
+| 6 | Streamlit dashboard & Route Planner | Complete |
+| 7 | Environment Simulator | Complete |
+| 8–10 | Comparison, analytics/history, refinement | Planned |

@@ -298,6 +298,45 @@ pytest -v --cov=algorithms --cov=core
 
 ---
 
+## Deployment
+
+The application is a standard Streamlit app and needs no external services.
+
+### Option A — Streamlit Community Cloud (simplest)
+
+1. Push the repository to GitHub (public or private).
+2. Go to **https://streamlit.io/cloud** → **New app**.
+3. Select the repository, branch `main`, and main file `app.py`.
+4. Deploy. Streamlit Cloud installs `requirements.txt` automatically and runs
+   `streamlit run app.py`.
+
+### Option B — Docker
+
+```bash
+docker build -t campus-pathfinding .
+docker run --rm -p 8501:8501 campus-pathfinding
+```
+
+Then open `http://localhost:8501`.
+
+### Option C — Any Python host (Render, Railway, Fly, a VPS)
+
+- **Build/run command:** `streamlit run app.py --server.port=$PORT --server.address=0.0.0.0`
+- **Environment:** Python 3.10+ (`.python-version` pins 3.11)
+- **Dependencies:** `pip install -r requirements.txt`
+
+### Configuration files
+
+| File | Purpose |
+| --- | --- |
+| `requirements.txt` | Python dependencies |
+| `.streamlit/config.toml` | Streamlit server/theme settings |
+| `.python-version` | Recommended Python version |
+| `Dockerfile` | Container image |
+| `config.py` | Application paths, constants, and the undirected-graph rule |
+
+---
+
 ## Modifying the campus data
 
 The campus is **data-driven**. To add, remove, rename, or modify locations and
@@ -329,9 +368,9 @@ validation rules.
 | 2 | Campus graph data model & OOP architecture | ✅ Complete |
 | 3 | BFS, Dijkstra, A\* implementations | ✅ Complete |
 | 4 | Algorithm unit tests & validation | ✅ Complete (50 tests) |
-| 5 | Interactive campus graph visualization | Planned |
-| 6 | Route Planner interface | Planned |
-| 7 | Environment Simulator | Planned |
+| 5 | Interactive campus graph visualization | ✅ Complete |
+| 6 | Route Planner interface | ✅ Complete |
+| 7 | Environment Simulator | ✅ Complete |
 | 8 | Algorithm Comparison | Planned |
 | 9 | Analytics & Route History | Planned |
 | 10 | UI refinement, documentation & final testing | Planned |

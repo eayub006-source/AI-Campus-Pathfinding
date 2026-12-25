@@ -1,0 +1,130 @@
+"""End-to-end UI tests for the Streamlit application using Streamlit AppTest.
+
+These tests exercise the real ``app.py`` script: navigation, widget
+interaction, route calculation, and environment changes.
+"""
+
+from __future__ import annotations
+
+from streamlit.testing.v1 import AppTest
+
+import config
+
+APP = str(config.PROJECT_ROOT / "app.py")
+
+
+def _new_app() -> AppTest:
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.run()
+    assert not at.exception, "application failed to boot"
+    return at
+
+
+def _go_to(at: AppTest, page: str) -> None:
+    at.radio[0].set_value(page)
+    at.run()
+    assert not at.exception, f"error after navigating to {page}"
+
+
+def _plan_route(at: AppTest, start: str, goal: str, algorithm: str = "Dijkstra") -> None:
+    _go_to(at, "Route Planner")
+    at.selectbox[0].set_value(start)
+    at.selectbox[1].set_value(goal)
+    at.selectbox[2].set_value(algorithm)
+    at.run()
+    at.button[0].click()  # Calculate Route
+    at.run()
+    assert not at.exception, "error while calculating a route"
+
+
+def test_app_boots() -> None:
+    at = _new_app()
+    assert at.metric  # overview metrics rendered
+
+
+def test_route_planner_computes_route() -> None:
+    at = _new_app()
+    _plan_route(at, "main_gate", "research_block", "Dijkstra")
+
+    metrics = {m.label: m.value for m in at.metric}
+    assert metrics["Algorithm"] == "Dijkstra"
+    assert metrics["Total cost"] == "11.07"
+    assert metrics["Edges"] == "4"
+    assert int(metrics["Explored nodes"]) >= 1
+
+    route_text = " ".join(m.value for m in at.markdown)
+    assert "Main Gate" in route_text and "Research Block" in route_text
+    assert "Computing Lab" in route_text
+
+
+def test_route_planner_all_algorithms_run() -> None:
+    at = _new_app()
+    for algorithm in ("BFS", "Dijkstra", "A*"):
+        _plan_route(at, "main_gate", "research_block", algorithm)
+        metrics = {m.label: m.value for m in at.metric}
+        assert metrics["Algorithm"] == algorithm
+        assert float(metrics["Total cost"]) > 0
+
+
+def test_identical_start_and_destination() -> None:
+    at = _new_app()
+    _plan_route(at, "library", "library", "Dijkstra")
+    metrics = {m.label: m.value for m in at.metric}
+    assert metrics["Edges"] == "0"
+    assert metrics["Total cost"] == "0.00"
+    assert at.info  # an explanatory message is shown
+
+
+def test_swap_button() -> None:
+    at = _new_app()
+    _go_to(at, "Route Planner")
+    at.selectbox[0].set_value("main_gate")
+    at.selectbox[1].set_value("library")
+    at.run()
+    at.button[1].click()  # Swap
+    at.run()
+    assert at.selectbox[0].value == "library"
+    assert at.selectbox[1].value == "main_gate"
+
+
+def test_environment_block_changes_route() -> None:
+    at = _new_app()
+    _plan_route(at, "main_gate", "research_block", "Dijkstra")
+
+    _go_to(at, "Environment Simulator")
+    # The connection 'Academic Block ↔ Computing Lab' is on the current route.
+    at.selectbox[0].set_value("Academic Block ↔ Computing Lab")
+    at.run()
+    at.button[0].click()  # Block
+    at.run()
+    assert not at.exception, "error after blocking a connection"
+
+    # A route should still exist (rerouted) and the app should report a change.
+    assert at.success or at.info
+
+
+def test_environment_reset() -> None:
+    at = _new_app()
+    _go_to(at, "Environment Simulator")
+    at.selectbox[0].set_value("Main Gate ↔ Academic Block")
+    at.run()
+    at.button[0].click()  # Block
+    at.run()
+    at.button[3].click()  # Reset environment
+    at.run()
+    assert not at.exception, "error after resetting the environment"
+    assert not at.warning  # status returns to normal
+
+
+def test_campus_map_page_loads() -> None:
+    at = _new_app()
+    _go_to(at, "Campus Map")
+    assert "Campus Map" in " ".join(m.value for m in at.markdown)
+
+
+def test_algorithm_lab_and_about_load() -> None:
+    at = _new_app()
+    _go_to(at, "Algorithm Lab")
+    assert "Pseudocode" in " ".join(m.value for m in at.markdown)
+    _go_to(at, "About & Documentation")
+    assert not at.exception

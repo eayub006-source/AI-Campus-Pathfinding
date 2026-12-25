@@ -4,22 +4,128 @@ app.py
 
 Streamlit entry point for the AI Campus Pathfinding & Dynamic Route Optimizer.
 
-NOTE: This file is currently a scaffold. Navigation and page dispatch will be
-implemented in Milestones 6-10. No algorithm or graph logic lives here.
+This module contains **only** startup, session-state initialisation, and page
+dispatch. All application logic lives in ``core``, ``algorithms``,
+``services``, ``analysis``, ``visualization``, and ``components``.
 """
 
 from __future__ import annotations
 
-import config
+import streamlit as st
 
-config.ensure_directories()
+import config
+from components.about import render_about
+from components.algorithm_lab import render_algorithm_lab
+from components.dashboard import render_dashboard
+from components.environment_simulator import render_environment_simulator
+from components.route_planner import render_route_planner
+from components.sidebar import render_sidebar
+from components.ui import inject_styles
+from core.campus_map import CampusMap, CampusMapError
+from core.environment import EnvironmentSimulator
+from services.route_service import RouteService
+
+
+def _init_state() -> None:
+    """Create session state once, then keep it across Streamlit reruns."""
+    if "initialised" in st.session_state:
+        return
+
+    config.ensure_directories()
+
+    # Environment changes are stored as plain, serializable data (lists and
+    # dicts) rather than as live mutations of the graph object. The graph is
+    # rebuilt from the data file + these records on every run, which keeps the
+    # UI, algorithms, and visualization perfectly in sync.
+    st.session_state.env_blocked = []
+    st.session_state.env_costs = {}
+
+    ids = CampusMap.from_json(config.CAMPUS_MAP_PATH).location_ids()
+    st.session_state.start = ids[0]
+    st.session_state.goal = ids[1] if len(ids) > 1 else ids[0]
+    st.session_state.algorithm = config.DEFAULT_ALGORITHM
+    st.session_state.last_result = None
+    st.session_state.previous_result = None
+    st.session_state.auto_recalc = True
+    st.session_state.initialised = True
+
+
+def _build_campus_map() -> CampusMap:
+    """Rebuild the campus graph from the data file plus recorded changes."""
+    campus_map = CampusMap.from_json(config.CAMPUS_MAP_PATH)
+    campus_map.reset_environment()
+
+    for pair in st.session_state.get("env_blocked", []):
+        try:
+            campus_map.block_connection(pair[0], pair[1])
+        except (CampusMapError, IndexError, TypeError):
+            continue
+
+    for key, cost in st.session_state.get("env_costs", {}).items():
+        parts = str(key).split("|")
+        if len(parts) != 2:
+            continue
+        try:
+            campus_map.set_edge_cost(parts[0], parts[1], float(cost))
+        except (CampusMapError, ValueError):
+            continue
+
+    return campus_map
 
 
 def main() -> None:
-    """Application entry point (implemented in Milestone 6+)."""
-    # The Streamlit interface will be built here across Milestones 6-10.
-    raise NotImplementedError("Streamlit UI is implemented in Milestones 6-10.")
+    st.set_page_config(
+        page_title=config.APP_TITLE,
+        page_icon="🗺️",
+        layout="wide",
+        initial_sidebar_state="expanded",
+    )
+    inject_styles()
+    _init_state()
+
+    # Rebuild the graph from the data file plus recorded environment changes.
+    # The simulator and service are lightweight wrappers built fresh each run.
+    campus_map: CampusMap = _build_campus_map()
+    st.session_state.campus_map = campus_map
+    simulator: EnvironmentSimulator = EnvironmentSimulator(campus_map)
+    service: RouteService = RouteService(campus_map, simulator)
+
+    page = render_sidebar(campus_map, simulator)
+
+    if page == "Overview":
+        render_dashboard(campus_map, simulator, service)
+    elif page == "Campus Map":
+        _render_campus_map_page(campus_map)
+    elif page == "Route Planner":
+        render_route_planner(campus_map, service)
+    elif page == "Environment Simulator":
+        render_environment_simulator(campus_map, simulator, service)
+    elif page == "Algorithm Lab":
+        render_algorithm_lab()
+    elif page == "About & Documentation":
+        render_about()
+
+    st.markdown(
+        "<div style='margin-top:3rem; color:#94A3B8; font-size:0.78rem;'>"
+        "Simulated campus environment · not real GPS or live traffic data.</div>",
+        unsafe_allow_html=True,
+    )
 
 
-if __name__ == "__main__":
-    main()
+def _render_campus_map_page(campus_map: CampusMap) -> None:
+    from components.ui import page_header, render_map
+
+    page_header(
+        "Campus Map",
+        "Interactive view of every location and connection. Blocked and "
+        "congested connections are styled differently.",
+    )
+    st.markdown(
+        "Hover over a node for its description, or over a connection for its "
+        "base cost, current cost, and status. Use the **Route Planner** to "
+        "highlight a route, or the **Environment Simulator** to change the map."
+    )
+    render_map(campus_map, title="Campus map", key="campus_map_page")
+
+
+main()

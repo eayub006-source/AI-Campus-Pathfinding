@@ -1,7 +1,7 @@
 # Architecture
 
 **Project:** AI Campus Pathfinding & Dynamic Route Optimizer
-**Last updated:** Milestone 1
+**Last updated:** Milestone 7 (MVP)
 
 This document explains the modules, their responsibilities, and how they
 interact. The design goal is a strict separation of concerns so the project
