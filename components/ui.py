@@ -129,7 +129,7 @@ def approximate_layout_notice(campus_map: CampusMap | None = None) -> None:
         )
     )
     st.info(
-        f"**{name}** — approximate layout. {accuracy} "
+        f"**Approximate Campus Layout — {name}.** {accuracy} "
         "Edges incident to Campus Lake are drawn for context only and are "
         "not routable."
     )

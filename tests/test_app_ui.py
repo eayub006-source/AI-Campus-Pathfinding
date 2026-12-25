@@ -40,6 +40,9 @@ def _plan_route(at: AppTest, start: str, goal: str, algorithm: str = "Dijkstra")
 def test_app_boots() -> None:
     at = _new_app()
     assert at.metric  # overview metrics rendered
+    assert any(
+        "Approximate Campus Layout" in (info.value or "") for info in at.info
+    )
 
 
 def test_route_planner_computes_route() -> None:
@@ -126,7 +129,11 @@ def test_campus_map_page_loads() -> None:
 def test_algorithm_lab_and_about_load() -> None:
     at = _new_app()
     _go_to(at, "Algorithm Lab")
-    assert "Pseudocode" in " ".join(m.value for m in at.markdown)
+    lab_text = " ".join(m.value for m in at.markdown)
+    assert "Pseudocode" in lab_text
+    # The worked example uses the PAF-IAST dataset, not the old sample map.
+    assert "Business Incubation Center" in lab_text
+    assert "Research Block" not in lab_text
     _go_to(at, "About & Documentation")
     assert not at.exception
 

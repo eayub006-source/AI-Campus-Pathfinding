@@ -56,7 +56,7 @@ def disconnected_graph() -> CampusMap:
 
 @pytest.fixture
 def real_map() -> CampusMap:
-    """The real simulated campus dataset shipped with the project."""
+    """The shipped PAF-IAST approximate campus dataset."""
     return CampusMap.from_json(config.CAMPUS_MAP_PATH)
 
 
