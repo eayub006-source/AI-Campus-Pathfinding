@@ -19,6 +19,7 @@ from components.algorithm_lab import render_algorithm_lab
 from components.analytics import render_analytics
 from components.dashboard import render_dashboard
 from components.environment_simulator import render_environment_simulator
+from components.route_history import render_route_history
 from components.route_planner import render_route_planner
 from components.sidebar import render_sidebar
 from components.ui import inject_styles
@@ -104,11 +105,13 @@ def main() -> None:
     page = render_sidebar(campus_map, simulator)
 
     if page == "Overview":
-        render_dashboard(campus_map, simulator, service)
+        render_dashboard(campus_map, simulator, service, history)
     elif page == "Campus Map":
         _render_campus_map_page(campus_map)
     elif page == "Route Planner":
         render_route_planner(campus_map, service)
+    elif page == "Route History":
+        render_route_history(history, campus_map)
     elif page == "Analytics Dashboard":
         render_analytics(history)
     elif page == "Environment Simulator":

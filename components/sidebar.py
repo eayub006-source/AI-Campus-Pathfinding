@@ -13,6 +13,7 @@ PAGES = [
     "Overview",
     "Campus Map",
     "Route Planner",
+    "Route History",
     "Analytics Dashboard",
     "Environment Simulator",
     "Algorithm Lab",
