@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `.streamlit/config.toml` base configuration.
 - Documentation skeleton: `README.md`, `ARCHITECTURE.md`, `ALGORITHMS.md`,
   `DEVELOPMENT.md`, `CHANGELOG.md`.
+- `LICENSE` — MIT.
 
 ### Notes
 - GitHub repository publication is pending access (see README / project chat).

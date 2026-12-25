@@ -3,7 +3,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Framework](https://img.shields.io/badge/UI-Streamlit-FF4B4B.svg)](https://streamlit.io/)
 [![Tests](https://img.shields.io/badge/tests-pytest-green.svg)](https://docs.pytest.org/)
-[![License](https://img.shields.io/badge/license-pending-lightgrey.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-MIT-lightgrey.svg)](LICENSE)
 
 An interactive web application that models a university campus as a **weighted
 graph** and finds, visualizes, and compares routes using **BFS**, **Dijkstra's
@@ -369,5 +369,5 @@ validation rules.
 
 ## License
 
-**Pending confirmation.** No `LICENSE` file is included until the intended
-license is confirmed. The repository is intended to be **private**.
+This project is released under the **MIT License** — see [`LICENSE`](LICENSE).
+The repository is intended to be **private** for academic use.
