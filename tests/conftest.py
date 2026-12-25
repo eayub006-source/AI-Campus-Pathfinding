@@ -60,6 +60,16 @@ def real_map() -> CampusMap:
     return CampusMap.from_json(config.CAMPUS_MAP_PATH)
 
 
+@pytest.fixture(autouse=True)
+def _isolated_history_db(tmp_path, monkeypatch):
+    """Keep the SQLite history store out of the repository during tests.
+
+    The app resolves ``ROUTE_HISTORY_DB_PATH`` from the environment, so setting
+    it here isolates AppTest runs (and any default-store usage) in a temp dir.
+    """
+    monkeypatch.setenv("ROUTE_HISTORY_DB_PATH", str(tmp_path / "test_history.db"))
+
+
 def write_map(path, data) -> str:
     """Write a raw map dictionary to a JSON file and return its path."""
     path.write_text(json.dumps(data), encoding="utf-8")

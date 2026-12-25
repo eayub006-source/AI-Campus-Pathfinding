@@ -128,3 +128,17 @@ def test_algorithm_lab_and_about_load() -> None:
     assert "Pseudocode" in " ".join(m.value for m in at.markdown)
     _go_to(at, "About & Documentation")
     assert not at.exception
+
+
+def test_route_calculation_creates_history_record() -> None:
+    at = _new_app()
+    _plan_route(at, "main_gate", "research_block", "Dijkstra")
+
+    history = at.session_state["history"]
+    assert history.count() == 1
+    record = history.store.all()[0]
+    assert record.algorithm == "Dijkstra"
+    assert record.source_id == "main_gate"
+    assert record.destination_id == "research_block"
+    assert record.found is True
+    assert record.environment == {"blocked": [], "congested": []}
