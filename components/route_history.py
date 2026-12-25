@@ -1,0 +1,232 @@
+"""Route History page: search, filter, inspect, export, and clear records."""
+
+from __future__ import annotations
+
+import json
+from typing import List, Optional
+
+import pandas as pd
+import streamlit as st
+
+from components.ui import metric_grid, page_header
+from core.campus_map import CampusMap
+from core.route_record import RouteRecord
+from services.route_history import RouteHistory, RouteHistoryError
+
+_FILTER_KEYS = (
+    "history_search",
+    "history_algorithm",
+    "history_source",
+    "history_destination",
+    "history_start",
+    "history_end",
+    "history_detail",
+)
+
+
+def render_route_history(history: RouteHistory, campus_map: CampusMap) -> None:
+    page_header(
+        "Route History",
+        "Every route calculation is recorded here with its environment and metrics.",
+    )
+
+    try:
+        total = history.count()
+    except RouteHistoryError as exc:
+        st.error(f"Could not read route history: {exc}")
+        return
+
+    metric_grid(
+        [
+            ("Recorded searches", total, "Total records currently stored"),
+            (
+                "Storage",
+                _storage_label(history),
+                "Where the records are persisted",
+            ),
+        ],
+        per_row=2,
+    )
+
+    if total == 0:
+        st.info(
+            "No route searches recorded yet. Use the **Route Planner** to "
+            "calculate a route — it will be saved here automatically."
+        )
+        return
+
+    records = _apply_filters(history)
+    _render_export_and_clear(history, records)
+    _render_table(records)
+    _render_detail(history, records)
+
+
+# ---------------------------------------------------------------------------
+# Filters
+# ---------------------------------------------------------------------------
+def _apply_filters(history: RouteHistory) -> List[RouteRecord]:
+    all_records = history.store.all()
+    algorithms = sorted({record.algorithm for record in all_records})
+    sources = sorted({record.source_name for record in all_records})
+    destinations = sorted({record.destination_name for record in all_records})
+
+    with st.expander("Search & filters", expanded=True):
+        search = st.text_input(
+            "Search",
+            key="history_search",
+            placeholder="Algorithm, location, path, or message",
+        )
+        col_a, col_b, col_c = st.columns(3)
+        algorithm = col_a.selectbox(
+            "Algorithm", ["All"] + algorithms, key="history_algorithm"
+        )
+        source = col_b.selectbox("Source", ["All"] + sources, key="history_source")
+        destination = col_c.selectbox(
+            "Destination", ["All"] + destinations, key="history_destination"
+        )
+        col_d, col_e, col_f = st.columns([1, 1, 1])
+        start_date = col_d.date_input("From", value=None, key="history_start")
+        end_date = col_e.date_input("To", value=None, key="history_end")
+        if col_f.button("Reset filters", width="content"):
+            for key in _FILTER_KEYS:
+                st.session_state.pop(key, None)
+
+    return history.list_records(
+        algorithm=None if algorithm == "All" else algorithm,
+        source=None if source == "All" else source,
+        destination=None if destination == "All" else destination,
+        start_date=start_date.isoformat() if start_date else None,
+        end_date=end_date.isoformat() if end_date else None,
+        search=search or None,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Table
+# ---------------------------------------------------------------------------
+def _render_table(records: List[RouteRecord]) -> None:
+    st.markdown(f"**{len(records)} record(s)**")
+    if not records:
+        st.info("No records match the selected filters.")
+        return
+
+    rows = [
+        {
+            "Timestamp": record.timestamp,
+            "Algorithm": record.algorithm,
+            "Source": record.source_name,
+            "Destination": record.destination_name,
+            "Found": "Yes" if record.found else "No",
+            "Cost": round(record.total_cost, 2),
+            "Edges": record.edge_count,
+            "Explored": record.explored_nodes,
+            "Time (ms)": round(record.execution_time_ms, 3),
+            "Path": " → ".join(record.path_names) if record.path_names else "—",
+        }
+        for record in records
+    ]
+    frame = pd.DataFrame(rows)
+    st.dataframe(frame, width="stretch", hide_index=True)
+
+
+def _render_detail(history: RouteHistory, records: List[RouteRecord]) -> None:
+    if not records:
+        return
+    st.divider()
+    st.subheader("Record details")
+
+    def _label(record: RouteRecord) -> str:
+        return (
+            f"{record.timestamp} · {record.algorithm} · "
+            f"{record.source_name} → {record.destination_name}"
+        )
+
+    selected = st.selectbox(
+        "Select a record",
+        [record.search_id for record in records],
+        format_func=lambda sid: _label(_find(records, sid)),
+        key="history_detail",
+    )
+    record = _find(records, selected)
+    if record is None:
+        return
+
+    metric_grid(
+        [
+            ("Algorithm", record.algorithm, "Search method"),
+            ("Found", "Yes" if record.found else "No", "Whether a route was found"),
+            ("Total cost", f"{record.total_cost:.2f}", "Sum of edge costs"),
+            ("Edges", record.edge_count, "Connections in the route"),
+            ("Explored nodes", record.explored_nodes, "Nodes expanded"),
+            ("Execution time", f"{record.execution_time_ms:.3f} ms", "Measured search time"),
+        ],
+        per_row=3,
+    )
+
+    st.markdown("**Complete path**")
+    st.markdown(" → ".join(record.path_names) if record.path_names else "—")
+
+    st.markdown("**Environment conditions**")
+    st.json(record.environment)
+
+    if record.message:
+        st.caption(record.message)
+
+
+def _find(records: List[RouteRecord], search_id: str) -> Optional[RouteRecord]:
+    for record in records:
+        if record.search_id == search_id:
+            return record
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Export / clear
+# ---------------------------------------------------------------------------
+def _render_export_and_clear(history: RouteHistory, records: List[RouteRecord]) -> None:
+    col_csv, col_json, col_clear = st.columns(3)
+
+    csv_data = pd.DataFrame(
+        [record.to_csv_row() for record in records]
+    ).to_csv(index=False)
+    col_csv.download_button(
+        "Export CSV",
+        data=csv_data,
+        file_name="route_history.csv",
+        mime="text/csv",
+        width="stretch",
+    )
+
+    json_data = json.dumps(
+        [record.to_dict() for record in records], indent=2, ensure_ascii=False
+    )
+    col_json.download_button(
+        "Export JSON",
+        data=json_data,
+        file_name="route_history.json",
+        mime="application/json",
+        width="stretch",
+    )
+
+    with col_clear:
+        confirm = st.checkbox(
+            "Confirm deletion",
+            key="history_clear_confirm",
+            help="Required before history can be cleared.",
+        )
+        if st.button("Clear history", disabled=not confirm, width="stretch"):
+            try:
+                removed = history.clear()
+                st.success(f"Deleted {removed} record(s).")
+                st.rerun()
+            except RouteHistoryError as exc:
+                st.error(f"Could not clear history: {exc}")
+
+
+def _storage_label(history: RouteHistory) -> str:
+    name = type(history.store).__name__
+    return {
+        "SQLiteHistoryStore": "SQLite",
+        "PostgresHistoryStore": "PostgreSQL",
+        "InMemoryHistoryStore": "In-memory (session only)",
+    }.get(name, name)

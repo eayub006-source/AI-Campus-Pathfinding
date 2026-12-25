@@ -8,7 +8,9 @@
 An interactive web application that models a university campus as a **weighted
 graph** and finds, visualizes, and compares routes using **BFS**, **Dijkstra's
 algorithm**, and **A\* search**. Users can simulate blocked corridors and
-congestion, then watch the recommended route change in real time.
+congestion, then watch the recommended route change in real time. Every route
+calculation is stored in a persistent **Route History**, and an **Analytics
+Dashboard** turns that history into KPIs and charts.
 
 > **Academic project.** Course: **COMP-212L — Programming for AI Lab**
 > Institution: **Pak-Austria Fachhochschule: Institute of Applied Sciences and
@@ -37,6 +39,7 @@ and travel costs are illustrative and editable by the project team.
 - [Installation](#installation)
 - [Running the application](#running-the-application)
 - [Running the tests](#running-the-tests)
+- [Route History & Analytics](#route-history--analytics)
 - [Modifying the campus data](#modifying-the-campus-data)
 - [Project status & milestones](#project-status--milestones)
 - [Known limitations](#known-limitations)
@@ -81,14 +84,18 @@ conditions.
   distinguishable.
 - **Route Planner** with start/destination/algorithm selection and a full
   results panel (route, cost, edges, explored nodes, execution time).
-- **Algorithm Lab** — an educational view explaining how each algorithm
-  explores the graph, with pseudocode and complexity notes for the viva.
+- **Route History** — every valid calculation is recorded with a unique ID,
+  timestamp, environment snapshot, and metrics. Search, filter (algorithm,
+  source, destination, date), inspect full paths, export CSV/JSON, and clear
+  with confirmation.
+- **Analytics Dashboard** — six KPI cards and seven charts computed from real
+  history records, with algorithm and date-range filters and empty states.
 - **Environment Simulator** — block/unblock connections, apply congestion,
   reset the environment, and recompute an existing route.
-- **Algorithm Comparison** — run all three algorithms on the same scenario and
-  view a side-by-side metrics table and charts.
-- **Analytics & History** — route-search history persisted to CSV/JSON with
-  export controls.
+- **Algorithm Lab** — an educational view explaining how each algorithm
+  explores the graph, with pseudocode and complexity notes for the viva.
+- **Algorithm Comparison** — *planned* (algorithm workstream); the shared result
+  interface it will use is already defined in `docs/INTERFACES.md`.
 - **Robust validation** — invalid locations, duplicate IDs, missing endpoints,
   negative costs, malformed JSON, unreachable destinations, and identical
   start/destination are all handled without crashing.
@@ -104,7 +111,7 @@ conditions.
 | Numerical / data | NumPy, Pandas |
 | Visualization | Matplotlib, Plotly |
 | Algorithms | Custom Python implementations using `heapq` |
-| Persistence | JSON, CSV |
+| Persistence | JSON, CSV, SQLite (optional PostgreSQL) |
 | Testing | Pytest |
 | Version control | Git + GitHub |
 
@@ -120,18 +127,21 @@ UI (Streamlit components)  →  services  →  core graph + algorithms  →  dat
 ```
 
 - **`core/`** — the domain model: `CampusMap`, `Pathfinder` interface,
-  `EnvironmentSimulator`, and data classes.
+  `EnvironmentSimulator`, `RouteResult`, and `RouteRecord`.
 - **`algorithms/`** — independent, UI-free implementations of BFS, Dijkstra,
   and A\*.
-- **`services/`** — orchestration (`route_service`) and persistence
-  (`RouteHistory`).
-- **`analysis/`** — `RouteAnalyzer` for metrics and algorithm comparison.
+- **`services/`** — orchestration (`route_service`), persistence
+  (`route_history` + `history_store`), and the shared result adapter
+  (`result_adapter`).
+- **`analysis/`** — `RouteAnalyzer` for metrics and `HistoryAnalytics` for
+  dashboard data.
 - **`visualization/`** — Plotly rendering of the campus graph.
-- **`components/`** — Streamlit UI panels (sidebar, dashboard, planner, etc.).
+- **`components/`** — Streamlit UI panels (sidebar, dashboard, planner,
+  history, analytics, simulator, lab, about).
 - **`data/`** — editable campus map and persisted route history.
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for module responsibilities
-and interaction details.
+and [`docs/INTERFACES.md`](docs/INTERFACES.md) for the shared result contract.
 
 ---
 
@@ -157,11 +167,14 @@ AI-Campus-Pathfinding/
 │   ├── campus_map.py
 │   ├── pathfinder.py
 │   ├── environment.py
-│   └── models.py
+│   ├── models.py
+│   └── route_record.py
 │
 ├── data/
 │   ├── campus_map.json
-│   └── route_history.csv
+│   ├── route_history.db        # SQLite store (created at runtime)
+│   ├── route_history.csv       # export (generated)
+│   └── route_history.json      # export (generated)
 │
 ├── visualization/
 │   ├── __init__.py
@@ -169,34 +182,51 @@ AI-Campus-Pathfinding/
 │
 ├── analysis/
 │   ├── __init__.py
-│   └── route_analyzer.py
+│   ├── route_analyzer.py
+│   └── analytics.py
 │
 ├── services/
 │   ├── __init__.py
-│   └── route_service.py
+│   ├── route_service.py
+│   ├── route_history.py
+│   ├── history_store.py
+│   └── result_adapter.py
 │
 ├── components/
 │   ├── __init__.py
+│   ├── ui.py
 │   ├── sidebar.py
 │   ├── dashboard.py
 │   ├── route_planner.py
-│   ├── algorithm_comparison.py
-│   └── analytics.py
+│   ├── route_history.py
+│   ├── analytics.py
+│   ├── environment_simulator.py
+│   ├── algorithm_lab.py
+│   └── about.py
 │
 ├── tests/
 │   ├── __init__.py
+│   ├── conftest.py
 │   ├── test_bfs.py
 │   ├── test_dijkstra.py
 │   ├── test_astar.py
 │   ├── test_campus_map.py
-│   └── test_environment.py
+│   ├── test_environment.py
+│   ├── test_route_history.py
+│   ├── test_analytics.py
+│   ├── test_result_adapter.py
+│   └── test_app_ui.py
 │
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── ALGORITHMS.md
+│   ├── INTERFACES.md
 │   ├── DEVELOPMENT.md
 │   └── CHANGELOG.md
 │
+├── Dockerfile
+├── .dockerignore
+├── .python-version
 └── .streamlit/
     └── config.toml
 ```
@@ -310,14 +340,22 @@ The application is a standard Streamlit app and needs no external services.
 4. Deploy. Streamlit Cloud installs `requirements.txt` automatically and runs
    `streamlit run app.py`.
 
+> **History persistence on Streamlit Cloud:** the platform's filesystem is
+> ephemeral, so the default SQLite file under `data/` does **not** survive
+> redeploys. To keep history durable, add a Streamlit secret (or environment
+> variable) named `ROUTE_HISTORY_DATABASE_URL` pointing at a managed PostgreSQL
+> database, and add `psycopg2-binary` to `requirements.txt`. Without it, the app
+> still runs and simply falls back to in-memory history for the session.
+
 ### Option B — Docker
 
 ```bash
 docker build -t campus-pathfinding .
-docker run --rm -p 8501:8501 campus-pathfinding
+docker run --rm -p 8501:8501 -v campus_history:/app/data campus-pathfinding
 ```
 
-Then open `http://localhost:8501`.
+Then open `http://localhost:8501`. Mounting a volume at `/app/data` keeps the
+SQLite history across container restarts.
 
 ### Option C — Any Python host (Render, Railway, Fly, a VPS)
 
@@ -334,6 +372,43 @@ Then open `http://localhost:8501`.
 | `.python-version` | Recommended Python version |
 | `Dockerfile` | Container image |
 | `config.py` | Application paths, constants, and the undirected-graph rule |
+
+---
+
+## Route History & Analytics
+
+Every valid route calculation is recorded automatically — including searches
+that found no route — with a unique `search_id`, UTC timestamp, algorithm,
+source/destination (id + display name), full path, cost, edge count, explored
+nodes, execution time, a snapshot of the environment (blocked / congested
+connections), and a found flag.
+
+**Storage.** History uses a pluggable store:
+
+| Backend | When it is used | Persistence |
+| --- | --- | --- |
+| SQLite (`data/route_history.db`) | Default; standard library, no extra dependencies | Local runs, Docker with a volume, any VPS |
+| PostgreSQL | When `ROUTE_HISTORY_DATABASE_URL` or `DATABASE_URL` is set (env var or Streamlit secret) | Durable on platforms with an ephemeral filesystem |
+| In-memory | Automatic fallback if no persistent store can be opened | Current session only |
+
+No credentials are stored in source. To enable PostgreSQL, install the optional
+driver and set the URL:
+
+```bash
+pip install psycopg2-binary
+export ROUTE_HISTORY_DATABASE_URL="postgresql://user:pass@host:5432/dbname"
+```
+
+**Exports.** The Route History page exports the current (filtered) records to
+**CSV** and **JSON**. `RouteHistory.export_csv()` / `export_json()` are also
+available programmatically.
+
+**Analytics.** The dashboard derives six KPIs (total searches, most-used
+algorithm, average execution time, average route cost, most popular destination,
+most popular start) and seven charts (algorithm usage, searches over time, top
+destinations, top starts, average time by algorithm, average cost by algorithm,
+search frequency by hour) from the stored records, with algorithm and date-range
+filters. Nothing is hardcoded.
 
 ---
 
@@ -371,9 +446,9 @@ validation rules.
 | 5 | Interactive campus graph visualization | ✅ Complete |
 | 6 | Route Planner interface | ✅ Complete |
 | 7 | Environment Simulator | ✅ Complete |
-| 8 | Algorithm Comparison | Planned |
-| 9 | Analytics & Route History | Planned |
-| 10 | UI refinement, documentation & final testing | Planned |
+| 8 | Algorithm Comparison | Planned (algorithm workstream) |
+| 9 | Analytics & Route History | ✅ Complete (history + analytics + shared interface) |
+| 10 | UI refinement, documentation & final testing | ✅ Complete |
 
 ---
 
@@ -383,7 +458,11 @@ validation rules.
 - Congestion is a configurable cost multiplier, not a live sensor feed.
 - Execution times are small and noisy; they are measured and reported but not
   treated as rigorous benchmarks.
-- Single-user, local, file-based history (no database or authentication).
+- Single-user, with no authentication. On Streamlit Community Cloud the default
+  SQLite history is **not** durable across redeploys unless a PostgreSQL
+  `DATABASE_URL` is configured (see Deployment).
+- Algorithm Comparison and benchmarking are owned by the algorithm workstream
+  and are not part of this history/analytics workstream.
 
 ---
 
@@ -401,8 +480,8 @@ validation rules.
 
 | Member | Roll No. | Section | Primary responsibilities |
 | --- | --- | --- | --- |
-| Eshal Ayub | B25F1061AI100 | BS AI | Core algorithm design & search logic; BFS/Dijkstra/A\* implementation; route correctness; viva explanation. |
-| Momna Khalid | B25F1181AI106 | BS AI | Data preparation, campus graph & testing; Pandas/NumPy validation; dynamic blockage/congestion; test scenarios. |
+| Eshal Ayub | B25F1061AI100 | BS AI | Route History system, Analytics Dashboard, and UI/UX refinement; shared result interface; persistence and export. |
+| Momna Khalid | B25F1181AI106 | BS AI | Algorithms (BFS/Dijkstra/A\*), algorithm comparison, benchmarking, and Algorithm Lab; data preparation and testing. |
 | Third member | TBC | BS AI | Backend / interface integration & visualization (Streamlit), route visualization, integration testing. |
 
 > Role splits identify primary ownership, not permission to work in isolation.

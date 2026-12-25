@@ -201,3 +201,28 @@ streamlit run app.py --server.port=$PORT --server.address=0.0.0.0
 ```
 
 See the README **Deployment** section for details.
+
+---
+
+## 13. Route history storage
+
+The history backend is selected by `services/history_store.create_history_store()`:
+
+1. If `ROUTE_HISTORY_DATABASE_URL` or `DATABASE_URL` is set (environment or
+   Streamlit secret), a PostgreSQL store is used.
+2. Otherwise a SQLite database is created at `ROUTE_HISTORY_DB_PATH`
+   (default `data/route_history.db`; override with the environment variable of
+   the same name).
+
+No credentials are stored in source. The PostgreSQL driver is optional:
+
+```bash
+pip install psycopg2-binary   # only for the PostgreSQL backend
+```
+
+### Test isolation
+
+`tests/conftest.py` sets `ROUTE_HISTORY_DB_PATH` to a temporary directory for
+every test, so the test suite never writes to the repository's `data/`
+directory. `AppTest` runs the real `app.py`, so this also keeps UI tests
+isolated.

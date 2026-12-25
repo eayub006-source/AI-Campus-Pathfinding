@@ -117,6 +117,7 @@ def build_campus_figure(
         mode="markers+text",
         text=names,
         textposition="top center",
+        textfont=dict(size=11, color="#334155"),
         marker=dict(
             color=colors,
             size=sizes,

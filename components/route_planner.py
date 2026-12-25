@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from analysis.route_analyzer import RouteAnalyzer
-from components.ui import metric_row, page_header, render_map
+from components.ui import metric_grid, page_header, render_map
 from core.campus_map import CampusMap
 from core.models import RouteResult
 from services.route_service import RouteService
@@ -99,7 +99,7 @@ def _render_result(campus_map: CampusMap, result: RouteResult) -> None:
             "was returned with zero cost."
         )
 
-    metric_row(
+    metric_grid(
         [
             ("Algorithm", result.algorithm, "Search method used"),
             ("Total cost", f"{result.total_cost:.2f}", "Sum of edge costs"),
@@ -110,7 +110,9 @@ def _render_result(campus_map: CampusMap, result: RouteResult) -> None:
                 "Nodes expanded during the search",
             ),
             ("Time (ms)", f"{result.execution_time_ms:.3f}", "Measured search time"),
-        ]
+            ("Recorded", "Yes", "Saved to Route History"),
+        ],
+        per_row=3,
     )
 
     st.markdown("**Recommended route**")

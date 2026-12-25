@@ -52,6 +52,34 @@ def metric_row(items: Sequence[Tuple[str, object, str]]) -> None:
         column.metric(label, value, help=help_text)
 
 
+def metric_grid(
+    items: Sequence[Tuple[str, object, str]], per_row: int = 3
+) -> None:
+    """Render metric cards wrapped over multiple rows.
+
+    More robust than a single long row on tablet/mobile widths.
+    """
+    items = list(items)
+    for start in range(0, len(items), per_row):
+        columns = st.columns(per_row)
+        for column, (label, value, help_text) in zip(columns, items[start : start + per_row]):
+            column.metric(label, value, help=help_text)
+
+
+def navigate_button(page: str, label: str | None = None) -> None:
+    """Button that switches the sidebar navigation to ``page``.
+
+    The navigation radio is backed by the ``nav`` session-state key, so the
+    value can only be changed from a callback (which runs before the widget is
+    instantiated).
+    """
+
+    def _go() -> None:
+        st.session_state.nav = page
+
+    st.button(label or page, on_click=_go, width="stretch")
+
+
 def render_map(
     campus_map: CampusMap,
     path: Sequence[str] | None = None,

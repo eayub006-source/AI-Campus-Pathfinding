@@ -1,0 +1,367 @@
+"""
+services.history_store
+======================
+
+Pluggable persistence backends for route history.
+
+The rest of the application depends only on the :class:`HistoryStore`
+interface, so the storage mechanism can be swapped without touching the UI,
+the history service, or the analytics layer.
+
+Backends
+--------
+- :class:`SQLiteHistoryStore` — default. Uses the Python standard-library
+  ``sqlite3`` module (no extra dependencies). Suitable for local runs, Docker
+  containers with a mounted volume, and any host with persistent disk.
+- :class:`PostgresHistoryStore` — used automatically when a database URL is
+  configured (environment variable or Streamlit secret). This is the option
+  that keeps history durable on platforms with an ephemeral filesystem, such
+  as Streamlit Community Cloud. The driver is imported lazily so the
+  dependency is only required when this backend is actually used.
+- :class:`InMemoryHistoryStore` — for tests and ephemeral sessions.
+
+Credentials are never hardcoded: the database URL comes from the environment
+or Streamlit secrets.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+from abc import ABC, abstractmethod
+from pathlib import Path
+from typing import Any, List, Optional
+
+import config
+from core.route_record import RouteRecord
+
+
+# ---------------------------------------------------------------------------
+# Schema
+# ---------------------------------------------------------------------------
+_CREATE_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS route_history (
+    search_id          TEXT PRIMARY KEY,
+    timestamp          TEXT NOT NULL,
+    algorithm          TEXT NOT NULL,
+    source_id          TEXT NOT NULL,
+    source_name        TEXT NOT NULL,
+    destination_id     TEXT NOT NULL,
+    destination_name   TEXT NOT NULL,
+    found              INTEGER NOT NULL,
+    path               TEXT NOT NULL,
+    path_names         TEXT NOT NULL,
+    total_cost         REAL NOT NULL,
+    edge_count         INTEGER NOT NULL,
+    explored_nodes     INTEGER NOT NULL,
+    execution_time_ms  REAL NOT NULL,
+    environment        TEXT NOT NULL,
+    message            TEXT NOT NULL
+);
+"""
+
+_CREATE_INDEX_SQL = """
+CREATE INDEX IF NOT EXISTS idx_route_history_timestamp
+    ON route_history (timestamp);
+CREATE INDEX IF NOT EXISTS idx_route_history_algorithm
+    ON route_history (algorithm);
+"""
+
+_COLUMNS = (
+    "search_id",
+    "timestamp",
+    "algorithm",
+    "source_id",
+    "source_name",
+    "destination_id",
+    "destination_name",
+    "found",
+    "path",
+    "path_names",
+    "total_cost",
+    "edge_count",
+    "explored_nodes",
+    "execution_time_ms",
+    "environment",
+    "message",
+)
+
+
+def _row_to_record(row: Any) -> RouteRecord:
+    """Build a :class:`RouteRecord` from a database row (tuple or tuple-like)."""
+    data = dict(zip(_COLUMNS, row))
+    data["path"] = json.loads(data["path"])
+    data["path_names"] = json.loads(data["path_names"])
+    data["environment"] = json.loads(data["environment"])
+    return RouteRecord.from_dict(data)
+
+
+# ---------------------------------------------------------------------------
+# Interface
+# ---------------------------------------------------------------------------
+class HistoryStore(ABC):
+    """Abstract history storage backend."""
+
+    @abstractmethod
+    def add(self, record: RouteRecord) -> None:
+        """Insert (or replace) a record."""
+
+    @abstractmethod
+    def all(self) -> List[RouteRecord]:
+        """Return every record, newest first."""
+
+    @abstractmethod
+    def clear(self) -> int:
+        """Delete all records and return the number removed."""
+
+    @abstractmethod
+    def count(self) -> int:
+        """Return the number of stored records."""
+
+    def close(self) -> None:
+        """Release resources. Optional for stateless backends."""
+
+
+# ---------------------------------------------------------------------------
+# In-memory backend
+# ---------------------------------------------------------------------------
+class InMemoryHistoryStore(HistoryStore):
+    """Volatile store, primarily for tests and ephemeral sessions."""
+
+    def __init__(self) -> None:
+        self._records: List[RouteRecord] = []
+
+    def add(self, record: RouteRecord) -> None:
+        self._records = [r for r in self._records if r.search_id != record.search_id]
+        self._records.append(record)
+
+    def all(self) -> List[RouteRecord]:
+        return sorted(self._records, key=lambda r: r.timestamp, reverse=True)
+
+    def clear(self) -> int:
+        removed = len(self._records)
+        self._records = []
+        return removed
+
+    def count(self) -> int:
+        return len(self._records)
+
+
+# ---------------------------------------------------------------------------
+# SQLite backend
+# ---------------------------------------------------------------------------
+class SQLiteHistoryStore(HistoryStore):
+    """History persisted in a local SQLite database file."""
+
+    def __init__(self, path: Path | str) -> None:
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self._connect() as conn:
+            conn.execute(_CREATE_TABLE_SQL)
+            for statement in _CREATE_INDEX_SQL.strip().split(";"):
+                if statement.strip():
+                    conn.execute(statement)
+
+    def _connect(self) -> sqlite3.Connection:
+        # A short timeout avoids failures when two sessions write concurrently.
+        return sqlite3.connect(self.path, timeout=10)
+
+    def add(self, record: RouteRecord) -> None:
+        placeholders = ", ".join("?" for _ in _COLUMNS)
+        columns = ", ".join(_COLUMNS)
+        values = (
+            record.search_id,
+            record.timestamp,
+            record.algorithm,
+            record.source_id,
+            record.source_name,
+            record.destination_id,
+            record.destination_name,
+            1 if record.found else 0,
+            json.dumps(record.path),
+            json.dumps(record.path_names),
+            record.total_cost,
+            record.edge_count,
+            record.explored_nodes,
+            record.execution_time_ms,
+            json.dumps(record.environment),
+            record.message,
+        )
+        with self._connect() as conn:
+            conn.execute(
+                f"INSERT OR REPLACE INTO route_history ({columns}) "
+                f"VALUES ({placeholders})",
+                values,
+            )
+
+    def all(self) -> List[RouteRecord]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM route_history "
+                "ORDER BY timestamp DESC, rowid DESC"
+            ).fetchall()
+        return [_row_to_record(row) for row in rows]
+
+    def clear(self) -> int:
+        with self._connect() as conn:
+            removed = conn.execute("SELECT COUNT(*) FROM route_history").fetchone()[0]
+            conn.execute("DELETE FROM route_history")
+        return int(removed)
+
+    def count(self) -> int:
+        with self._connect() as conn:
+            return int(conn.execute("SELECT COUNT(*) FROM route_history").fetchone()[0])
+
+
+# ---------------------------------------------------------------------------
+# Postgres backend
+# ---------------------------------------------------------------------------
+class PostgresHistoryStore(HistoryStore):
+    """History persisted in a PostgreSQL database.
+
+    ``psycopg2`` is imported lazily so it is only required when this backend is
+    selected. The connection URL is supplied by the caller (environment or
+    Streamlit secret) — never hardcoded.
+    """
+
+    def __init__(self, url: str) -> None:
+        try:
+            import psycopg2  # type: ignore
+        except ImportError as exc:  # pragma: no cover - depends on environment
+            raise RuntimeError(
+                "PostgresHistoryStore requires the 'psycopg2' package. "
+                "Install it with: pip install psycopg2-binary"
+            ) from exc
+        self._psycopg2 = psycopg2
+        self.url = url
+        with self._connect() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(_CREATE_TABLE_SQL)
+                for statement in _CREATE_INDEX_SQL.strip().split(";"):
+                    if statement.strip():
+                        cursor.execute(statement)
+
+    def _connect(self):  # pragma: no cover - requires a live database
+        return self._psycopg2.connect(self.url)
+
+    def add(self, record: RouteRecord) -> None:  # pragma: no cover
+        placeholders = ", ".join("%s" for _ in _COLUMNS)
+        columns = ", ".join(_COLUMNS)
+        values = (
+            record.search_id,
+            record.timestamp,
+            record.algorithm,
+            record.source_id,
+            record.source_name,
+            record.destination_id,
+            record.destination_name,
+            1 if record.found else 0,
+            json.dumps(record.path),
+            json.dumps(record.path_names),
+            record.total_cost,
+            record.edge_count,
+            record.explored_nodes,
+            record.execution_time_ms,
+            json.dumps(record.environment),
+            record.message,
+        )
+        with self._connect() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    f"INSERT INTO route_history ({columns}) VALUES ({placeholders}) "
+                    "ON CONFLICT (search_id) DO UPDATE SET timestamp = EXCLUDED.timestamp",
+                    values,
+                )
+
+    def all(self) -> List[RouteRecord]:  # pragma: no cover
+        with self._connect() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "SELECT * FROM route_history ORDER BY timestamp DESC, search_id DESC"
+                )
+                rows = cursor.fetchall()
+        return [_row_to_record(row) for row in rows]
+
+    def clear(self) -> int:  # pragma: no cover
+        with self._connect() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute("SELECT COUNT(*) FROM route_history")
+                removed = cursor.fetchone()[0]
+                cursor.execute("DELETE FROM route_history")
+        return int(removed)
+
+    def count(self) -> int:  # pragma: no cover
+        with self._connect() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute("SELECT COUNT(*) FROM route_history")
+                return int(cursor.fetchone()[0])
+
+
+# ---------------------------------------------------------------------------
+# Configuration / factory
+# ---------------------------------------------------------------------------
+def resolve_database_url() -> str:
+    """Resolve a database URL from the environment or Streamlit secrets.
+
+    Order of precedence:
+    1. ``ROUTE_HISTORY_DATABASE_URL`` environment variable
+    2. ``DATABASE_URL`` environment variable
+    3. Streamlit secret ``history.database_url`` (or top-level ``database_url``)
+
+    Returns an empty string when nothing is configured (SQLite is then used).
+    """
+    for variable in ("ROUTE_HISTORY_DATABASE_URL", "DATABASE_URL"):
+        value = os.getenv(variable, "").strip()
+        if value:
+            return value
+
+    try:  # Streamlit is an optional dependency for this module's unit tests.
+        import streamlit as st  # type: ignore
+
+        secrets = getattr(st, "secrets", None)
+        if secrets:
+            history_secrets = secrets.get("history", {}) or {}
+            url = history_secrets.get("database_url") or secrets.get("database_url")
+            if url:
+                return str(url)
+    except Exception:
+        pass
+
+    return ""
+
+
+def create_history_store(
+    database_url: str | None = None,
+    path: Path | str | None = None,
+) -> HistoryStore:
+    """Create the appropriate history store.
+
+    Parameters
+    ----------
+    database_url:
+        Explicit database URL. When ``None`` the URL is resolved from the
+        environment / Streamlit secrets. An empty string means "use SQLite".
+    path:
+        SQLite file path (defaults to ``ROUTE_HISTORY_DB_PATH`` or the
+        ``ROUTE_HISTORY_DB_PATH`` environment variable).
+    """
+    url = resolve_database_url() if database_url is None else database_url
+
+    if url:
+        if url.startswith("sqlite"):
+            # e.g. sqlite:///path/to/history.db
+            sqlite_path = url.split("///", 1)[-1] if "///" in url else None
+            return SQLiteHistoryStore(
+                sqlite_path or path or _default_sqlite_path()
+            )
+        return PostgresHistoryStore(url)
+
+    return SQLiteHistoryStore(path or _default_sqlite_path())
+
+
+def _default_sqlite_path() -> Path:
+    env_path = os.getenv("ROUTE_HISTORY_DB_PATH", "").strip()
+    if env_path:
+        return Path(env_path)
+    return Path(config.ROUTE_HISTORY_DB_PATH)

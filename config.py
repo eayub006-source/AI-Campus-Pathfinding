@@ -27,6 +27,11 @@ DOCS_DIR = PROJECT_ROOT / "docs"
 CAMPUS_MAP_PATH = DATA_DIR / "campus_map.json"
 ROUTE_HISTORY_CSV_PATH = DATA_DIR / "route_history.csv"
 ROUTE_HISTORY_JSON_PATH = DATA_DIR / "route_history.json"
+# SQLite is the default persistent store. Set ROUTE_HISTORY_DATABASE_URL (or
+# DATABASE_URL) in the environment / Streamlit secrets to use a remote database
+# instead — this keeps history durable on platforms with an ephemeral
+# filesystem. Credentials are never stored here.
+ROUTE_HISTORY_DB_PATH = DATA_DIR / "route_history.db"
 
 # ---------------------------------------------------------------------------
 # Graph model constants
