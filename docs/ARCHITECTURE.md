@@ -46,7 +46,11 @@ Supporting modules:
   on the domain model, never on Streamlit internals.
 - **`analysis/route_analyzer.py`** — computes metrics and comparisons from
   result objects.
+- **`analysis/analytics.py`** — KPIs and chart datasets built from history.
 - **`config.py`** — all paths, constants, and tunable values.
+
+The shared result contract between the algorithm and history/analytics
+workstreams is documented in [`docs/INTERFACES.md`](INTERFACES.md).
 
 ---
 
@@ -59,6 +63,12 @@ Plain data classes shared across layers:
 - `Connection` — source, destination, base cost, current cost, status.
 - `RouteResult` — found, path, total cost, edge count, explored nodes,
   execution time, algorithm name.
+
+### `core/route_record.py` — `RouteRecord`
+- Persistent, serializable record of one route search.
+- Validates its own fields and accepts both canonical and shared-interface
+  key names.
+- `from_result()` adapts a `RouteResult`; storage- and UI-free.
 
 ### `core/campus_map.py` — `CampusMap`
 - Loads and validates the campus map from JSON.
@@ -89,13 +99,28 @@ Each extends `Pathfinder`, is fully independent of the UI, and uses the
 - Persists route requests/results via `RouteHistory`.
 - Exposes a small, stable API used by every UI component.
 
+### `services/history_store.py`
+- `HistoryStore` interface with SQLite (standard library), in-memory, and
+  PostgreSQL backends.
+- The database URL is resolved from the environment / Streamlit secrets; no
+  credentials are stored in source.
+
 ### `services/route_history.py` — `RouteHistory`
-- Appends route records to CSV and JSON.
-- Loads prior history for the Analytics view.
+- Records route requests/results, filters and searches them, exports CSV/JSON,
+  and clears history.
+- `record_any()` accepts either a `RouteResult` or a shared-interface dict.
+
+### `services/result_adapter.py`
+- Maps the canonical `RouteResult` shape and the shared result interface onto
+  each other, so history/analytics work with either.
 
 ### `analysis/route_analyzer.py` — `RouteAnalyzer`
 - Computes route cost, edge count, explored-node count, and timing.
 - Compares multiple algorithm results on the same scenario.
+
+### `analysis/analytics.py` — `HistoryAnalytics`
+- KPIs (totals, averages, most-used algorithm, popular locations) and chart
+  datasets derived from stored records. No hardcoded values.
 
 ### `visualization/map_view.py`
 - Builds the Plotly figure: nodes, edges, labels, blocked styling, congestion
@@ -103,8 +128,9 @@ Each extends `Pathfinder`, is fully independent of the UI, and uses the
 
 ### `components/`
 Streamlit UI panels, one per navigation section:
-`sidebar.py`, `dashboard.py`, `route_planner.py`, `algorithm_comparison.py`,
-`analytics.py`, plus Algorithm Lab, Environment Simulator, and About panels.
+`sidebar.py`, `dashboard.py`, `route_planner.py`, `route_history.py`,
+`analytics.py`, `environment_simulator.py`, `algorithm_lab.py`, `about.py`, and
+shared helpers in `ui.py`.
 
 ### `app.py`
 Thin entry point: builds session state, renders navigation, and dispatches to

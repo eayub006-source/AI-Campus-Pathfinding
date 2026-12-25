@@ -1,0 +1,105 @@
+# Shared Interfaces
+
+**Project:** AI Campus Pathfinding & Dynamic Route Optimizer
+**Last updated:** Phase 5 (history / analytics workstream)
+
+This document defines the result contract shared between the algorithm
+workstream (BFS, Dijkstra, A\*, comparison) and the history/analytics
+workstream. It exists so both teams can integrate without either side changing
+working algorithm code.
+
+---
+
+## 1. Canonical in-code object
+
+`core.models.RouteResult` — used by every algorithm and by the existing UI:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `algorithm` | str | `BFS`, `Dijkstra`, or `A*` |
+| `start` | str | Source location id |
+| `goal` | str | Destination location id |
+| `found` | bool | Whether a route was found |
+| `path` | list[str] | Ordered location ids, start → goal |
+| `total_cost` | float | Sum of edge costs |
+| `edge_count` | int | Number of edges |
+| `explored_nodes` | int | Nodes expanded during search |
+| `execution_time_ms` | float | Measured search time |
+| `message` | str | Human-readable note |
+
+`RouteResult.to_dict()` returns exactly these keys. `to_standard_dict()` adds
+the aliases below **without** removing or renaming any existing key.
+
+---
+
+## 2. Shared serializable interface
+
+```json
+{
+  "algorithm": "A*",
+  "source": "Main Gate",
+  "destination": "Library",
+  "path": [],
+  "total_cost": 0,
+  "execution_time": 0,
+  "explored_nodes": 0,
+  "success": true
+}
+```
+
+### Mapping
+
+| Shared key | `RouteResult` key | Notes |
+| --- | --- | --- |
+| `algorithm` | `algorithm` | |
+| `source` | `start` | id, or display name in serialized records |
+| `destination` | `goal` | id, or display name |
+| `path` | `path` | list of ids |
+| `total_cost` | `total_cost` | |
+| `execution_time` | `execution_time_ms` | milliseconds |
+| `explored_nodes` | `explored_nodes` | |
+| `success` | `found` | |
+| — | `edge_count` | Optional in the shared shape; derived from `path` if absent |
+| — | `message` | Optional |
+
+---
+
+## 3. Adapter
+
+`services/result_adapter.py` converts either shape into a
+`core.route_record.RouteRecord`:
+
+```python
+from services.route_history import RouteHistory
+
+history = RouteHistory()
+history.record_any(route_result)   # core.models.RouteResult
+history.record_any(standard_dict)  # shared-interface dictionary
+```
+
+Both calls produce the same stored record. Invalid input raises `TypeError`.
+
+---
+
+## 4. Recorded history record
+
+`core.route_record.RouteRecord` is the single shape stored and analysed:
+
+`search_id`, `timestamp`, `algorithm`, `source_id`, `source_name`,
+`destination_id`, `destination_name`, `found`, `path`, `path_names`,
+`total_cost`, `edge_count`, `explored_nodes`, `execution_time_ms`,
+`environment`, `message`.
+
+`RouteRecord.from_dict()` accepts both canonical keys (`source_id`, `found`,
+`execution_time_ms`) and shared aliases (`source`, `success`, `execution_time`).
+
+---
+
+## 5. Coordination rules
+
+- Neither workstream edits the other's algorithm implementations.
+- New shared fields are **additive**; existing keys are never renamed or
+  removed.
+- The comparison module may emit either `RouteResult` or a standard dict;
+  history/analytics accept both.
+- Tests for the adapter live in `tests/test_result_adapter.py`.
