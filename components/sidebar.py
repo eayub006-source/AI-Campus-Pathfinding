@@ -40,6 +40,7 @@ def render_sidebar(campus_map: CampusMap, simulator: EnvironmentSimulator) -> st
             f"{campus_map.location_count} locations · "
             f"{campus_map.connection_count} connections"
         )
+        st.caption(f"History storage: {st.session_state.get('history_storage_label', '—')}")
 
         st.divider()
         st.caption(

@@ -56,9 +56,21 @@ def _init_state() -> None:
     # Route history. Falls back to an in-memory store if no persistent store is
     # available (for example a read-only filesystem), so the app never breaks.
     try:
-        st.session_state.history = RouteHistory()
+        history = RouteHistory()
+        label = _storage_label(history)
     except Exception:
-        st.session_state.history = RouteHistory(store=InMemoryHistoryStore())
+        history = RouteHistory(store=InMemoryHistoryStore())
+        label = "In-memory (session only)"
+    st.session_state.history = history
+    st.session_state.history_storage_label = label
+
+
+def _storage_label(history: RouteHistory) -> str:
+    return {
+        "SQLiteHistoryStore": "SQLite (persistent)",
+        "PostgresHistoryStore": "PostgreSQL (persistent)",
+        "InMemoryHistoryStore": "In-memory (session only)",
+    }.get(type(history.store).__name__, type(history.store).__name__)
 
 
 def _build_campus_map() -> CampusMap:

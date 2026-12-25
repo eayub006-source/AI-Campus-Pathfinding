@@ -17,3 +17,10 @@ plotly>=5.18.0
 
 # --- Testing ------------------------------------------------------------------
 pytest>=7.4.0
+
+# --- Optional -----------------------------------------------------------------
+# Only required when ROUTE_HISTORY_DATABASE_URL / DATABASE_URL points to
+# PostgreSQL (for durable history on platforms with an ephemeral filesystem).
+# SQLite (standard library) is used otherwise, so this is not installed by
+# default. Uncomment to enable the PostgreSQL backend:
+# psycopg2-binary>=2.9
