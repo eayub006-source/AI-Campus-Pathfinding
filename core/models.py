@@ -12,9 +12,29 @@ invariants (unique ids, valid endpoints, non-negative costs) lives in
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
+import config
 from config import STATUS_BLOCKED, STATUS_OPEN
+
+
+def _optional_float(value: Any) -> Optional[float]:
+    """Coerce an optional numeric field, returning ``None`` when absent."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _as_bool(value: Any) -> bool:
+    """Coerce a JSON value to bool, understanding common string spellings."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in {"1", "true", "yes", "on"}
+    return bool(value)
 
 
 # ---------------------------------------------------------------------------
@@ -22,7 +42,18 @@ from config import STATUS_BLOCKED, STATUS_OPEN
 # ---------------------------------------------------------------------------
 @dataclass(frozen=True)
 class Location:
-    """A campus location (graph node)."""
+    """A campus location (graph node).
+
+    ``x``/``y`` are the coordinates used for drawing and for the A* heuristic.
+    ``latitude``/``longitude`` are optional real-world coordinates (WGS84) kept
+    for verification. ``confidence`` records how well the position is evidenced
+    (see ``config.VALID_CONFIDENCES``) and ``source`` cites where the name or
+    position came from.
+
+    ``walkable`` marks a landmark that is drawn on the map but is **not** a
+    traversable route node (for example a lake). Non-walkable locations are
+    excluded from routing by :meth:`core.campus_map.CampusMap.neighbors`.
+    """
 
     id: str
     name: str
@@ -30,6 +61,11 @@ class Location:
     x: float = 0.0
     y: float = 0.0
     description: str = ""
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    confidence: str = config.DEFAULT_CONFIDENCE
+    source: str = ""
+    walkable: bool = True
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -39,6 +75,11 @@ class Location:
             "x": self.x,
             "y": self.y,
             "description": self.description,
+            "latitude": self.latitude,
+            "longitude": self.longitude,
+            "confidence": self.confidence,
+            "source": self.source,
+            "walkable": self.walkable,
         }
 
     @classmethod
@@ -50,6 +91,11 @@ class Location:
             x=float(data.get("x", 0.0)),
             y=float(data.get("y", 0.0)),
             description=str(data.get("description", "")),
+            latitude=_optional_float(data.get("latitude")),
+            longitude=_optional_float(data.get("longitude")),
+            confidence=str(data.get("confidence", config.DEFAULT_CONFIDENCE)),
+            source=str(data.get("source", "")),
+            walkable=_as_bool(data.get("walkable", True)),
         )
 
 
@@ -63,6 +109,10 @@ class Connection:
     ``base_cost`` is the original travel cost from the data file. ``current_cost``
     is the cost used during routing and may be increased by the environment
     simulator to represent congestion. ``status`` is ``"open"`` or ``"blocked"``.
+
+    ``confidence``/``evidence`` record how well the *path itself* is evidenced.
+    They are named differently from ``Location.source`` because ``source``
+    already means the from-node of the edge.
     """
 
     source: str
@@ -70,6 +120,8 @@ class Connection:
     base_cost: float
     current_cost: float = None  # type: ignore[assignment]
     status: str = STATUS_OPEN
+    confidence: str = config.DEFAULT_CONFIDENCE
+    evidence: str = ""
 
     def __post_init__(self) -> None:
         if self.current_cost is None:
@@ -80,6 +132,11 @@ class Connection:
             raise ValueError(
                 f"Invalid connection status {self.status!r}; "
                 f"expected {STATUS_OPEN!r} or {STATUS_BLOCKED!r}."
+            )
+        if self.confidence not in config.VALID_CONFIDENCES:
+            raise ValueError(
+                f"Invalid connection confidence {self.confidence!r}; "
+                f"expected one of {config.VALID_CONFIDENCES}."
             )
 
     @property
@@ -93,6 +150,8 @@ class Connection:
             "destination": self.destination,
             "base_cost": self.base_cost,
             "status": self.status,
+            "confidence": self.confidence,
+            "evidence": self.evidence,
         }
 
     @classmethod
@@ -105,6 +164,8 @@ class Connection:
                 float(data["current_cost"]) if "current_cost" in data else None
             ),
             status=str(data.get("status", STATUS_OPEN)),
+            confidence=str(data.get("confidence", config.DEFAULT_CONFIDENCE)),
+            evidence=str(data.get("evidence", "")),
         )
 
 

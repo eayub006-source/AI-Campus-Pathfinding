@@ -96,14 +96,55 @@ def render_map(
 
 
 def connection_choices(campus_map: CampusMap) -> Tuple[List[Connection], List[str]]:
-    """Return connections and their display labels for a selector."""
-    connections = campus_map.sorted_connections()
+    """Return routable connections and their display labels for a selector.
+
+    Edges incident to a non-walkable landmark (for example the campus lake)
+    are excluded: they are drawn on the map for context but cannot be blocked,
+    congested, or routed over, so offering them in the Environment Simulator
+    would be misleading.
+    """
+    connections = [
+        conn
+        for conn in campus_map.sorted_connections()
+        if campus_map.get_location(conn.source).walkable
+        and campus_map.get_location(conn.destination).walkable
+    ]
     labels = [
         f"{campus_map.get_location(c.source).name} ↔ "
         f"{campus_map.get_location(c.destination).name}"
         for c in connections
     ]
     return connections, labels
+
+
+def approximate_layout_notice(campus_map: CampusMap | None = None) -> None:
+    """Show the approximate-layout disclaimer used across the app."""
+    meta = (campus_map.meta or {}) if campus_map is not None else {}
+    name = str(meta.get("name", "PAF-IAST Haripur Campus (approximate)"))
+    accuracy = str(
+        meta.get(
+            "accuracy",
+            "Building positions are approximate and not surveyed; only "
+            "Campus Lake is verified against an independent map source.",
+        )
+    )
+    st.info(
+        f"**Approximate Campus Layout — {name}.** {accuracy} "
+        "Edges incident to Campus Lake are drawn for context only and are "
+        "not routable."
+    )
+
+
+def confidence_summary(campus_map: CampusMap) -> str:
+    """One-line confidence census for a dataset, e.g. for the About page."""
+    locations = campus_map.sorted_locations()
+    verified = sum(1 for loc in locations if loc.confidence == "verified")
+    approximate = sum(1 for loc in locations if loc.confidence == "approximate")
+    landmarks = sum(1 for loc in locations if not loc.walkable)
+    return (
+        f"{len(locations)} locations: {verified} verified, "
+        f"{approximate} approximate, {landmarks} non-walkable landmark(s)."
+    )
 
 
 def environment_status(simulator: EnvironmentSimulator) -> Tuple[bool, str]:

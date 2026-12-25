@@ -44,9 +44,12 @@ def _init_state() -> None:
     st.session_state.env_blocked = []
     st.session_state.env_costs = {}
 
-    ids = CampusMap.from_json(config.CAMPUS_MAP_PATH).location_ids()
+    campus = CampusMap.from_json(config.CAMPUS_MAP_PATH)
+    ids = campus.walkable_location_ids()
     st.session_state.start = ids[0]
-    st.session_state.goal = ids[1] if len(ids) > 1 else ids[0]
+    # Prefer a meaningful default destination when it exists (non-walkable
+    # landmarks are never offered as endpoints).
+    st.session_state.goal = "library" if "library" in ids else (ids[1] if len(ids) > 1 else ids[0])
     st.session_state.algorithm = config.DEFAULT_ALGORITHM
     st.session_state.last_result = None
     st.session_state.previous_result = None
@@ -135,25 +138,29 @@ def main() -> None:
 
     st.markdown(
         "<div style='margin-top:3rem; color:#94A3B8; font-size:0.78rem;'>"
-        "Simulated campus environment · not real GPS or live traffic data.</div>",
+        "PAF-IAST Haripur Campus (approximate layout) · building positions are "
+        "indicative, not surveyed · not real GPS or live traffic data.</div>",
         unsafe_allow_html=True,
     )
 
 
 def _render_campus_map_page(campus_map: CampusMap) -> None:
-    from components.ui import page_header, render_map
+    from components.ui import approximate_layout_notice, page_header, render_map
 
     page_header(
         "Campus Map",
-        "Interactive view of every location and connection. Blocked and "
-        "congested connections are styled differently.",
+        "PAF-IAST Haripur — approximate layout. Blocked and congested "
+        "connections are styled differently; Campus Lake is a non-walkable "
+        "landmark.",
     )
+    approximate_layout_notice(campus_map)
     st.markdown(
-        "Hover over a node for its description, or over a connection for its "
-        "base cost, current cost, and status. Use the **Route Planner** to "
-        "highlight a route, or the **Environment Simulator** to change the map."
+        "Hover over a node for its confidence, source, and description, or "
+        "over a connection for its base cost, current cost, confidence, and "
+        "status. Use the **Route Planner** to highlight a route, or the "
+        "**Environment Simulator** to change the map."
     )
-    render_map(campus_map, title="Campus map", key="campus_map_page")
+    render_map(campus_map, title="PAF-IAST Campus Map (approximate)", key="campus_map_page")
 
 
 main()

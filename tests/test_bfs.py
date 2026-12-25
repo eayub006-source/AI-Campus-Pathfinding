@@ -49,10 +49,10 @@ def test_bfs_unknown_endpoint_raises(sample_graph):
 
 
 def test_bfs_on_real_map(real_map):
-    result = BFSPathfinder(real_map).find_path("main_gate", "research_block")
+    result = BFSPathfinder(real_map).find_path("main_gate", "technology_park_fitp")
     assert result.found
     assert result.path[0] == "main_gate"
-    assert result.path[-1] == "research_block"
+    assert result.path[-1] == "technology_park_fitp"
     # Every consecutive pair must be an open connection.
     for a, b in zip(result.path, result.path[1:]):
         assert real_map.edge_cost(a, b) is not None

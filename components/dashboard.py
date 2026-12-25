@@ -7,6 +7,7 @@ import streamlit as st
 
 from analysis.route_analyzer import RouteAnalyzer
 from components.ui import (
+    approximate_layout_notice,
     environment_status,
     metric_grid,
     navigate_button,
@@ -49,25 +50,39 @@ def render_dashboard(
 ) -> None:
     page_header(
         "Overview",
-        "Find and compare routes across a simulated university campus using "
-        "BFS, Dijkstra, and A*.",
+        "Find and compare routes across the PAF-IAST Haripur campus "
+        "(approximate layout) using BFS, Dijkstra, and A*.",
     )
+
+    approximate_layout_notice(campus_map)
 
     st.markdown(
         "The campus is modelled as a **weighted graph**: locations are nodes, "
-        "walkways are edges, and edge costs represent simulated travel cost. "
-        "Select a start and destination in the **Route Planner**, or change the "
-        "environment in the **Environment Simulator** to see routes adapt."
+        "inferred pedestrian walkways are edges, and edge costs are approximate "
+        "walking distances in metres. Campus Lake is shown as a non-walkable "
+        "landmark and is never routed through. Select a start and destination "
+        "in the **Route Planner**, or change the environment in the "
+        "**Environment Simulator** to see routes adapt."
     )
 
     modified, status_message = environment_status(simulator)
 
+    walkable_ids = campus_map.walkable_location_ids()
+    landmark_count = campus_map.location_count - len(walkable_ids)
+    routable_connections = [
+        c
+        for c in campus_map.connections
+        if campus_map.get_location(c.source).walkable
+        and campus_map.get_location(c.destination).walkable
+    ]
+    routable_open = sum(1 for c in routable_connections if c.status == "open")
+
     metric_grid(
         [
-            ("Campus locations", campus_map.location_count, "Named nodes on the map"),
-            ("Connections", campus_map.connection_count, "Walkable edges"),
-            ("Available", campus_map.open_connection_count, "Currently open edges"),
-            ("Blocked", campus_map.blocked_connection_count, "Currently blocked edges"),
+            ("Walkable locations", len(walkable_ids), "Routable nodes on the map"),
+            ("Landmarks", landmark_count, "Drawn but not routable (e.g. Campus Lake)"),
+            ("Connections", len(routable_connections), "Walkable edges (approximate)"),
+            ("Available", routable_open, "Currently open walkable edges"),
             ("Environment", "Modified" if modified else "Normal", status_message),
         ],
         per_row=3,
@@ -86,8 +101,8 @@ def render_dashboard(
         navigate_button("Environment Simulator", "🛠️ Simulate changes")
 
     st.divider()
-    st.subheader("Campus network overview")
-    render_map(campus_map, title="Campus overview", key="overview_map")
+    st.subheader("PAF-IAST campus network overview (approximate)")
+    render_map(campus_map, title="PAF-IAST Campus overview (approximate)", key="overview_map")
 
     st.divider()
     st.subheader("Available algorithms")
@@ -139,7 +154,7 @@ def _render_result_summary(campus_map: CampusMap, result: RouteResult) -> None:
     metric_grid(
         [
             ("Algorithm", result.algorithm, "Search method used"),
-            ("Total cost", f"{result.total_cost:.2f}", "Sum of edge costs"),
+            ("Total cost", f"{result.total_cost:.2f}", "Sum of edge costs (m, approximate)"),
             ("Edges", result.edge_count, "Number of connections"),
             ("Explored nodes", result.explored_nodes, "Nodes expanded during the search"),
             ("Time (ms)", f"{result.execution_time_ms:.3f}", "Measured search time"),

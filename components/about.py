@@ -15,22 +15,30 @@ def render_about() -> None:
     )
 
     st.markdown(
-        "**AI Campus Pathfinding & Dynamic Route Optimizer** is a semester "
-        "project for **COMP-212L — Programming for AI Lab** at the "
+        "**PAF-IAST Campus Pathfinding & Dynamic Route Optimizer** is a "
+        "semester project for **COMP-212L — Programming for AI Lab** at the "
         "Pak-Austria Fachhochschule: Institute of Applied Sciences and "
-        "Technology, School of Computing Sciences."
+        "Technology (PAF-IAST), School of Computing Sciences. The dataset "
+        "models the Mang, Khanpur Road campus in Haripur, Khyber Pakhtunkhwa."
     )
 
-    st.subheader("Scope & disclaimer")
+    st.subheader("Scope & disclaimer — approximate layout")
     st.markdown(
-        "- The campus is a **simulated** weighted graph. Locations, connections, "
-        "and travel costs are illustrative and editable in "
-        "`data/campus_map.json`.\n"
+        "- The PAF-IAST layout is **approximate**: no public source publishes "
+        "building-level coordinates or a walkable-path map for the campus, so "
+        "positions are inferred from official facility descriptions and "
+        "anchored to the campus coordinate and Mang Lake. See "
+        "`docs/CAMPUS_DATA.md`.\n"
+        "- Every location and connection carries a `confidence` flag. Only "
+        "Campus Lake is `verified` (independent map evidence); all building "
+        "positions and paths are `approximate`.\n"
+        "- Campus Lake is a **non-walkable landmark**: it is drawn on the map "
+        "but never used as a route endpoint and never routed through.\n"
         "- The application does **not** provide real GPS positioning, live "
         "pedestrian tracking, real-time campus traffic, or officially surveyed "
         "navigation data.\n"
         "- Congestion is simulated by raising an edge's cost; blocked "
-        "connections are excluded from routing."
+        "connections are excluded from routing. Costs are approximate metres."
     )
 
     st.subheader("Technology stack")
@@ -56,6 +64,8 @@ def render_about() -> None:
     st.subheader("Documentation")
     st.markdown(
         "- `README.md` — overview, installation, and usage\n"
+        "- `docs/CAMPUS_DATA.md` — PAF-IAST dataset provenance, confidence "
+        "flags, and how to regenerate/validate it\n"
         "- `docs/ARCHITECTURE.md` — modules and responsibilities\n"
         "- `docs/ALGORITHMS.md` — pseudocode, complexity, and the A* heuristic\n"
         "- `docs/DEVELOPMENT.md` — setup, data schema, and testing\n"

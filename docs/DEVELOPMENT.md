@@ -1,6 +1,6 @@
 # Development Guide
 
-**Project:** AI Campus Pathfinding & Dynamic Route Optimizer
+**Project:** PAF-IAST Campus Pathfinding & Dynamic Route Optimizer
 
 Setup, development workflow, data schema, and testing.
 
@@ -80,29 +80,41 @@ Types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`.
 
 `data/campus_map.json`:
 
+The shipped dataset is **generated** — see `docs/CAMPUS_DATA.md`. Do not
+hand-edit it for structural changes; edit `tools/build_campus_map.py` and
+regenerate. Schema (abbreviated):
+
 ```json
 {
   "meta": {
-    "name": "Simulated Campus",
+    "name": "PAF-IAST Haripur Campus (approximate)",
     "directed": false,
-    "version": "1.0"
+    "version": "2.0",
+    "coordinate_units": "metres_local_tangent_plane"
   },
   "locations": [
     {
       "id": "main_gate",
       "name": "Main Gate",
       "category": "entrance",
-      "x": 0.0,
-      "y": 0.0,
-      "description": "Primary campus entrance."
+      "x": -390.0,
+      "y": -120.0,
+      "description": "Primary entrance from Khanpur Road.",
+      "latitude": 33.9076204,
+      "longitude": 72.9133509,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk address (Khanpur Road, Mang)",
+      "walkable": true
     }
   ],
   "connections": [
     {
       "source": "main_gate",
-      "destination": "academic_block",
-      "base_cost": 10.0,
-      "status": "open"
+      "destination": "admin_block",
+      "base_cost": 136.9,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
     }
   ]
 }
@@ -111,25 +123,44 @@ Types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`.
 ### Validation rules
 
 - Location `id` must be unique and non-empty.
-- `x` and `y` must be numbers.
+- `x` and `y` must be numbers (metres in the local tangent plane for the
+  shipped dataset).
+- `confidence` must be `verified` or `approximate` (default `approximate`);
+  reserve `verified` for independently evidenced positions.
+- `latitude`/`longitude`, when present, must be finite and in range.
+- `walkable`, when present, must be a boolean. Non-walkable locations are
+  landmarks: drawn, but excluded from routing and from planner/simulator
+  choices.
 - Connection `source` and `destination` must reference existing location IDs.
 - `base_cost` must be a finite, **non-negative** number.
 - `status` must be `open` or `blocked`.
 - The graph is **undirected** (`"directed": false`).
 
+Regenerate and validate the shipped dataset with:
+
+```bash
+python tools/build_campus_map.py --check   # clearance + connectivity + admissibility
+python tools/build_campus_map.py           # rewrite data/campus_map.json
+```
+
 ---
 
 ## 7. Adding a location
 
-1. Append a new object to `locations` with a unique `id`.
-2. Add at least one connection referencing the new `id`.
-3. Run the app (or reload) and confirm the node appears.
+1. Add the location to the `NODES` table in `tools/build_campus_map.py`
+   with a unique `id`, a cited `source`, and an honest `confidence`.
+2. Add at least one walkable connection referencing the new `id`; ensure it
+   passes the 30 m building-clearance check.
+3. Run `python tools/build_campus_map.py`, reload the app, and confirm the
+   node appears.
 4. Add a test if the change affects algorithm behavior.
 
 ## 8. Adding a connection
 
-Append to `connections` with valid `source`, `destination`, `base_cost`, and
-`status`. Both directions are available automatically (undirected graph).
+Add the link to the `EDGES` table in `tools/build_campus_map.py` (cost is
+derived as straight-line distance × detour factor, keeping A\* admissible).
+Both directions are available automatically (undirected graph). Re-run the
+generator so the lake/building clearance checks pass.
 
 ---
 

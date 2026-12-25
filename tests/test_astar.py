@@ -52,10 +52,10 @@ def test_astar_unknown_endpoint_raises(sample_graph):
 @pytest.mark.parametrize(
     "start, goal",
     [
-        ("main_gate", "research_block"),
-        ("hostel", "sports_ground"),
-        ("library", "ai_laboratory"),
-        ("parking_area", "faculty_offices"),
+        ("main_gate", "technology_park_fitp"),
+        ("main_gate", "girls_hostel"),
+        ("library", "cafeteria"),
+        ("parking_area", "library"),
     ],
 )
 def test_astar_equals_dijkstra_on_real_map(real_map, start, goal):
@@ -68,8 +68,8 @@ def test_astar_equals_dijkstra_on_real_map(real_map, start, goal):
 
 def test_astar_explores_no_more_nodes_than_dijkstra(real_map):
     for start, goal in [
-        ("main_gate", "research_block"),
-        ("hostel", "sports_ground"),
+        ("main_gate", "technology_park_fitp"),
+        ("main_gate", "girls_hostel"),
     ]:
         astar = AStarPathfinder(real_map).find_path(start, goal)
         dijkstra = DijkstraPathfinder(real_map).find_path(start, goal)

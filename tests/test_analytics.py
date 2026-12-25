@@ -28,9 +28,9 @@ def _result(algorithm, start, goal, found=True, cost=0.0, time_ms=0.0):
 def history(tmp_path, real_map) -> RouteHistory:
     store = RouteHistory(store=SQLiteHistoryStore(tmp_path / "analytics.db"))
     rows = [
-        ("Dijkstra", "main_gate", "research_block", True, 11.07, 0.5, "2026-12-20T08:00:00+00:00"),
+        ("Dijkstra", "main_gate", "technology_park_fitp", True, 11.07, 0.5, "2026-12-20T08:00:00+00:00"),
         ("BFS", "main_gate", "library", True, 8.5, 0.3, "2026-12-21T12:00:00+00:00"),
-        ("A*", "hostel", "sports_ground", True, 15.2, 0.7, "2026-12-22T18:00:00+00:00"),
+        ("A*", "boys_hostel", "football_ground", True, 15.2, 0.7, "2026-12-22T18:00:00+00:00"),
         ("Dijkstra", "parking_area", "library", False, 0.0, 0.1, "2026-12-23T09:30:00+00:00"),
     ]
     for index, (algo, start, goal, found, cost, time_ms, ts) in enumerate(rows):

@@ -16,6 +16,7 @@ import math
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+import config
 from config import STATUS_BLOCKED, STATUS_OPEN, VALID_STATUSES
 from core.models import Connection, Location
 
@@ -42,12 +43,15 @@ class CampusMap:
         locations: Iterable[Location] = (),
         connections: Iterable[Connection] = (),
         directed: bool = False,
+        meta: Optional[Dict[str, Any]] = None,
     ) -> None:
         if directed:
             raise CampusMapError(
                 "This project models an UNDIRECTED campus graph; "
                 "directed=True is not supported."
             )
+        #: Dataset-level metadata (name, coordinate units, accuracy, ...).
+        self.meta: Dict[str, Any] = dict(meta or {})
         self._locations: Dict[str, Location] = {}
         self._connections: Dict[frozenset, Connection] = {}
         self._adj: Dict[str, Dict[str, Connection]] = {}
@@ -75,6 +79,7 @@ class CampusMap:
             locations=locations,
             connections=connections,
             directed=bool(meta.get("directed", False)),
+            meta=meta,
         )
 
     @classmethod
@@ -95,12 +100,16 @@ class CampusMap:
 
     def to_dict(self) -> Dict[str, Any]:
         """Serialize the map to a JSON-compatible dictionary."""
+        meta = {
+            "name": "Campus",
+            "directed": False,
+            "version": "1.0",
+        }
+        meta.update(self.meta)
+        # The graph is undirected by design; never persist a contradictory flag.
+        meta["directed"] = False
         return {
-            "meta": {
-                "name": "Simulated Campus",
-                "directed": False,
-                "version": "1.0",
-            },
+            "meta": meta,
             "locations": [loc.to_dict() for loc in self.sorted_locations()],
             "connections": [c.to_dict() for c in self.sorted_connections()],
         }
@@ -154,6 +163,30 @@ class CampusMap:
                 value = item.get(axis)
                 if not CampusMap._is_number(value):
                     errors.append(f"{where}: {axis!r} must be a finite number")
+
+            confidence = item.get("confidence", config.DEFAULT_CONFIDENCE)
+            if confidence not in config.VALID_CONFIDENCES:
+                errors.append(
+                    f"{where}: 'confidence' must be one of "
+                    f"{config.VALID_CONFIDENCES}, got {confidence!r}"
+                )
+            if not isinstance(item.get("source", ""), str):
+                errors.append(f"{where}: 'source' must be a string")
+            if "walkable" in item and not isinstance(item.get("walkable"), bool):
+                errors.append(f"{where}: 'walkable' must be a boolean")
+            for axis, low, high in (
+                ("latitude", -90.0, 90.0),
+                ("longitude", -180.0, 180.0),
+            ):
+                if axis not in item or item.get(axis) is None:
+                    continue
+                value = item.get(axis)
+                if not CampusMap._is_number(value):
+                    errors.append(f"{where}: {axis!r} must be a finite number")
+                elif not low <= float(value) <= high:
+                    errors.append(
+                        f"{where}: {axis!r} must be between {low} and {high}"
+                    )
 
         raw_connections = data.get("connections")
         if not isinstance(raw_connections, list) or not raw_connections:
@@ -210,6 +243,15 @@ class CampusMap:
                 errors.append(
                     f"{where}: 'status' must be one of {VALID_STATUSES}, got {status!r}"
                 )
+
+            confidence = item.get("confidence", config.DEFAULT_CONFIDENCE)
+            if confidence not in config.VALID_CONFIDENCES:
+                errors.append(
+                    f"{where}: 'confidence' must be one of "
+                    f"{config.VALID_CONFIDENCES}, got {confidence!r}"
+                )
+            if not isinstance(item.get("evidence", ""), str):
+                errors.append(f"{where}: 'evidence' must be a string")
 
         return errors
 
@@ -270,18 +312,34 @@ class CampusMap:
             raise CampusMapError(f"Unknown location id {location_id!r}.") from exc
 
     def neighbors(self, location_id: str) -> List[Tuple[str, float]]:
-        """Return ``(neighbor_id, current_cost)`` for all **open** edges.
+        """Return ``(neighbor_id, current_cost)`` for all **open, walkable** edges.
 
+        Edges incident to a non-walkable location (a landmark such as the campus
+        lake) are excluded, so no algorithm can route through it or end on it.
         Results are sorted for deterministic algorithm behaviour.
         """
         if location_id not in self._adj:
             raise CampusMapError(f"Unknown location id {location_id!r}.")
+        if not self.is_walkable(location_id):
+            return []
         result = [
             (neighbor, conn.current_cost)
             for neighbor, conn in self._adj[location_id].items()
-            if conn.status == STATUS_OPEN
+            if conn.status == STATUS_OPEN and self.is_walkable(neighbor)
         ]
         return sorted(result, key=lambda item: (item[0], item[1]))
+
+    def is_walkable(self, location_id: str) -> bool:
+        """Whether a location may be used as a routing node."""
+        return bool(self.get_location(location_id).walkable)
+
+    def walkable_location_ids(self) -> List[str]:
+        """Ids of locations that take part in routing (excludes landmarks)."""
+        return [
+            location_id
+            for location_id in self._locations
+            if self._locations[location_id].walkable
+        ]
 
     def get_connection(self, a: str, b: str) -> Optional[Connection]:
         """Return the connection between ``a`` and ``b``, or ``None``."""
@@ -292,9 +350,11 @@ class CampusMap:
         return bool(conn and conn.status == STATUS_BLOCKED)
 
     def edge_cost(self, a: str, b: str) -> Optional[float]:
-        """Return the current cost of an **open** edge, or ``None``."""
+        """Return the current cost of an **open, walkable** edge, or ``None``."""
         conn = self.get_connection(a, b)
         if conn is None or conn.status == STATUS_BLOCKED:
+            return None
+        if not (self.is_walkable(a) and self.is_walkable(b)):
             return None
         return conn.current_cost
 
@@ -320,6 +380,11 @@ class CampusMap:
             x=changes.get("x", old.x),
             y=changes.get("y", old.y),
             description=changes.get("description", old.description),
+            latitude=changes.get("latitude", old.latitude),
+            longitude=changes.get("longitude", old.longitude),
+            confidence=changes.get("confidence", old.confidence),
+            source=changes.get("source", old.source),
+            walkable=changes.get("walkable", old.walkable),
         )
         self._locations[location_id] = updated
         return updated

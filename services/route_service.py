@@ -48,12 +48,17 @@ class RouteService:
         return available_algorithms()
 
     def location_names(self) -> dict:
-        """Map location id -> display name (sorted by name for the UI)."""
+        """Map walkable location id -> display name (sorted by name).
+
+        Non-walkable landmarks (for example Campus Lake) are intentionally
+        excluded so they can never be chosen as a route endpoint in the UI.
+        """
         return {
             loc.id: loc.name
             for loc in sorted(
                 self.campus_map.locations.values(), key=lambda item: item.name
             )
+            if loc.walkable
         }
 
     # ------------------------------------------------------------------
@@ -70,6 +75,16 @@ class RouteService:
             errors.append("Please choose a destination.")
         elif not self.campus_map.has_location(goal):
             errors.append(f"Unknown destination {goal!r}.")
+        if start and self.campus_map.has_location(start) and not self.campus_map.is_walkable(start):
+            name = self.campus_map.get_location(start).name
+            errors.append(
+                f"{name} is a landmark and cannot be used as a starting location."
+            )
+        if goal and self.campus_map.has_location(goal) and not self.campus_map.is_walkable(goal):
+            name = self.campus_map.get_location(goal).name
+            errors.append(
+                f"{name} is a landmark and cannot be used as a destination."
+            )
         return errors
 
     # ------------------------------------------------------------------

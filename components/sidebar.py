@@ -23,7 +23,7 @@ PAGES = [
 
 def render_sidebar(campus_map: CampusMap, simulator: EnvironmentSimulator) -> str:
     with st.sidebar:
-        st.markdown("### 🗺️ AI Campus Pathfinding")
+        st.markdown("### 🗺️ PAF-IAST Campus Pathfinding")
         st.caption(config.APP_SUBTITLE)
         st.divider()
 
@@ -36,15 +36,23 @@ def render_sidebar(campus_map: CampusMap, simulator: EnvironmentSimulator) -> st
             st.warning(message)
         else:
             st.success(message)
+        walkable_count = len(campus_map.walkable_location_ids())
+        landmark_count = campus_map.location_count - walkable_count
+        routable = sum(
+            1
+            for c in campus_map.connections
+            if campus_map.get_location(c.source).walkable
+            and campus_map.get_location(c.destination).walkable
+        )
         st.caption(
-            f"{campus_map.location_count} locations · "
-            f"{campus_map.connection_count} connections"
+            f"{walkable_count} walkable locations · {landmark_count} landmark · "
+            f"{routable} routable connections"
         )
         st.caption(f"History storage: {st.session_state.get('history_storage_label', '—')}")
 
         st.divider()
         st.caption(
-            "Simulated campus data. No real GPS, live pedestrian tracking, "
-            "or officially surveyed navigation data."
+            "PAF-IAST layout is approximate and not surveyed. No real GPS, "
+            "live pedestrian tracking, or officially surveyed navigation data."
         )
     return page

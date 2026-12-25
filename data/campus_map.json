@@ -1,295 +1,746 @@
 {
   "meta": {
-    "name": "Simulated Campus",
-    "description": "Illustrative simulated campus map for COMP-212L. Not a real surveyed map.",
+    "name": "PAF-IAST Haripur Campus (approximate)",
+    "description": "Approximate layout of the Pak-Austria Fachhochschule: Institute of Applied Sciences and Technology (PAF-IAST) campus at Mang, Khanpur Road, Haripur, Khyber Pakhtunkhwa. Positions are indicative, not surveyed.",
     "directed": false,
-    "version": "1.0",
-    "coordinate_units": "arbitrary"
+    "version": "2.0",
+    "coordinate_units": "metres_local_tangent_plane",
+    "reference_latitude": 33.9087056,
+    "reference_longitude": 72.9175722,
+    "projection": "x = easting (m), y = northing (m) from the reference point; latitude/longitude derived with a local tangent plane (110574 m/deg latitude, 92388 m/deg longitude).",
+    "accuracy": "Campus-level anchor verified against an independent map source. Building positions are approximate; see each location's 'confidence'.",
+    "sources": [
+      "paf-iast.edu.pk (About, Faculties, Research Centers, BIC, ORIC, admissions, news)",
+      "stza.gov.pk/paf-iast/ (Special Technology Zone profile)",
+      "Wikipedia / HEC institution profile (campus coordinate)",
+      "OpenStreetMap via Overpass API (Mang Lake, Mang Road, Khanpur Road)",
+      "educatly.com institutional profile (facility list)"
+    ],
+    "regenerate": "python tools/build_campus_map.py"
   },
   "locations": [
     {
       "id": "main_gate",
       "name": "Main Gate",
       "category": "entrance",
-      "x": 0.0,
-      "y": 0.0,
-      "description": "Primary campus entrance."
+      "x": -390.0,
+      "y": -120.0,
+      "description": "Primary entrance from Khanpur Road.",
+      "latitude": 33.9076204,
+      "longitude": 72.9133509,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk address (Khanpur Road, Mang)",
+      "walkable": true
     },
     {
       "id": "parking_area",
       "name": "Parking Area",
       "category": "parking",
-      "x": 1.0,
-      "y": -2.0,
-      "description": "Visitor and staff parking."
+      "x": -330.0,
+      "y": -230.0,
+      "description": "Visitor and staff parking.",
+      "latitude": 33.9066255,
+      "longitude": 72.9140003,
+      "confidence": "approximate",
+      "source": "STZA PAF-IAST zone page (parking facilities)",
+      "walkable": true
     },
     {
-      "id": "academic_block",
-      "name": "Academic Block",
-      "category": "academic",
-      "x": 3.0,
-      "y": 1.0,
-      "description": "Lecture halls and classrooms."
+      "id": "transport_office",
+      "name": "Transport Office",
+      "category": "services",
+      "x": -350.0,
+      "y": -30.0,
+      "description": "Campus transport desk.",
+      "latitude": 33.9084343,
+      "longitude": 72.9137838,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk admissions page (transport contact)",
+      "walkable": true
     },
     {
-      "id": "student_center",
-      "name": "Student Center",
-      "category": "student",
-      "x": 3.0,
-      "y": 3.0,
-      "description": "Student services and lounges."
-    },
-    {
-      "id": "administration_block",
+      "id": "admin_block",
       "name": "Administration Block",
       "category": "admin",
-      "x": 2.0,
-      "y": 4.0,
-      "description": "University administration offices."
+      "x": -260.0,
+      "y": -110.0,
+      "description": "University administration offices.",
+      "latitude": 33.9077108,
+      "longitude": 72.914758,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk BIC contact (Admin Block, Mang Haripur)",
+      "walkable": true
     },
     {
-      "id": "hostel",
-      "name": "Hostel",
-      "category": "residential",
-      "x": 1.0,
-      "y": 6.0,
-      "description": "Student residential accommodation."
+      "id": "admissions_block",
+      "name": "Admissions Block",
+      "category": "admin",
+      "x": -280.0,
+      "y": 20.0,
+      "description": "Admissions and student records.",
+      "latitude": 33.9088865,
+      "longitude": 72.9145415,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk admissions office",
+      "walkable": true
     },
     {
-      "id": "central_courtyard",
-      "name": "Central Courtyard",
-      "category": "open_space",
-      "x": 4.0,
-      "y": 2.0,
-      "description": "Open courtyard between buildings."
+      "id": "smart_classroom_complex",
+      "name": "Smart Classroom Complex",
+      "category": "academic",
+      "x": -180.0,
+      "y": -140.0,
+      "description": "Interactive smart classrooms.",
+      "latitude": 33.9074395,
+      "longitude": 72.9156239,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk (smart classrooms)",
+      "walkable": true
+    },
+    {
+      "id": "fcaad_block",
+      "name": "Faculty of Computing, Art, Architecture & Design (FCAAD)",
+      "category": "academic",
+      "x": -140.0,
+      "y": -260.0,
+      "description": "Computing and design faculty.",
+      "latitude": 33.9063542,
+      "longitude": 72.9160568,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk faculties",
+      "walkable": true
+    },
+    {
+      "id": "fest_block",
+      "name": "Faculty of Engineering, Sciences & Technology (FEST)",
+      "category": "academic",
+      "x": -120.0,
+      "y": -40.0,
+      "description": "Engineering and sciences faculty.",
+      "latitude": 33.9083439,
+      "longitude": 72.9162733,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk faculties",
+      "walkable": true
+    },
+    {
+      "id": "fls_block",
+      "name": "Faculty of Life Sciences (FLS)",
+      "category": "academic",
+      "x": -170.0,
+      "y": 110.0,
+      "description": "Life sciences faculty.",
+      "latitude": 33.9097004,
+      "longitude": 72.9157321,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk faculties",
+      "walkable": true
+    },
+    {
+      "id": "fms2_block",
+      "name": "Faculty of Management & Social Sciences (FMS2)",
+      "category": "academic",
+      "x": -30.0,
+      "y": 60.0,
+      "description": "Management and social sciences.",
+      "latitude": 33.9092482,
+      "longitude": 72.9172475,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk faculties",
+      "walkable": true
     },
     {
       "id": "library",
       "name": "Library",
       "category": "academic",
-      "x": 4.0,
-      "y": 5.0,
-      "description": "Central library and reading rooms."
-    },
-    {
-      "id": "computing_lab",
-      "name": "Computing Lab",
-      "category": "lab",
-      "x": 5.0,
-      "y": 3.0,
-      "description": "General-purpose computing laboratory."
-    },
-    {
-      "id": "faculty_offices",
-      "name": "Faculty Offices",
-      "category": "office",
-      "x": 5.0,
-      "y": 7.0,
-      "description": "Faculty and staff offices."
-    },
-    {
-      "id": "cafeteria",
-      "name": "Cafeteria",
-      "category": "dining",
-      "x": 6.0,
-      "y": 1.0,
-      "description": "Campus cafeteria and food court."
-    },
-    {
-      "id": "ai_laboratory",
-      "name": "AI Laboratory",
-      "category": "lab",
-      "x": 7.0,
-      "y": 5.0,
-      "description": "AI research and teaching laboratory."
+      "x": -60.0,
+      "y": -120.0,
+      "description": "Central library and reading rooms.",
+      "latitude": 33.9076204,
+      "longitude": 72.9169228,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk / Wikipedia (library with group cubicles)",
+      "walkable": true
     },
     {
       "id": "auditorium",
       "name": "Auditorium",
       "category": "event",
-      "x": 8.0,
-      "y": 2.0,
-      "description": "Large events and presentations."
+      "x": 40.0,
+      "y": -350.0,
+      "description": "Large events and presentations.",
+      "latitude": 33.9055403,
+      "longitude": 72.9180052,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk / Wikipedia (auditoriums)",
+      "walkable": true
     },
     {
-      "id": "research_block",
-      "name": "Research Block",
+      "id": "data_center_hpc",
+      "name": "Data Center & HPC Facility",
       "category": "research",
-      "x": 9.0,
-      "y": 6.0,
-      "description": "Research laboratories and centers."
+      "x": 60.0,
+      "y": 240.0,
+      "description": "Data center and high-performance computing.",
+      "latitude": 33.9108761,
+      "longitude": 72.9182216,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk news (Data Center and HPC facility)",
+      "walkable": true
     },
     {
-      "id": "sports_ground",
-      "name": "Sports Ground",
+      "id": "campus_lake",
+      "name": "Campus Lake",
+      "category": "landmark",
+      "x": 127.0,
+      "y": -172.0,
+      "description": "Natural spring-fed lake at the centre of campus. Landmark only: not a traversable route node.",
+      "latitude": 33.9071501,
+      "longitude": 72.9189468,
+      "confidence": "verified",
+      "source": "OSM 'Mang Lake' 33.90715, 72.91894; paf-iast.edu.pk ('natural lake in the middle of the campus')",
+      "walkable": false
+    },
+    {
+      "id": "sino_pak_ai_center",
+      "name": "Sino-Pak Center for Artificial Intelligence",
+      "category": "research",
+      "x": 240.0,
+      "y": 40.0,
+      "description": "Artificial intelligence research centre.",
+      "latitude": 33.9090673,
+      "longitude": 72.92017,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk research centers",
+      "walkable": true
+    },
+    {
+      "id": "oric",
+      "name": "Office of Research, Innovation & Commercialization (ORIC)",
+      "category": "research",
+      "x": 300.0,
+      "y": -80.0,
+      "description": "Research commercialisation office.",
+      "latitude": 33.9079821,
+      "longitude": 72.9208194,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk ORIC",
+      "walkable": true
+    },
+    {
+      "id": "c_transport_railway",
+      "name": "Center of Excellence in Transportation / Railway Engineering (COETRE)",
+      "category": "research",
+      "x": 400.0,
+      "y": 60.0,
+      "description": "Transportation and railway engineering centre.",
+      "latitude": 33.9092482,
+      "longitude": 72.9219018,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk COETRE",
+      "walkable": true
+    },
+    {
+      "id": "c_mineral_resource",
+      "name": "Mineral Resource Engineering Center",
+      "category": "research",
+      "x": 420.0,
+      "y": 200.0,
+      "description": "Mineral resource engineering research.",
+      "latitude": 33.9105143,
+      "longitude": 72.9221183,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk research centers",
+      "walkable": true
+    },
+    {
+      "id": "c_agriculture_food",
+      "name": "Agriculture & Food Technologies Center",
+      "category": "research",
+      "x": 280.0,
+      "y": 240.0,
+      "description": "Agriculture and food technologies research.",
+      "latitude": 33.9108761,
+      "longitude": 72.9206029,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk research centers",
+      "walkable": true
+    },
+    {
+      "id": "technology_park_fitp",
+      "name": "Faculty Innovation & Technology Park (FITP)",
+      "category": "innovation",
+      "x": 560.0,
+      "y": -80.0,
+      "description": "Technology park and special technology zone.",
+      "latitude": 33.9079821,
+      "longitude": 72.9236336,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk / STZA",
+      "walkable": true
+    },
+    {
+      "id": "business_incubation_center",
+      "name": "Business Incubation Center (BIC)",
+      "category": "innovation",
+      "x": 480.0,
+      "y": -240.0,
+      "description": "Startup incubation centre.",
+      "latitude": 33.9065351,
+      "longitude": 72.9227677,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk BIC",
+      "walkable": true
+    },
+    {
+      "id": "badminton_volleyball_courts",
+      "name": "Badminton & Volleyball Courts",
       "category": "sports",
-      "x": 8.0,
-      "y": -1.0,
-      "description": "Outdoor sports ground."
+      "x": -120.0,
+      "y": -350.0,
+      "description": "Badminton and volleyball courts.",
+      "latitude": 33.9055403,
+      "longitude": 72.9162733,
+      "confidence": "approximate",
+      "source": "Wikipedia / paf-iast.edu.pk campus life",
+      "walkable": true
+    },
+    {
+      "id": "cricket_ground",
+      "name": "Cricket Ground",
+      "category": "sports",
+      "x": 200.0,
+      "y": -390.0,
+      "description": "Cricket ground.",
+      "latitude": 33.9051786,
+      "longitude": 72.919737,
+      "confidence": "approximate",
+      "source": "Wikipedia / paf-iast.edu.pk campus life",
+      "walkable": true
+    },
+    {
+      "id": "football_ground",
+      "name": "Football Ground",
+      "category": "sports",
+      "x": 380.0,
+      "y": -390.0,
+      "description": "Football ground.",
+      "latitude": 33.9051786,
+      "longitude": 72.9216853,
+      "confidence": "approximate",
+      "source": "Wikipedia / paf-iast.edu.pk campus life",
+      "walkable": true
+    },
+    {
+      "id": "jogging_track",
+      "name": "Jogging Track",
+      "category": "sports",
+      "x": 520.0,
+      "y": -390.0,
+      "description": "Running track spur in the sports zone.",
+      "latitude": 33.9051786,
+      "longitude": 72.9232007,
+      "confidence": "approximate",
+      "source": "Wikipedia / paf-iast.edu.pk campus life",
+      "walkable": true
+    },
+    {
+      "id": "dining_hall",
+      "name": "Dining Hall",
+      "category": "dining",
+      "x": -70.0,
+      "y": 240.0,
+      "description": "Student dining facility.",
+      "latitude": 33.9108761,
+      "longitude": 72.9168145,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk (dining halls)",
+      "walkable": true
+    },
+    {
+      "id": "boys_hostel",
+      "name": "Boys Hostel",
+      "category": "residential",
+      "x": 140.0,
+      "y": 320.0,
+      "description": "Male student residence.",
+      "latitude": 33.9115996,
+      "longitude": 72.9190876,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk / Wikipedia (hostels)",
+      "walkable": true
+    },
+    {
+      "id": "girls_hostel",
+      "name": "Girls Hostel",
+      "category": "residential",
+      "x": -140.0,
+      "y": 320.0,
+      "description": "Female student residence.",
+      "latitude": 33.9115996,
+      "longitude": 72.9160568,
+      "confidence": "approximate",
+      "source": "paf-iast.edu.pk / Wikipedia (hostels)",
+      "walkable": true
+    },
+    {
+      "id": "cafeteria",
+      "name": "Cafeteria",
+      "category": "dining",
+      "x": -240.0,
+      "y": -290.0,
+      "description": "Food and beverage outlet.",
+      "latitude": 33.9060829,
+      "longitude": 72.9149744,
+      "confidence": "approximate",
+      "source": "STZA PAF-IAST (cafeteria / dining)",
+      "walkable": true
     }
   ],
   "connections": [
     {
       "source": "main_gate",
+      "destination": "admin_block",
+      "base_cost": 136.9,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "main_gate",
       "destination": "parking_area",
-      "base_cost": 2.24,
-      "status": "open"
+      "base_cost": 131.6,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
     },
     {
       "source": "main_gate",
-      "destination": "academic_block",
-      "base_cost": 3.17,
-      "status": "open"
+      "destination": "transport_office",
+      "base_cost": 103.4,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
     },
     {
-      "source": "main_gate",
-      "destination": "student_center",
-      "base_cost": 4.25,
-      "status": "open"
+      "source": "admin_block",
+      "destination": "admissions_block",
+      "base_cost": 144.7,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "admin_block",
+      "destination": "smart_classroom_complex",
+      "base_cost": 94.0,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
     },
     {
       "source": "parking_area",
-      "destination": "sports_ground",
-      "base_cost": 7.08,
-      "status": "open"
-    },
-    {
-      "source": "academic_block",
-      "destination": "administration_block",
-      "base_cost": 3.17,
-      "status": "open"
-    },
-    {
-      "source": "academic_block",
-      "destination": "student_center",
-      "base_cost": 2.0,
-      "status": "open"
-    },
-    {
-      "source": "academic_block",
-      "destination": "computing_lab",
-      "base_cost": 2.83,
-      "status": "open"
-    },
-    {
-      "source": "student_center",
-      "destination": "administration_block",
-      "base_cost": 1.42,
-      "status": "open"
-    },
-    {
-      "source": "student_center",
-      "destination": "central_courtyard",
-      "base_cost": 1.42,
-      "status": "open"
-    },
-    {
-      "source": "student_center",
-      "destination": "library",
-      "base_cost": 2.24,
-      "status": "open"
-    },
-    {
-      "source": "administration_block",
-      "destination": "hostel",
-      "base_cost": 2.24,
-      "status": "open"
-    },
-    {
-      "source": "administration_block",
-      "destination": "library",
-      "base_cost": 2.24,
-      "status": "open"
-    },
-    {
-      "source": "hostel",
-      "destination": "faculty_offices",
-      "base_cost": 4.13,
-      "status": "open"
-    },
-    {
-      "source": "central_courtyard",
-      "destination": "computing_lab",
-      "base_cost": 1.42,
-      "status": "open"
-    },
-    {
-      "source": "central_courtyard",
-      "destination": "library",
-      "base_cost": 3.0,
-      "status": "open"
-    },
-    {
-      "source": "central_courtyard",
       "destination": "cafeteria",
-      "base_cost": 2.24,
-      "status": "open"
+      "base_cost": 119.0,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
     },
     {
-      "source": "library",
-      "destination": "computing_lab",
-      "base_cost": 2.24,
-      "status": "open"
+      "source": "admissions_block",
+      "destination": "fls_block",
+      "base_cost": 163.4,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
     },
     {
-      "source": "library",
-      "destination": "faculty_offices",
-      "base_cost": 2.24,
-      "status": "open"
+      "source": "smart_classroom_complex",
+      "destination": "fest_block",
+      "base_cost": 128.3,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
     },
     {
-      "source": "library",
-      "destination": "ai_laboratory",
-      "base_cost": 3.0,
-      "status": "open"
+      "source": "smart_classroom_complex",
+      "destination": "fcaad_block",
+      "base_cost": 139.1,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
     },
     {
-      "source": "computing_lab",
-      "destination": "ai_laboratory",
-      "base_cost": 2.83,
-      "status": "open"
+      "source": "smart_classroom_complex",
+      "destination": "library",
+      "base_cost": 133.8,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
     },
     {
-      "source": "computing_lab",
+      "source": "fcaad_block",
+      "destination": "library",
+      "base_cost": 185.4,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "fcaad_block",
       "destination": "cafeteria",
-      "base_cost": 2.24,
-      "status": "open"
+      "base_cost": 114.8,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "fest_block",
+      "destination": "library",
+      "base_cost": 115.0,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "fest_block",
+      "destination": "fms2_block",
+      "base_cost": 148.0,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "library",
+      "destination": "campus_lake",
+      "base_cost": 203.8,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "library",
+      "destination": "sino_pak_ai_center",
+      "base_cost": 391.0,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "fms2_block",
+      "destination": "fls_block",
+      "base_cost": 163.5,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "fms2_block",
+      "destination": "dining_hall",
+      "base_cost": 202.8,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "fls_block",
+      "destination": "dining_hall",
+      "base_cost": 180.4,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "campus_lake",
+      "destination": "auditorium",
+      "base_cost": 208.0,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "campus_lake",
+      "destination": "oric",
+      "base_cost": 205.7,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "campus_lake",
+      "destination": "cricket_ground",
+      "base_cost": 241.4,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "dining_hall",
+      "destination": "data_center_hpc",
+      "base_cost": 143.0,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "dining_hall",
+      "destination": "boys_hostel",
+      "base_cost": 247.2,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "boys_hostel",
+      "destination": "girls_hostel",
+      "base_cost": 308.0,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "girls_hostel",
+      "destination": "fls_block",
+      "base_cost": 233.3,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "data_center_hpc",
+      "destination": "c_agriculture_food",
+      "base_cost": 242.0,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "data_center_hpc",
+      "destination": "c_transport_railway",
+      "base_cost": 461.6,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "sino_pak_ai_center",
+      "destination": "oric",
+      "base_cost": 147.6,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "oric",
+      "destination": "c_transport_railway",
+      "base_cost": 189.3,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "c_transport_railway",
+      "destination": "c_mineral_resource",
+      "base_cost": 155.6,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "c_mineral_resource",
+      "destination": "c_agriculture_food",
+      "base_cost": 167.4,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "oric",
+      "destination": "technology_park_fitp",
+      "base_cost": 286.0,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "technology_park_fitp",
+      "destination": "business_incubation_center",
+      "base_cost": 205.7,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "business_incubation_center",
+      "destination": "football_ground",
+      "base_cost": 216.3,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
     },
     {
       "source": "cafeteria",
+      "destination": "badminton_volleyball_courts",
+      "base_cost": 147.6,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "badminton_volleyball_courts",
       "destination": "auditorium",
-      "base_cost": 2.24,
-      "status": "open"
-    },
-    {
-      "source": "cafeteria",
-      "destination": "sports_ground",
-      "base_cost": 2.83,
-      "status": "open"
-    },
-    {
-      "source": "ai_laboratory",
-      "destination": "auditorium",
-      "base_cost": 3.17,
-      "status": "open"
-    },
-    {
-      "source": "ai_laboratory",
-      "destination": "research_block",
-      "base_cost": 2.24,
-      "status": "open"
+      "base_cost": 176.0,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
     },
     {
       "source": "auditorium",
-      "destination": "sports_ground",
-      "base_cost": 3.0,
-      "status": "open"
+      "destination": "cricket_ground",
+      "base_cost": 181.4,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
     },
     {
-      "source": "faculty_offices",
-      "destination": "research_block",
-      "base_cost": 4.13,
-      "status": "open"
+      "source": "cricket_ground",
+      "destination": "football_ground",
+      "base_cost": 198.0,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "football_ground",
+      "destination": "jogging_track",
+      "base_cost": 147.0,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "parking_area",
+      "destination": "fcaad_block",
+      "base_cost": 230.8,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "sino_pak_ai_center",
+      "destination": "c_agriculture_food",
+      "base_cost": 244.8,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
+    },
+    {
+      "source": "auditorium",
+      "destination": "library",
+      "base_cost": 313.5,
+      "status": "open",
+      "confidence": "approximate",
+      "evidence": "inferred pedestrian path (no public path map)"
     }
   ]
 }

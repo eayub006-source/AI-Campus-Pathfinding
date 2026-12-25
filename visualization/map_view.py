@@ -26,14 +26,17 @@ COLOR_NODE_DEFAULT = "#64748B"   # slate
 COLOR_NODE_PATH = "#F59E0B"      # amber
 COLOR_NODE_START = "#16A34A"     # green
 COLOR_NODE_GOAL = "#DC2626"      # red
+COLOR_NODE_LANDMARK = "#0284C7"  # sky blue, non-walkable landmark (e.g. lake)
 COLOR_EDGE_DEFAULT = "#CBD5E1"   # light slate
 COLOR_EDGE_CONGESTED = "#F59E0B"  # orange
 COLOR_EDGE_BLOCKED = "#DC2626"   # red
 COLOR_EDGE_ROUTE = config.ACCENT_COLOR
+COLOR_EDGE_LAKESIDE = "#7DD3FC"  # pale blue, drawn but not routable
 
 SIZE_NODE_DEFAULT = 15
 SIZE_NODE_PATH = 19
 SIZE_NODE_ENDPOINT = 25
+SIZE_NODE_LANDMARK = 22
 
 WIDTH_EDGE_DEFAULT = 2.0
 WIDTH_EDGE_CONGESTED = 4.0
@@ -80,7 +83,28 @@ def build_campus_figure(
     """
     highlighted = path_edges(path)
 
-    # ---- nodes -----------------------------------------------------------
+    # Axis titles come from the dataset metadata so the map stays honest about
+    # what x/y mean (metres in the local tangent plane for PAF-IAST, arbitrary
+    # units for older/test datasets).
+    coordinate_units = str((campus_map.meta or {}).get("coordinate_units", ""))
+    if "metre" in coordinate_units or "meter" in coordinate_units:
+        x_title = "East (m) — local tangent plane, approximate"
+        y_title = "North (m) — local tangent plane, approximate"
+    else:
+        x_title = "X (arbitrary units)"
+        y_title = "Y (arbitrary units)"
+
+    def _hover_for(loc) -> str:
+        description = f"<br>{loc.description}" if loc.description else ""
+        source = f"<br>Source: {loc.source}" if getattr(loc, "source", "") else ""
+        walkable_text = "Yes" if loc.walkable else "No — landmark only (not routable)"
+        return (
+            f"<b>{loc.name}</b><br>ID: {loc.id}<br>Category: {loc.category}"
+            f"<br>Confidence: {loc.confidence}<br>Walkable: {walkable_text}"
+            f"{source}{description}"
+        )
+
+    # ---- walkable nodes --------------------------------------------------
     xs: List[float] = []
     ys: List[float] = []
     names: List[str] = []
@@ -88,7 +112,19 @@ def build_campus_figure(
     sizes: List[float] = []
     hover: List[str] = []
 
+    # ---- non-walkable landmarks (drawn, never routed through) ------------
+    lx: List[float] = []
+    ly: List[float] = []
+    lnames: List[str] = []
+    lhover: List[str] = []
+
     for loc in campus_map.sorted_locations():
+        if not loc.walkable:
+            lx.append(loc.x)
+            ly.append(loc.y)
+            lnames.append(loc.name)
+            lhover.append(_hover_for(loc))
+            continue
         role = _node_role(loc.id, start, goal, path)
         xs.append(loc.x)
         ys.append(loc.y)
@@ -105,11 +141,7 @@ def build_campus_figure(
         else:
             colors.append(COLOR_NODE_DEFAULT)
             sizes.append(SIZE_NODE_DEFAULT)
-        description = f"<br>{loc.description}" if loc.description else ""
-        hover.append(
-            f"<b>{loc.name}</b><br>ID: {loc.id}<br>Category: {loc.category}"
-            f"{description}"
-        )
+        hover.append(_hover_for(loc))
 
     node_trace = go.Scatter(
         x=xs,
@@ -129,6 +161,25 @@ def build_campus_figure(
         showlegend=True,
     )
 
+    landmark_trace = go.Scatter(
+        x=lx,
+        y=ly,
+        mode="markers+text",
+        text=lnames,
+        textposition="top center",
+        textfont=dict(size=11, color="#075985"),
+        marker=dict(
+            color=COLOR_NODE_LANDMARK,
+            size=SIZE_NODE_LANDMARK,
+            symbol="diamond",
+            line=dict(width=1.5, color="white"),
+        ),
+        customdata=lhover,
+        hovertemplate="%{customdata}<extra></extra>",
+        name="Landmark (non-walkable)",
+        showlegend=bool(lx),
+    )
+
     # ---- edges -----------------------------------------------------------
     edge_traces: List[go.Scatter] = []
     for conn in campus_map.sorted_connections():
@@ -136,9 +187,18 @@ def build_campus_figure(
         loc_b = campus_map.get_location(conn.destination)
         pair = conn.pair
 
+        is_lakeside = not (
+            campus_map.get_location(conn.source).walkable
+            and campus_map.get_location(conn.destination).walkable
+        )
         if pair in highlighted:
             color, width, dash = COLOR_EDGE_ROUTE, WIDTH_EDGE_ROUTE, "solid"
             label = "Selected route"
+        elif is_lakeside:
+            # Lakeside sightlines are drawn for context but are not walkable
+            # routing edges while the landmark endpoint is non-walkable.
+            color, width, dash = COLOR_EDGE_LAKESIDE, 2.0, "dot"
+            label = "Lakeside (non-walkable landmark)"
         elif conn.status == config.STATUS_BLOCKED:
             color, width, dash = COLOR_EDGE_BLOCKED, WIDTH_EDGE_BLOCKED, "dash"
             label = "Blocked connection"
@@ -158,11 +218,21 @@ def build_campus_figure(
                 else "open"
             )
         )
+        route_note = (
+            "<br>Routable: No — incident to a non-walkable landmark"
+            if is_lakeside
+            else ""
+        )
+        evidence = (
+            f"<br>Evidence: {conn.evidence}" if getattr(conn, "evidence", "") else ""
+        )
         edge_hover = (
             f"<b>{loc_a.name} &harr; {loc_b.name}</b><br>"
             f"Base cost: {conn.base_cost:.2f}<br>"
             f"Current cost: {conn.current_cost:.2f}<br>"
-            f"Status: {status_text}"
+            f"Status: {status_text}<br>"
+            f"Confidence: {getattr(conn, 'confidence', 'approximate')}"
+            f"{route_note}{evidence}"
         )
         edge_traces.append(
             go.Scatter(
@@ -183,6 +253,7 @@ def build_campus_figure(
         ("Congested connection", COLOR_EDGE_CONGESTED, "line"),
         ("Blocked connection", COLOR_EDGE_BLOCKED, "line"),
         ("Selected route", COLOR_EDGE_ROUTE, "line"),
+        ("Lakeside (non-walkable landmark)", COLOR_EDGE_LAKESIDE, "line"),
     ]
     legend_traces = [
         go.Scatter(
@@ -197,19 +268,19 @@ def build_campus_figure(
         for name, color, _ in legend_entries
     ]
 
-    fig = go.Figure(data=[node_trace, *edge_traces, *legend_traces])
+    fig = go.Figure(data=[node_trace, landmark_trace, *edge_traces, *legend_traces])
     fig.update_layout(
         title=dict(text=title, x=0.5, font=dict(size=18)),
         plot_bgcolor="white",
         paper_bgcolor="white",
         xaxis=dict(
-            title="X (arbitrary units)",
+            title=x_title,
             showgrid=True,
             gridcolor="#EEF2F6",
             zeroline=False,
         ),
         yaxis=dict(
-            title="Y (arbitrary units)",
+            title=y_title,
             showgrid=True,
             gridcolor="#EEF2F6",
             zeroline=False,

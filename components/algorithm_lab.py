@@ -168,10 +168,12 @@ def render_algorithm_lab() -> None:
             hide_index=True,
         )
         st.markdown(
-            "On the simulated campus, BFS and Dijkstra frequently choose "
-            "different paths — for example, from **Parking Area** to **Research "
-            "Block**, BFS takes 4 edges at cost 15.5, while Dijkstra takes 5 "
-            "edges at cost 13.3. This is why weighted search matters."
+            "On the approximate PAF-IAST campus, BFS and Dijkstra can choose "
+            "different paths — for example, from **Business Incubation Center "
+            "(BIC)** to **Boys Hostel**, BFS takes 6 edges at an approximate "
+            "cost of 1532.8 m, while Dijkstra takes 7 edges at 1516.3 m. This "
+            "is why weighted search matters. Campus Lake is excluded from the "
+            "search graph because it is a non-walkable landmark."
         )
         st.info(
             "A* and Dijkstra return equal minimum costs on this map because the "

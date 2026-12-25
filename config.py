@@ -78,8 +78,20 @@ MAX_HISTORY_RECORDS = 1000
 # ---------------------------------------------------------------------------
 # UI defaults
 # ---------------------------------------------------------------------------
-APP_TITLE = "AI Campus Pathfinding & Dynamic Route Optimizer"
-APP_SUBTITLE = "COMP-212L · Programming for AI Lab"
+APP_TITLE = "PAF-IAST Campus Pathfinding & Dynamic Route Optimizer"
+APP_SUBTITLE = "COMP-212L · Programming for AI Lab · PAF-IAST Haripur"
+
+# ---------------------------------------------------------------------------
+# Campus dataset provenance
+# ---------------------------------------------------------------------------
+# Every location and connection carries a confidence flag. ``verified`` is
+# reserved for positions backed by independent mapping evidence; anything
+# inferred from written descriptions is ``approximate``. The dataset ships
+# with no ``unverified`` entries — uncertainty is expressed as ``approximate``.
+CONFIDENCE_VERIFIED = "verified"
+CONFIDENCE_APPROXIMATE = "approximate"
+VALID_CONFIDENCES = (CONFIDENCE_VERIFIED, CONFIDENCE_APPROXIMATE)
+DEFAULT_CONFIDENCE = CONFIDENCE_APPROXIMATE
 
 # Accent color used across the dashboard and visualizations.
 ACCENT_COLOR = "#2563EB"
