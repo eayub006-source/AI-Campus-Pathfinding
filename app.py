@@ -135,7 +135,7 @@ def main() -> None:
     elif page == "Environment Simulator":
         render_environment_simulator(campus_map, simulator, service)
     elif page == "Algorithm Lab":
-        render_algorithm_lab()
+        render_algorithm_lab(campus_map)
     elif page == "About & Documentation":
         render_about()
 

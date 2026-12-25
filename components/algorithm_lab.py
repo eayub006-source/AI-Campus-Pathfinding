@@ -5,6 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+from analysis.comparison import ComparisonEngine
 from components.ui import page_header
 
 PSEUDOCODE = {
@@ -125,7 +126,28 @@ EXPLANATIONS = {
 }
 
 
-def render_algorithm_lab() -> None:
+def _render_live_comparison(campus_map) -> None:
+    """Run all three algorithms on the chosen locations and show the metrics."""
+    st.markdown("**Try it on the campus**")
+    ids = campus_map.walkable_location_ids()
+
+    def name_of(location_id):
+        return campus_map.get_location(location_id).name
+
+    start = st.selectbox("Start", ids, format_func=name_of, key="lab_start")
+    goal = st.selectbox("Destination", ids, index=1, format_func=name_of, key="lab_goal")
+
+    table = ComparisonEngine(campus_map).run(start, goal)
+    st.dataframe(table, hide_index=True)
+    if not table["Found"].all():
+        st.warning("No route: the connections needed are blocked.")
+    st.caption(
+        "BFS finds the fewest edges. Dijkstra and A* find the lowest total cost. "
+        "Time is the average of 5 runs and can vary."
+    )
+
+
+def render_algorithm_lab(campus_map) -> None:
     page_header(
         "Algorithm Lab",
         "Understand how each search explores the campus graph, and when to use it.",
@@ -159,7 +181,7 @@ def render_algorithm_lab() -> None:
                         "Algorithm": name,
                         "Optimizes": EXPLANATIONS[name]["objective"],
                         "Edge weights": EXPLANATIONS[name]["weights"],
-                        "Time": EXPLANATIONS[name]["complexity"].split("·")[-1].strip(),
+                        "Time": EXPLANATIONS[name]["complexity"].split("·")[0].replace("Time", "").strip(),
                     }
                     for name in ["BFS", "Dijkstra", "A*"]
                 ]
@@ -179,3 +201,5 @@ def render_algorithm_lab() -> None:
             "A* and Dijkstra return equal minimum costs on this map because the "
             "Euclidean heuristic is admissible. A* normally explores fewer nodes."
         )
+
+        _render_live_comparison(campus_map)
