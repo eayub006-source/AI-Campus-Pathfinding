@@ -95,6 +95,34 @@ def render_map(
     st.plotly_chart(fig, width="stretch", key=key)
 
 
+def walkable_location_ids(campus_map: CampusMap) -> List[str]:
+    """Return routable location ids, tolerating older ``CampusMap`` objects.
+
+    Current maps expose ``walkable_location_ids()`` directly. Older/mixed
+    deployments (for example a newer ``app.py`` running against a stale
+    ``core.campus_map`` module) may lack that convenience method, so fall back
+    to ``is_walkable()`` and finally to each location's ``walkable`` attribute.
+    This keeps application startup from crashing with ``AttributeError`` while
+    preserving the PAF-IAST rule that non-walkable landmarks such as Campus
+    Lake are never offered as route endpoints.
+    """
+    method = getattr(campus_map, "walkable_location_ids", None)
+    if callable(method):
+        return list(method())
+
+    ids = list(campus_map.location_ids())
+    is_walkable = getattr(campus_map, "is_walkable", None)
+    if callable(is_walkable):
+        return [location_id for location_id in ids if is_walkable(location_id)]
+
+    locations = getattr(campus_map, "locations", None) or {}
+    return [
+        location_id
+        for location_id in ids
+        if bool(getattr(locations.get(location_id), "walkable", True))
+    ]
+
+
 def connection_choices(campus_map: CampusMap) -> Tuple[List[Connection], List[str]]:
     """Return routable connections and their display labels for a selector.
 

@@ -45,6 +45,27 @@ def test_app_boots() -> None:
     )
 
 
+def test_app_boots_with_legacy_campus_map_api(monkeypatch) -> None:
+    """Regression: startup must not require CampusMap.walkable_location_ids.
+
+    The deployed app crashed with AttributeError when a newer app.py ran
+    against a CampusMap class without that convenience method. Simulate the
+    legacy API by deleting it; _init_state/sidebar/dashboard must fall back
+    to is_walkable()/location attributes and still exclude the lake.
+    """
+    from core.campus_map import CampusMap
+
+    monkeypatch.delattr(CampusMap, "walkable_location_ids")
+
+    at = _new_app()
+    assert at.metric  # overview rendered after sidebar/dashboard fallbacks
+    assert at.session_state["start"] != "campus_lake"
+    assert at.session_state["goal"] != "campus_lake"
+    assert any(
+        "Approximate Campus Layout" in (info.value or "") for info in at.info
+    )
+
+
 def test_route_planner_computes_route() -> None:
     at = _new_app()
     _plan_route(at, "main_gate", "technology_park_fitp", "Dijkstra")
