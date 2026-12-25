@@ -130,6 +130,22 @@ def test_algorithm_lab_and_about_load() -> None:
     assert not at.exception
 
 
+def test_analytics_empty_state() -> None:
+    at = _new_app()
+    _go_to(at, "Analytics Dashboard")
+    assert any("No route history" in (info.value or "") for info in at.info)
+
+
+def test_analytics_shows_kpis_after_search() -> None:
+    at = _new_app()
+    _plan_route(at, "main_gate", "research_block", "Dijkstra")
+    _go_to(at, "Analytics Dashboard")
+    values = {metric.label: metric.value for metric in at.metric}
+    assert values["Total searches"] == "1"
+    assert values["Most used algorithm"] == "Dijkstra"
+    assert values["Popular destination"] == "Research Block"
+
+
 def test_route_calculation_creates_history_record() -> None:
     at = _new_app()
     _plan_route(at, "main_gate", "research_block", "Dijkstra")
