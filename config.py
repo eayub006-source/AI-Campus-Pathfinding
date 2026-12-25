@@ -55,6 +55,14 @@ CONGESTION_MULTIPLIER = 2.0
 MIN_EDGE_COST = 0.0  # Dijkstra/A* require non-negative weights.
 
 # ---------------------------------------------------------------------------
+# A* heuristic
+# ---------------------------------------------------------------------------
+# h(n) = HEURISTIC_SCALE * euclidean_distance(n, goal).
+# 1.0 is admissible for this map (edge costs are >= straight-line distances).
+HEURISTIC_SCALE = 1.0
+HEURISTIC_NAME = "scaled_euclidean"
+
+# ---------------------------------------------------------------------------
 # Runtime / persistence
 # ---------------------------------------------------------------------------
 # When True, every successful (and failed) route request is appended to the

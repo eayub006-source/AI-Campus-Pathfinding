@@ -304,6 +304,10 @@ The campus is **data-driven**. To add, remove, rename, or modify locations and
 connections, edit **`data/campus_map.json`** — no algorithm code needs to
 change.
 
+The shipped dataset contains **15 locations** and **27 connections** and is
+fully connected. Edge costs are derived from the straight-line distance between
+coordinates, which keeps the A\* heuristic admissible.
+
 Each location has a unique `id`, a `name`, a `category`, `x`/`y` coordinates,
 and an optional `description`. Each connection has a `source`, `destination`,
 `base_cost`, and `status` (`open` or `blocked`).
@@ -322,9 +326,9 @@ validation rules.
 | Milestone | Scope | Status |
 | --- | --- | --- |
 | 1 | GitHub repository & project scaffolding | ✅ Complete |
-| 2 | Campus graph data model & OOP architecture | Planned |
-| 3 | BFS, Dijkstra, A\* implementations | Planned |
-| 4 | Algorithm unit tests & validation | Planned |
+| 2 | Campus graph data model & OOP architecture | ✅ Complete |
+| 3 | BFS, Dijkstra, A\* implementations | ✅ Complete |
+| 4 | Algorithm unit tests & validation | ✅ Complete (50 tests) |
 | 5 | Interactive campus graph visualization | Planned |
 | 6 | Route Planner interface | Planned |
 | 7 | Environment Simulator | Planned |

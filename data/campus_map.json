@@ -1,0 +1,295 @@
+{
+  "meta": {
+    "name": "Simulated Campus",
+    "description": "Illustrative simulated campus map for COMP-212L. Not a real surveyed map.",
+    "directed": false,
+    "version": "1.0",
+    "coordinate_units": "arbitrary"
+  },
+  "locations": [
+    {
+      "id": "main_gate",
+      "name": "Main Gate",
+      "category": "entrance",
+      "x": 0.0,
+      "y": 0.0,
+      "description": "Primary campus entrance."
+    },
+    {
+      "id": "parking_area",
+      "name": "Parking Area",
+      "category": "parking",
+      "x": 1.0,
+      "y": -2.0,
+      "description": "Visitor and staff parking."
+    },
+    {
+      "id": "academic_block",
+      "name": "Academic Block",
+      "category": "academic",
+      "x": 3.0,
+      "y": 1.0,
+      "description": "Lecture halls and classrooms."
+    },
+    {
+      "id": "student_center",
+      "name": "Student Center",
+      "category": "student",
+      "x": 3.0,
+      "y": 3.0,
+      "description": "Student services and lounges."
+    },
+    {
+      "id": "administration_block",
+      "name": "Administration Block",
+      "category": "admin",
+      "x": 2.0,
+      "y": 4.0,
+      "description": "University administration offices."
+    },
+    {
+      "id": "hostel",
+      "name": "Hostel",
+      "category": "residential",
+      "x": 1.0,
+      "y": 6.0,
+      "description": "Student residential accommodation."
+    },
+    {
+      "id": "central_courtyard",
+      "name": "Central Courtyard",
+      "category": "open_space",
+      "x": 4.0,
+      "y": 2.0,
+      "description": "Open courtyard between buildings."
+    },
+    {
+      "id": "library",
+      "name": "Library",
+      "category": "academic",
+      "x": 4.0,
+      "y": 5.0,
+      "description": "Central library and reading rooms."
+    },
+    {
+      "id": "computing_lab",
+      "name": "Computing Lab",
+      "category": "lab",
+      "x": 5.0,
+      "y": 3.0,
+      "description": "General-purpose computing laboratory."
+    },
+    {
+      "id": "faculty_offices",
+      "name": "Faculty Offices",
+      "category": "office",
+      "x": 5.0,
+      "y": 7.0,
+      "description": "Faculty and staff offices."
+    },
+    {
+      "id": "cafeteria",
+      "name": "Cafeteria",
+      "category": "dining",
+      "x": 6.0,
+      "y": 1.0,
+      "description": "Campus cafeteria and food court."
+    },
+    {
+      "id": "ai_laboratory",
+      "name": "AI Laboratory",
+      "category": "lab",
+      "x": 7.0,
+      "y": 5.0,
+      "description": "AI research and teaching laboratory."
+    },
+    {
+      "id": "auditorium",
+      "name": "Auditorium",
+      "category": "event",
+      "x": 8.0,
+      "y": 2.0,
+      "description": "Large events and presentations."
+    },
+    {
+      "id": "research_block",
+      "name": "Research Block",
+      "category": "research",
+      "x": 9.0,
+      "y": 6.0,
+      "description": "Research laboratories and centers."
+    },
+    {
+      "id": "sports_ground",
+      "name": "Sports Ground",
+      "category": "sports",
+      "x": 8.0,
+      "y": -1.0,
+      "description": "Outdoor sports ground."
+    }
+  ],
+  "connections": [
+    {
+      "source": "main_gate",
+      "destination": "parking_area",
+      "base_cost": 2.24,
+      "status": "open"
+    },
+    {
+      "source": "main_gate",
+      "destination": "academic_block",
+      "base_cost": 3.17,
+      "status": "open"
+    },
+    {
+      "source": "main_gate",
+      "destination": "student_center",
+      "base_cost": 4.25,
+      "status": "open"
+    },
+    {
+      "source": "parking_area",
+      "destination": "sports_ground",
+      "base_cost": 7.08,
+      "status": "open"
+    },
+    {
+      "source": "academic_block",
+      "destination": "administration_block",
+      "base_cost": 3.17,
+      "status": "open"
+    },
+    {
+      "source": "academic_block",
+      "destination": "student_center",
+      "base_cost": 2.0,
+      "status": "open"
+    },
+    {
+      "source": "academic_block",
+      "destination": "computing_lab",
+      "base_cost": 2.83,
+      "status": "open"
+    },
+    {
+      "source": "student_center",
+      "destination": "administration_block",
+      "base_cost": 1.42,
+      "status": "open"
+    },
+    {
+      "source": "student_center",
+      "destination": "central_courtyard",
+      "base_cost": 1.42,
+      "status": "open"
+    },
+    {
+      "source": "student_center",
+      "destination": "library",
+      "base_cost": 2.24,
+      "status": "open"
+    },
+    {
+      "source": "administration_block",
+      "destination": "hostel",
+      "base_cost": 2.24,
+      "status": "open"
+    },
+    {
+      "source": "administration_block",
+      "destination": "library",
+      "base_cost": 2.24,
+      "status": "open"
+    },
+    {
+      "source": "hostel",
+      "destination": "faculty_offices",
+      "base_cost": 4.13,
+      "status": "open"
+    },
+    {
+      "source": "central_courtyard",
+      "destination": "computing_lab",
+      "base_cost": 1.42,
+      "status": "open"
+    },
+    {
+      "source": "central_courtyard",
+      "destination": "library",
+      "base_cost": 3.0,
+      "status": "open"
+    },
+    {
+      "source": "central_courtyard",
+      "destination": "cafeteria",
+      "base_cost": 2.24,
+      "status": "open"
+    },
+    {
+      "source": "library",
+      "destination": "computing_lab",
+      "base_cost": 2.24,
+      "status": "open"
+    },
+    {
+      "source": "library",
+      "destination": "faculty_offices",
+      "base_cost": 2.24,
+      "status": "open"
+    },
+    {
+      "source": "library",
+      "destination": "ai_laboratory",
+      "base_cost": 3.0,
+      "status": "open"
+    },
+    {
+      "source": "computing_lab",
+      "destination": "ai_laboratory",
+      "base_cost": 2.83,
+      "status": "open"
+    },
+    {
+      "source": "computing_lab",
+      "destination": "cafeteria",
+      "base_cost": 2.24,
+      "status": "open"
+    },
+    {
+      "source": "cafeteria",
+      "destination": "auditorium",
+      "base_cost": 2.24,
+      "status": "open"
+    },
+    {
+      "source": "cafeteria",
+      "destination": "sports_ground",
+      "base_cost": 2.83,
+      "status": "open"
+    },
+    {
+      "source": "ai_laboratory",
+      "destination": "auditorium",
+      "base_cost": 3.17,
+      "status": "open"
+    },
+    {
+      "source": "ai_laboratory",
+      "destination": "research_block",
+      "base_cost": 2.24,
+      "status": "open"
+    },
+    {
+      "source": "auditorium",
+      "destination": "sports_ground",
+      "base_cost": 3.0,
+      "status": "open"
+    },
+    {
+      "source": "faculty_offices",
+      "destination": "research_block",
+      "base_cost": 4.13,
+      "status": "open"
+    }
+  ]
+}
