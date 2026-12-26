@@ -8,7 +8,7 @@ from typing import List, Optional
 import pandas as pd
 import streamlit as st
 
-from components.ui import metric_grid, page_header
+from components.ui import history_storage_label, metric_grid, page_header
 from core.campus_map import CampusMap
 from core.route_record import RouteRecord
 from services.route_history import RouteHistory, RouteHistoryError
@@ -41,7 +41,7 @@ def render_route_history(history: RouteHistory, campus_map: CampusMap) -> None:
             ("Recorded searches", total, "Total records currently stored"),
             (
                 "Storage",
-                _storage_label(history),
+                history_storage_label(history),
                 "Where the records are persisted",
             ),
         ],
@@ -223,10 +223,4 @@ def _render_export_and_clear(history: RouteHistory, records: List[RouteRecord]) 
                 st.error(f"Could not clear history: {exc}")
 
 
-def _storage_label(history: RouteHistory) -> str:
-    name = type(history.store).__name__
-    return {
-        "SQLiteHistoryStore": "SQLite",
-        "PostgresHistoryStore": "PostgreSQL",
-        "InMemoryHistoryStore": "In-memory (session only)",
-    }.get(name, name)
+

@@ -22,7 +22,7 @@ from components.environment_simulator import render_environment_simulator
 from components.route_history import render_route_history
 from components.route_planner import render_route_planner
 from components.sidebar import render_sidebar
-from components.ui import inject_styles, walkable_location_ids
+from components.ui import history_storage_label, inject_styles, walkable_location_ids
 from core.campus_map import CampusMap, CampusMapError
 from core.environment import EnvironmentSimulator
 from services.history_store import InMemoryHistoryStore
@@ -63,20 +63,12 @@ def _init_state() -> None:
     # available (for example a read-only filesystem), so the app never breaks.
     try:
         history = RouteHistory()
-        label = _storage_label(history)
+        label = history_storage_label(history)
     except Exception:
         history = RouteHistory(store=InMemoryHistoryStore())
         label = "In-memory (session only)"
     st.session_state.history = history
     st.session_state.history_storage_label = label
-
-
-def _storage_label(history: RouteHistory) -> str:
-    return {
-        "SQLiteHistoryStore": "SQLite (persistent)",
-        "PostgresHistoryStore": "PostgreSQL (persistent)",
-        "InMemoryHistoryStore": "In-memory (session only)",
-    }.get(type(history.store).__name__, type(history.store).__name__)
 
 
 def _build_campus_map() -> CampusMap:
@@ -137,7 +129,7 @@ def main() -> None:
     elif page == "Algorithm Lab":
         render_algorithm_lab(campus_map)
     elif page == "About & Documentation":
-        render_about()
+        render_about(campus_map)
 
     st.markdown(
         "<div style='margin-top:3rem; color:#94A3B8; font-size:0.78rem;'>"
