@@ -122,7 +122,7 @@ conditions.
 | --- | --- |
 | Language | Python 3.10+ |
 | Web interface | Streamlit |
-| Numerical / data | NumPy, Pandas |
+| Numerical / data | Pandas |
 | Visualization | Matplotlib, Plotly |
 | Algorithms | Custom Python implementations using `heapq` |
 | Persistence | JSON, CSV, SQLite (optional PostgreSQL) |
@@ -488,7 +488,8 @@ validation rules.
 - Approximate PAF-IAST layout only — building positions/paths are inferred, not surveyed; no real GPS or live traffic data.
 - Congestion is a configurable cost multiplier, not a live sensor feed.
 - Execution times are small and noisy; they are measured and reported but not
-  treated as rigorous benchmarks.
+  treated as rigorous benchmarks. Memory usage is not measured anywhere in
+  the application.
 - Single-user, with no authentication. On Streamlit Community Cloud the default
   SQLite history is **not** durable across redeploys unless a PostgreSQL
   `DATABASE_URL` is configured (see Deployment).
