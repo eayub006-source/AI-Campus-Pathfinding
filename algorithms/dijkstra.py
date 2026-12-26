@@ -28,6 +28,7 @@ class DijkstraPathfinder(Pathfinder):
     def find_path(self, start: str, goal: str) -> RouteResult:
         self._validate_endpoints(start, goal)
         self.explored_order = []  # nodes in the order they were explored
+        self.best_cost = {}  # reset; aliased to dist below once searching
         started = time.perf_counter()
 
         if start == goal:

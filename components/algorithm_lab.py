@@ -7,7 +7,7 @@ import streamlit as st
 
 from analysis.comparison import ComparisonEngine
 from components.algorithm_visualizer import render_visualizer
-from components.ui import page_header
+from components.ui import page_header, walkable_location_ids
 
 PSEUDOCODE = {
     "BFS": """
@@ -130,7 +130,7 @@ EXPLANATIONS = {
 def _render_live_comparison(campus_map) -> None:
     """Run all three algorithms on the chosen locations and show the metrics."""
     st.markdown("**Try it on the campus**")
-    ids = campus_map.walkable_location_ids()
+    ids = walkable_location_ids(campus_map)
 
     def name_of(location_id):
         return campus_map.get_location(location_id).name
@@ -144,7 +144,8 @@ def _render_live_comparison(campus_map) -> None:
         st.warning("No route: the connections needed are blocked.")
     st.caption(
         "BFS finds the fewest edges. Dijkstra and A* find the lowest total cost. "
-        "Time is the average of 5 runs and can vary."
+        "Time is the average of 5 runs and can vary. "
+        "Lab runs are educational and are not saved to Route History."
     )
 
 
