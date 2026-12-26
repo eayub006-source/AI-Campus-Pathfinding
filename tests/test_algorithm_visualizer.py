@@ -268,6 +268,32 @@ def test_draw_graph_node_colour_states(sample_graph):
     ]
 
 
+def test_draw_graph_compact_labels_only_number_relevant_nodes(sample_graph):
+    numbers = {
+        node: str(i)
+        for i, node in enumerate(sample_graph.walkable_location_ids(), start=1)
+    }
+    fig = draw_graph(
+        sample_graph, explored={"S", "A"}, current="A", path=[], compact_labels=True
+    )
+    ax = fig.axes[0]
+    # Markers for every node remain; numbers only for explored/current.
+    assert len(ax.collections) == 4
+    assert [t.get_text() for t in ax.texts] == [numbers["S"], numbers["A"]]
+
+    # Path nodes are numbered too even before they are explored.
+    fig = draw_graph(
+        sample_graph,
+        explored={"S"},
+        current="S",
+        path=["S", "A", "B", "G"],
+        compact_labels=True,
+    )
+    assert [t.get_text() for t in fig.axes[0].texts] == [
+        numbers[n] for n in sample_graph.walkable_location_ids()
+    ]
+
+
 def test_draw_graph_final_path_overlay(sample_graph):
     fig = draw_graph(sample_graph, explored=set(), current=None, path=[])
     assert all(l.get_linewidth() != 3 for l in fig.axes[0].get_lines())

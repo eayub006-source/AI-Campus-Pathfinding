@@ -80,10 +80,24 @@ def render_map(
     goal: str | None = None,
     title: str = "Campus Map",
     key: str | None = None,
+    compact_labels: bool | None = None,
 ) -> None:
-    """Render the campus graph with Plotly."""
+    """Render the campus graph with Plotly.
+
+    ``compact_labels=None`` (the default) follows the sidebar
+    "Compact map labels" toggle in session state; pass True/False to
+    force a mode. Streamlit cannot reliably report the browser viewport
+    width to the server, so compact mode is always user-selected.
+    """
+    if compact_labels is None:
+        compact_labels = bool(st.session_state.get("compact_map_labels", False))
     fig = build_campus_figure(
-        campus_map, path=path, start=start, goal=goal, title=title
+        campus_map,
+        path=path,
+        start=start,
+        goal=goal,
+        title=title,
+        compact_labels=compact_labels,
     )
     # Responsive sizing lets the Overview, Campus Map, and Route Planner
     # maps (which all render through this helper) resize cleanly from

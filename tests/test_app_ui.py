@@ -279,3 +279,19 @@ def test_route_calculation_creates_history_record() -> None:
     assert record.destination_id == "technology_park_fitp"
     assert record.found is True
     assert record.environment == {"blocked": [], "congested": []}
+
+
+def test_compact_map_labels_toggle_loads_all_map_pages() -> None:
+    at = _new_app()
+    toggles = [c for c in at.checkbox if c.label == "Compact map labels"]
+    assert toggles, "sidebar compact-labels toggle missing"
+    assert toggles[0].value is False  # desktop full labels by default
+
+    toggles[0].set_value(True)
+    at.run()
+    assert not at.exception
+
+    # Every page that renders a map (or the visualizer) still loads.
+    for page in ("Campus Map", "Route Planner", "Environment Simulator", "Algorithm Lab"):
+        _go_to(at, page)
+    assert at.session_state["compact_map_labels"] is True
