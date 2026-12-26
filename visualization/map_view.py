@@ -290,6 +290,7 @@ def build_campus_figure(
     start: Optional[str] = None,
     goal: Optional[str] = None,
     title: str = "Campus Map",
+    compact_labels: bool = False,
 ) -> go.Figure:
     """Build an interactive Plotly figure of the campus graph.
 
@@ -304,6 +305,14 @@ def build_campus_figure(
         Optional node ids marked as the start and destination.
     title:
         Figure title.
+    compact_labels:
+        When True, only essential labels are drawn (start, goal, route
+        nodes, and non-walkable landmarks such as Campus Lake); every
+        other location keeps its marker and hover details but no text
+        label. This is the user-selectable compact mode for small
+        screens — Streamlit exposes no reliable viewport width to the
+        server, so density is never switched automatically. The default
+        (False) preserves the full desktop labelling.
     """
     highlighted = path_edges(path)
     locations = campus_map.sorted_locations()
@@ -413,12 +422,26 @@ def build_campus_figure(
         showlegend=bool(lx),
     )
 
+    # Which locations get a text label. Compact mode keeps only the
+    # essential ones; all markers/hover data above are unaffected.
+    labeled_ids = {loc.id for loc in locations}
+    if compact_labels:
+        labeled_ids = {
+            loc.id for loc in locations if not loc.walkable
+        } | set(path or [])
+        if start is not None:
+            labeled_ids.add(start)
+        if goal is not None:
+            labeled_ids.add(goal)
+
     # ---- labels (collision-placed, small consistent type) -----------------
     label_traces: List[go.Scatter] = []
     leader_x: List[Optional[float]] = []
     leader_y: List[Optional[float]] = []
     leader_threshold = max(data_x_range * 0.035, data_y_range * 0.045)
     for loc in locations:
+        if loc.id not in labeled_ids:
+            continue  # compact mode: marker + hover remain, no text label
         anchor_x, anchor_y, text, box = anchors[loc.id]
         role = _node_role(loc.id, start, goal, path)
         colour_key = "landmark" if not loc.walkable else role

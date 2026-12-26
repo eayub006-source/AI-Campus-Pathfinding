@@ -7,8 +7,14 @@ from algorithms import available_algorithms, create_pathfinder
 from components.ui import walkable_location_ids
 
 
-def draw_graph(campus_map, explored, current, path):
-    """Draw the campus graph with Matplotlib and colour the search progress."""
+def draw_graph(campus_map, explored, current, path, compact_labels=False):
+    """Draw the campus graph with Matplotlib and colour the search progress.
+
+    Node markers are always drawn. In compact mode the numeric labels are
+    shown only for explored/current/path nodes (the full numbering stays
+    available for the start/destination selectors), which keeps the tiny
+    rendering readable on small screens. Default behaviour is unchanged.
+    """
     fig, ax = plt.subplots(figsize=(10, 7))
 
     for edge in campus_map.sorted_connections():
@@ -39,6 +45,8 @@ def draw_graph(campus_map, explored, current, path):
         else:
             colour = "lightgray"
         ax.scatter(place.x, place.y, s=260, color=colour, edgecolors="black", zorder=3)
+        if compact_labels and node not in explored and node != current and node not in (path or []):
+            continue  # compact mode: marker remains, number text omitted
         ax.text(place.x, place.y, str(number), ha="center", va="center",
                 fontsize=8, zorder=4)
 
@@ -82,8 +90,13 @@ def render_visualizer(campus_map):
 
     current = order[step - 1]
     finished = step == total
-    fig = draw_graph(campus_map, set(order[:step]), current,
-                     result.path if finished else [])
+    fig = draw_graph(
+        campus_map,
+        set(order[:step]),
+        current,
+        result.path if finished else [],
+        compact_labels=bool(st.session_state.get("compact_map_labels", False)),
+    )
     st.pyplot(fig)
     plt.close(fig)
 

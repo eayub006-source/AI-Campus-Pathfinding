@@ -47,6 +47,46 @@ def test_labels_are_separate_small_and_cover_every_location(real_map):
     assert rendered == expected
 
 
+def _label_ids(fig):
+    return {
+        trace.name.split(":", 1)[1]
+        for trace in fig.data
+        if (trace.name or "").startswith("label:")
+    }
+
+
+def test_compact_labels_keep_only_essential_labels(real_map):
+    fig = build_campus_figure(
+        real_map,
+        path=ROUTE,
+        start="main_gate",
+        goal=ROUTE[-1],
+        compact_labels=True,
+    )
+
+    # Route nodes (incl. start/goal) plus the non-walkable landmark.
+    assert _label_ids(fig) == set(ROUTE) | {"campus_lake"}
+    assert len(_label_ids(fig)) < real_map.location_count
+
+    # Every location still has its marker + hover data.
+    locations = _traces_named(fig, "Locations")[0]
+    landmarks = _traces_named(fig, "Landmark (non-walkable)")[0]
+    assert len(locations.customdata) == 28
+    assert len(landmarks.customdata) == 1
+
+
+def test_compact_labels_without_route_keep_endpoints_and_landmark(real_map):
+    fig = build_campus_figure(
+        real_map, start="main_gate", goal="library", compact_labels=True
+    )
+    assert _label_ids(fig) == {"main_gate", "library", "campus_lake"}
+
+
+def test_full_labels_remain_the_default(real_map):
+    fig = build_campus_figure(real_map, path=ROUTE, start="main_gate", goal=ROUTE[-1])
+    assert len(_label_ids(fig)) == real_map.location_count
+
+
 def test_label_wrapping_keeps_lines_short():
     wrapped = _wrap_label(
         "Faculty of Computing, Art, Architecture & Design (FCAAD)"

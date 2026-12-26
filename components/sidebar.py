@@ -51,6 +51,18 @@ def render_sidebar(campus_map: CampusMap, simulator: EnvironmentSimulator) -> st
         st.caption(f"History storage: {st.session_state.get('history_storage_label', '—')}")
 
         st.divider()
+        st.markdown("**Map labels**")
+        st.checkbox(
+            "Compact map labels",
+            key="compact_map_labels",
+            help=(
+                "Show only start, destination, route and landmark labels "
+                "(recommended on small screens). All other locations remain "
+                "visible as markers with hover details. Off = full labels."
+            ),
+        )
+
+        st.divider()
         st.caption(
             "PAF-IAST layout is approximate and not surveyed. No real GPS, "
             "live pedestrian tracking, or officially surveyed navigation data."

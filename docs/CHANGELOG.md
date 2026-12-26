@@ -16,6 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   retained as `Avg time (ms)` for backward compatibility. All algorithms
   use identical inputs; visualization overhead is never measured.
 
+### Added (compact map labels)
+- Optional compact label mode for small screens, controlled by the sidebar
+  "Compact map labels" toggle (user-selected; Streamlit exposes no reliable
+  viewport width). The Plotly campus map then labels only start, destination,
+  route nodes and landmarks; the Matplotlib visualizer numbers only
+  explored/current/path nodes. Markers, hover details and the default
+  full-label desktop rendering are unchanged.
+
 ### Added (Algorithm Lab visualization)
 - Step-by-step search visualization in the Algorithm Lab (BFS, Dijkstra, A*),
   integrated from `feature/momna-visualization` (commits `efeb0f3`, `9345eac`)
@@ -143,7 +151,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with dotted lakeside edges.
 - `tools/build_campus_map.py`: reproducible generator/validator enforcing
   building (30 m) and lake (70 m) clearance, walkable connectivity, and
-  A\*-admissible costs (≥ straight-line distance). Costs are approximate
+  A*-admissible costs (≥ straight-line distance). Costs are approximate
   metres (straight-line × detour).
 - Visualization/UI: axis titles from dataset `meta` (metres, local tangent
   plane), confidence/source hover text, "approximate layout" notices on
@@ -152,7 +160,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   History, and Analytics all work unchanged against the new dataset.
 - Tests updated from the old sample IDs/costs to PAF-IAST IDs, plus new
   `tests/test_paf_iast_dataset.py` (counts/provenance, landmark non-routing,
-  multi-location Dijkstra=A\* agreement, unreachable leaf). Suite: **132 passed**.
+  multi-location Dijkstra=A* agreement, unreachable leaf). Suite: **132 passed**.
 - Docs: new `docs/CAMPUS_DATA.md`; README, ARCHITECTURE, DEVELOPMENT,
   ALGORITHMS, and INTERFACES updated for the new schema and confidence model.
 

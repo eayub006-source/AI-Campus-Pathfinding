@@ -89,7 +89,10 @@ conditions.
 
 - **Interactive campus graph** rendered with Plotly, with start/destination and
   the selected route highlighted; blocked edges and congestion are visually
-  distinguishable.
+  distinguishable. A sidebar **Compact map labels** toggle reduces label
+  density on small screens (Streamlit cannot reliably report viewport width,
+  so this is user-selected, never automatic): only start, destination, route
+  and landmark labels are drawn, while all markers and hover details remain.
 - **Route Planner** with start/destination/algorithm selection and a full
   results panel (route, cost, edges, explored nodes, execution time).
 - **Route History** — every valid calculation is recorded with a unique ID,
