@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (comparison benchmarking)
+- `ComparisonEngine` now performs one untimed warm-up run per algorithm,
+  then collects the requested timed repeats and reports the **median**
+  execution time as the primary metric (`Median time (ms)`), with the mean
+  retained as `Avg time (ms)` for backward compatibility. All algorithms
+  use identical inputs; visualization overhead is never measured.
+
 ### Added (Algorithm Lab visualization)
 - Step-by-step search visualization in the Algorithm Lab (BFS, Dijkstra, A*),
   integrated from `feature/momna-visualization` (commits `efeb0f3`, `9345eac`)
