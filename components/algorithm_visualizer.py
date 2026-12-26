@@ -65,7 +65,7 @@ def render_visualizer(campus_map):
     step = 1
     if total > 1:
         # The key changes with the search, so each new search starts at step 1.
-        step = st.slider("Step", 1, total, 1, key=f"vis_step_{name}_{start}_{goal}")
+        step = st.slider("Step", 1, total, 1, key=f"vis_step_{name}_{start}_{goal}_{order}")
 
     current = order[step - 1]
     finished = step == total
