@@ -6,6 +6,12 @@ FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
+# Deployed-commit identifier shown in the app footer. The build context
+# excludes .git (see .dockerignore), so pass it explicitly, e.g.:
+#   docker build --build-arg APP_GIT_SHA=$(git rev-parse HEAD) .
+ARG APP_GIT_SHA=""
+ENV APP_GIT_SHA=$APP_GIT_SHA
+
 WORKDIR /app
 
 # Install dependencies first for better layer caching.

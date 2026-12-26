@@ -12,6 +12,7 @@ This module contains no application logic.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
@@ -84,6 +85,62 @@ DEFAULT_CONFIDENCE = CONFIDENCE_APPROXIMATE
 
 # Accent color used across the dashboard and visualizations.
 ACCENT_COLOR = "#2563EB"
+
+
+# Environment variables deployment providers commonly use to expose the
+# deployed commit. ``APP_GIT_SHA`` is this project's explicit override
+# (set it as a build arg / environment variable / Streamlit secret).
+_COMMIT_ENV_VARS = (
+    "APP_GIT_SHA",
+    "GIT_SHA",
+    "COMMIT_SHA",
+    "GITHUB_SHA",
+    "RENDER_GIT_COMMIT",
+    "VERCEL_GIT_COMMIT_SHA",
+)
+
+
+def runtime_commit_sha(
+    repo_root: Path | None = None, override: str | None = None
+) -> str:
+    """Best-effort identifier for the commit currently running.
+
+    Resolution order: explicit ``override`` (e.g. a Streamlit secret),
+    provider environment variables, then a local ``.git/HEAD``. Returns
+    ``""`` when nothing identifies the build — callers must display that
+    honestly as "unknown" rather than guessing. Note that container
+    images built from this repository exclude ``.git`` (see
+    ``.dockerignore``), so Docker deployments should pass
+    ``--build-arg APP_GIT_SHA=...``.
+    """
+    if override and override.strip():
+        return override.strip()
+    for name in _COMMIT_ENV_VARS:
+        value = os.getenv(name, "").strip()
+        if value:
+            return value
+
+    root = Path(repo_root) if repo_root is not None else PROJECT_ROOT
+    head_file = root / ".git" / "HEAD"
+    try:
+        head = head_file.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+    if head.startswith("ref:"):
+        ref = head[4:].strip()
+        try:
+            return (root / ".git" / ref).read_text(encoding="utf-8").strip()
+        except OSError:
+            return ""
+    return head  # detached HEAD: the file contains the SHA itself
+
+
+def runtime_commit_label(
+    repo_root: Path | None = None, override: str | None = None
+) -> str:
+    """Short ``Commit: <sha>`` label for UI footers (``unknown`` if unset)."""
+    sha = runtime_commit_sha(repo_root=repo_root, override=override)
+    return f"Commit: {sha[:12]}" if sha else "Commit: unknown"
 
 
 def ensure_directories() -> None:
