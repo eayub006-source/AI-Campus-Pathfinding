@@ -1,3 +1,14 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [Unreleased]
+
 ### Changed (comparison benchmarking)
 - `ComparisonEngine` now performs one untimed warm-up run per algorithm,
   then collects the requested timed repeats and reports the **median**
@@ -22,3 +33,168 @@
   suite on push/PR. README/DEVELOPMENT deployment docs now list the
   configured methods, smoke checks, and verification status. No live
   deployment is claimed: no deployment URL/provider access is in the repo.
+
+### Added (Algorithm Lab visualization)
+- Step-by-step search visualization in the Algorithm Lab (BFS, Dijkstra, A*),
+  integrated from `feature/momna-visualization` (commits `efeb0f3`, `9345eac`)
+  with integration hardening: safe `explored_order`/`best_cost` defaults in
+  the pathfinder base class, walkable-location compatibility helper in the
+  Lab/visualizer, defensive Step-slider clamping, and a distinct dotted-amber
+  style for congested connections (blocked connections remain dashed red).
+- Dedicated tests in `tests/test_algorithm_visualizer.py` covering finder
+  instrumentation, Matplotlib drawing, and AppTest UI behaviour.
+- Algorithm Lab comparison and visualization runs are documented as
+  educational and ephemeral: they are not recorded in Route History or
+  Analytics.
+
+### Changed / internal (P2 hygiene)
+- Shared `history_storage_label` helper in `components/ui.py` replaces the
+  duplicated private helpers in `app.py` and `components/route_history.py`;
+  the dead `metric_row` helper was removed. The About page now renders the
+  dataset confidence summary.
+- Removed the unused `numpy` dependency from `requirements.txt` (nothing in
+  the codebase imports NumPy directly) and corrected the README stack table.
+- Removed unreferenced `config.py` constants/helpers that implied
+  configurability the code never honored (`GRAPH_IS_DIRECTED`,
+  `ALGORITHM_NAMES`, `MIN_EDGE_COST`, `HEURISTIC_NAME`,
+  `PERSIST_ROUTE_HISTORY`, `MAX_HISTORY_RECORDS`, `env_flag`).
+
+### Added
+- Project scaffolding: directory structure, `.gitignore`, `requirements.txt`.
+- `config.py` with central paths, constants, and the undirected-graph rule.
+- `.streamlit/config.toml` base configuration.
+- Documentation skeleton: `README.md`, `ARCHITECTURE.md`, `ALGORITHMS.md`,
+  `DEVELOPMENT.md`, `CHANGELOG.md`.
+- `LICENSE` — MIT.
+
+### Added (repository)
+- Published the repository to GitHub as a **private** repository:
+  `https://github.com/eayub006-source/AI-Campus-Pathfinding`.
+- Initial commit `8f1cf6b` (scaffolding) and `62b107e` (MIT LICENSE) pushed to
+  `main`.
+
+### Added (Milestone 2 — data model & OOP core)
+- `core/models.py`: `Location`, `Connection`, `RouteResult`.
+- `core/campus_map.py`: `CampusMap` with JSON loading, validation, neighbor /
+  cost queries, graph updates, block/unblock, cost changes, and reset.
+- `core/pathfinder.py`: `Pathfinder` abstract interface and shared result
+  helpers.
+- `core/environment.py`: `EnvironmentSimulator` (block, unblock, congestion,
+  reset, summaries).
+- `data/campus_map.json`: simulated campus dataset (15 locations, 27
+  connections, connected, undirected).
+
+### Added (Milestone 3 — algorithms)
+- `algorithms/bfs.py`: `BFSPathfinder` (queue, fewest edges).
+- `algorithms/dijkstra.py`: `DijkstraPathfinder` (`heapq`, minimum cost).
+- `algorithms/astar.py`: `AStarPathfinder` (`f = g + h`, scaled Euclidean `h`).
+
+### Added (Milestone 4 — tests)
+- `tests/` with 50 passing tests covering map validation, environment
+  simulation, all three algorithms, blocked/unreachable/identical-endpoint
+  cases, and Dijkstra/A* consistency.
+
+### Added (Milestone 5 — interactive visualization)
+- `visualization/map_view.py`: Plotly campus graph with node labels, blocked
+  (dashed red) and congested (orange) styling, start/goal markers, a highlighted
+  selected route, per-edge hover details, and a legend.
+
+### Added (Milestone 6 — Streamlit dashboard & Route Planner)
+- `app.py`: entry point with session-state initialisation and navigation.
+- `components/`: sidebar, overview dashboard, Route Planner, Algorithm Lab, and
+  About panels.
+- `services/route_service.py`: input validation and routing orchestration.
+- `algorithms/__init__.py`: algorithm registry/factory.
+- `analysis/route_analyzer.py`: result formatting and summaries.
+
+### Added (Milestone 7 — Environment Simulator)
+- `components/environment_simulator.py`: block/unblock, congestion multiplier,
+  reset, optional automatic route recalculation, and a before/after route-impact
+  comparison.
+- Environment changes are stored as serializable session state and the graph is
+  rebuilt from the data file on every run, keeping UI, algorithms, and map in
+  sync.
+
+### Added (deployment)
+- `Dockerfile`, `.python-version`, completed `.streamlit/config.toml`, and a
+  README deployment guide (Streamlit Cloud, Docker, any Python host).
+
+### Added (UI testing)
+- `tests/test_app_ui.py`: end-to-end Streamlit `AppTest` coverage for
+  navigation, route calculation, all algorithms, identical endpoints, swap,
+  environment block/reset, and page loads.
+
+### Added (history / analytics workstream)
+- `core/route_record.py`: validated, serializable `RouteRecord` with
+  shared-interface aliases and `from_result()` adaptation.
+- `services/history_store.py`: pluggable storage — SQLite (standard library),
+  in-memory, and lazy-import PostgreSQL; database URL resolved from the
+  environment / Streamlit secrets (never hardcoded).
+- `services/route_history.py`: `RouteHistory` service — record, filter, search,
+  detail, CSV/JSON export, clear, dataframe.
+- `services/result_adapter.py`: maps `RouteResult` ⇄ the shared result
+  interface; `RouteHistory.record_any()` accepts either.
+- `analysis/analytics.py`: KPIs and seven chart datasets derived from real
+  records.
+- `components/route_history.py`: searchable/filterable history table, detail
+  view, CSV/JSON export, confirmation-gated clear, empty and error states.
+- `components/analytics.py`: KPI cards, seven Plotly charts, algorithm and
+  date-range filters, empty states.
+- UI/UX refinement: 8-item navigation, Overview quick navigation and recent
+  searches, wrapped responsive metric grids, clearer map labels.
+- `docs/INTERFACES.md`: agreed shared result contract and coordination rules.
+- Tests: `test_route_history.py`, `test_analytics.py`,
+  `test_result_adapter.py`, plus AppTest coverage (113 total).
+
+### Changed (PAF-IAST campus dataset — `feature/paf-iast-campus`)
+- Replaced the simulated 15-location/27-connection sample dataset with an
+  approximate PAF-IAST Haripur dataset: **29 locations, 43 connections**
+  (28 walkable + Campus Lake landmark; 39 routable connections). `main` was
+  not modified for this work.
+- `core/models.py` / `core/campus_map.py`: locations gain `latitude`,
+  `longitude`, `confidence`, `source`, `walkable`; connections gain
+  `confidence`, `evidence`; maps carry dataset `meta`. Only Campus Lake is
+  `verified`; all other positions/paths are explicitly `approximate`.
+- Campus Lake is non-walkable: excluded from `neighbors()`/`edge_cost()`,
+  rejected as a route endpoint by every pathfinder and by `RouteService`,
+  hidden from planner/simulator choices, and drawn as a landmark diamond
+  with dotted lakeside edges.
+- `tools/build_campus_map.py`: reproducible generator/validator enforcing
+  building (30 m) and lake (70 m) clearance, walkable connectivity, and
+  A*-admissible costs (≥ straight-line distance). Costs are approximate
+  metres (straight-line × detour).
+- Visualization/UI: axis titles from dataset `meta` (metres, local tangent
+  plane), confidence/source hover text, "approximate layout" notices on
+  Overview/Campus Map/Route Planner/Environment Simulator, and a rewritten
+  About page. Route Planner, Environment Simulator, Algorithm Lab, Route
+  History, and Analytics all work unchanged against the new dataset.
+- Tests updated from the old sample IDs/costs to PAF-IAST IDs, plus new
+  `tests/test_paf_iast_dataset.py` (counts/provenance, landmark non-routing,
+  multi-location Dijkstra=A* agreement, unreachable leaf). Suite: **132 passed**.
+- Docs: new `docs/CAMPUS_DATA.md`; README, ARCHITECTURE, DEVELOPMENT,
+  ALGORITHMS, and INTERFACES updated for the new schema and confidence model.
+
+### Notes
+- Algorithm Comparison and benchmarking remain with the algorithm workstream;
+  the shared result interface it will use is already defined in
+  `docs/INTERFACES.md`.
+- On Streamlit Community Cloud the default SQLite history is not durable across
+  redeploys unless a PostgreSQL `DATABASE_URL` is configured.
+
+---
+
+## Milestone log
+
+| Milestone | Summary | Status |
+| --- | --- | --- |
+| 1 | Repository & scaffolding | Complete |
+| 2 | Campus graph data model & OOP core | Complete |
+| 3 | BFS, Dijkstra, A* implementations | Complete |
+| 4 | Algorithm unit tests & validation | Complete (50 tests) |
+| 5 | Interactive campus graph visualization | Complete |
+| 6 | Streamlit dashboard & Route Planner | Complete |
+| 7 | Environment Simulator | Complete |
+| 8 | Algorithm comparison & visualization (algorithm workstream) | Complete (merged via PR #5 / PR #6) |
+| 9 | Analytics & Route History | Complete |
+| 10 | UI refinement, documentation & final testing | Complete |
+| 11 | PAF-IAST approximate campus dataset | Complete (merged via PR #2) |

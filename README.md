@@ -524,7 +524,7 @@ validation rules.
 | 5 | Interactive campus graph visualization | ✅ Complete |
 | 6 | Route Planner interface | ✅ Complete |
 | 7 | Environment Simulator | ✅ Complete |
-| 8 | Algorithm Comparison & Visualization | ✅ Complete (comparison on `main` via PR #5; visualization on `feature/algorithm-visualization`) |
+| 8 | Algorithm Comparison & Visualization | ✅ Complete (comparison merged via PR #5; visualization integrated into `main` via PR #6, including hardening and tests) |
 | 9 | Analytics & Route History | ✅ Complete (history + analytics + shared interface) |
 | 10 | UI refinement, documentation & final testing | ✅ Complete |
 | 11 | PAF-IAST real-campus dataset (approximate, confidence-flagged) | ✅ Complete (merged via PR #2) |
