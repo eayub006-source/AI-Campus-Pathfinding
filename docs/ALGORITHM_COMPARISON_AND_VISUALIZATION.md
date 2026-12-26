@@ -174,7 +174,7 @@ read before the first search (empty list/dict) — `core/pathfinder.py`.
 - **Optimality:** minimum total (weighted) cost, given non-negative
   weights. Blocked edges are excluded by `neighbors()`, so rerouting
   around them is automatic.
-- **Complexity (theoretical):** time O((V + E) log V), space O(V).
+- **Complexity (theoretical):** time O((V + E) log V), auxiliary space O(V + E). The lazy heap may contain duplicate entries after successful relaxations.
 - **Implementation notes:** `best_cost` is aliased to the `dist` dict
   (`node -> g(n)`), which the visualizer reads for its per-step `g(n)`
   readout. Explored count = nodes closed, goal included.
@@ -187,19 +187,25 @@ read before the first search (empty list/dict) — `core/pathfinder.py`.
   `(f, counter, node)`; closed nodes are never re-opened.
 - **Weights:** full current edge costs, non-negative required (same
   validation as Dijkstra).
-- **Optimality:** minimum total cost **when `h` is admissible**.
-  `heuristic_is_admissible` is `heuristic_scale <= 1.0`. The shipped
+- **Optimality:** minimum total cost when `h` is consistent and edge
+  weights are non-negative. The implementation uses a closed set and
+  never re-opens expanded nodes, so consistency is the required
+  guarantee for this graph-search implementation. The shipped
   configuration uses `config.HEURISTIC_SCALE = 1.0`; with this dataset
   every edge cost is at least the straight-line distance between its
-  endpoints, so the Euclidean heuristic at scale 1.0 never overestimates
-  and A* returns the same minimum cost as Dijkstra (typically exploring
-  fewer nodes). If a caller constructs `AStarPathfinder(map,
-  heuristic_scale=…)` above 1.0, optimality is no longer guaranteed and
-  the result message says so. No UI control exposes the scale; the Lab
+  endpoints. By the Euclidean triangle inequality, the scaled-Euclidean
+  heuristic is therefore consistent and A* returns the same minimum
+  cost as Dijkstra (typically exploring fewer nodes). The
+  `heuristic_is_admissible` property checks only whether
+  `heuristic_scale <= 1.0`; it does not validate the dataset's edge
+  costs. If a caller uses a scale above 1.0 or a dataset contains an
+  edge cheaper than its straight-line distance, the optimality
+  guarantee no longer holds. No UI control exposes the scale; the Lab
   and comparison engine always use the default.
-- **Complexity (theoretical):** time O((V + E) log V), space O(V) —
-  actual expansions depend on heuristic quality (§F distinguishes this
-  from measured milliseconds).
+- **Complexity (theoretical):** time O((V + E) log V), auxiliary
+  space O(V + E) — the lazy heap can contain duplicate entries after
+  successful relaxations. Actual expansions depend on heuristic quality
+  (§F distinguishes this from measured milliseconds).
 - **Implementation notes:** `best_cost` is aliased to `g_score`; the
   visualizer displays `f = g + h` for the current node by calling
   `finder.heuristic(current, goal)` directly.
@@ -211,10 +217,10 @@ read before the first search (empty list/dict) — `core/pathfinder.py`.
 | Frontier | FIFO queue | Min-heap on `g(n)` | Min-heap on `f(n)=g(n)+h(n)` |
 | Uses edge weights? | No (search); reported cost is summed afterwards | Yes | Yes |
 | Objective | Fewest edges | Minimum total cost | Minimum total cost |
-| Optimal? | For edge count only | Yes (non-negative weights) | Yes, if `h` admissible (scale ≤ 1.0 here) |
+| Optimal? | For edge count only | Yes (non-negative weights) | Yes with a consistent heuristic and non-negative weights (current dataset/configuration) |
 | Heuristic | None | None | Euclidean distance × scale |
 | Time (theoretical) | O(V + E) | O((V + E) log V) | O((V + E) log V) |
-| Space (theoretical) | O(V) | O(V) | O(V) |
+| Auxiliary space (theoretical) | O(V) | O(V + E) | O(V + E) |
 | `best_cost` for visualizer | Always `{}` | `dist` (`g(n)`) | `g_score` (`g(n)`) |
 
 Worked dataset example (deterministic route metrics, pinned by tests):
@@ -312,7 +318,7 @@ explores the campus graph, and when to use it"* — and contains five tabs:
 | Tab | Content |
 | --- | --- |
 | BFS / Dijkstra / A* | Explanation card from `EXPLANATIONS[name]`: summary, **Objective**, **Weights**, **Optimality**, **Complexity**, notes — followed by the `PSEUDOCODE[name]` block |
-| Comparison | Static side-by-side table derived from `EXPLANATIONS` (optimizes / edge weights / theoretical time), a worked dataset example (§C.4), an admissibility note — then the live comparison (§E.1) |
+| Comparison | Static side-by-side table derived from `EXPLANATIONS` (optimizes / edge weights / theoretical time), a worked dataset example (§C.4), a heuristic-optimality note — then the live comparison (§E.1) |
 | Visualize | `render_visualizer(campus_map)` (§D) |
 
 ### E.1 Live comparison
@@ -338,13 +344,16 @@ optimality:
 - A* pseudocode pushes `(f, tentative_g, node)`; the code pushes
   `(f, counter, node)`. Among equal-`f` entries the two can expand nodes
   in different orders and return a different equal-cost path, but the
-  returned cost is the same minimum (for admissible `h`).
+  returned cost is the same minimum (for a consistent `h` with this
+  closed-set implementation).
 
 BFS pseudocode matches `BFSPathfinder` exactly (visited-at-enqueue,
-goal-on-dequeue). BFS complexity text in the Lab — O(V + E) time, O(V)
-space — and the Dijkstra/A* O((V + E) log V) / O(V) figures are the
-theoretical bounds also listed in `docs/ALGORITHMS.md`; they describe
-growth, not the millisecond values measured in §F.
+goal-on-dequeue). BFS complexity text in the Lab — O(V + E) time, O(V) auxiliary
+space — and the Dijkstra/A* O((V + E) log V) time, O(V + E) auxiliary
+space figures are the theoretical bounds also listed in
+`docs/ALGORITHMS.md`; the latter account for lazy priority queues that
+may hold duplicate entries. These bounds describe growth, not the
+millisecond values measured in §F.
 
 ### E.3 Interaction with map and environment
 
@@ -469,11 +478,15 @@ on wall-clock values.
   tangent-plane coordinate system (axis titles in the Plotly map say
   so). Conclusions about *relative* algorithm behaviour transfer;
   conclusions about real walking distances do not.
-- **A* admissibility is conditional:** optimality requires
-  `heuristic_scale ≤ 1.0` *and* edge costs ≥ straight-line distances
-  (true for the shipped dataset). A modified dataset with shortcut
-  edges cheaper than Euclidean distance, or a scale > 1.0, voids the
-  guarantee — the code flags the latter in the result message.
+- **A* heuristic guarantee is conditional:** with this implementation's
+  no-reopen closed set, optimality requires a consistent heuristic. For
+  the shipped dataset, `heuristic_scale <= 1.0` and every edge cost is
+  at least the straight-line distance between its endpoints, so the
+  scaled-Euclidean heuristic is consistent. A modified dataset with
+  shortcut edges cheaper than Euclidean distance, or a scale above
+  `1.0`, voids this guarantee. The code's
+  `heuristic_is_admissible` property checks only the heuristic scale;
+  it does not validate edge costs.
 - **Closed-set handling:** Dijkstra/A* never re-open a closed node.
   This is correct for non-negative weights (Dijkstra) and for A* with a
   *consistent* heuristic; the scaled-Euclidean heuristic at scale ≤ 1.0
