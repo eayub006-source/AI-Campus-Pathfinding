@@ -144,7 +144,10 @@ def _render_live_comparison(campus_map) -> None:
         st.warning("No route: the connections needed are blocked.")
     st.caption(
         "BFS finds the fewest edges. Dijkstra and A* find the lowest total cost. "
-        "Time is the average of 5 runs and can vary. "
+        "Timing: one warm-up run (discarded) plus 5 timed repeats per algorithm "
+        "on the same inputs; **Median time (ms)** is the primary metric "
+        "(Avg time (ms) is retained for continuity). Times on this small graph "
+        "are indicative only and can vary. "
         "Lab runs are educational and are not saved to Route History."
     )
 

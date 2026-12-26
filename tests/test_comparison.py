@@ -4,12 +4,14 @@
 import pandas as pd
 import pytest
 
+import analysis.comparison as comparison_module
 from analysis.comparison import ComparisonEngine
 from algorithms import available_algorithms
 from algorithms.astar import AStarPathfinder
 from algorithms.bfs import BFSPathfinder
 from algorithms.dijkstra import DijkstraPathfinder
 from core.environment import EnvironmentSimulator
+from core.models import RouteResult
 
 
 def get_row(results, algorithm):
@@ -40,7 +42,7 @@ def test_comparison_has_expected_columns(sample_graph):
     results = ComparisonEngine(sample_graph).run("S", "G")
     expected = {
         "Algorithm", "Found", "Path cost", "Path length",
-        "Explored nodes", "Avg time (ms)"
+        "Explored nodes", "Median time (ms)", "Avg time (ms)"
     }
     assert expected.issubset(set(results.columns))
 
@@ -327,3 +329,105 @@ def test_repeats_do_not_change_route_results(sample_graph):
     for frame in (single, repeated):
         assert frame["Avg time (ms)"].notna().all()
         assert (frame["Avg time (ms)"] >= 0).all()
+        assert frame["Median time (ms)"].notna().all()
+        assert (frame["Median time (ms)"] >= 0).all()
+
+
+# ---------------------------------------------------------------------------
+# Timing methodology: warm-up exclusion and median reporting.
+# A fake finder returns predetermined execution times so the assertions are
+# deterministic (no reliance on wall-clock noise).
+# ---------------------------------------------------------------------------
+class _FakeFinder:
+    """Finder stub returning canned ``execution_time_ms`` values in order."""
+
+    def __init__(self, name, times_ms):
+        self.name = name
+        self._times = iter(times_ms)
+        self.calls = 0
+        self.seen = []
+
+    def find_path(self, start, goal):
+        self.calls += 1
+        self.seen.append((start, goal))
+        return RouteResult(
+            algorithm=self.name,
+            start=start,
+            goal=goal,
+            found=True,
+            path=[start, goal],
+            total_cost=10.0,
+            edge_count=1,
+            explored_nodes=2,
+            execution_time_ms=next(self._times),
+        )
+
+
+def _install_fake_finders(monkeypatch, sequences):
+    """Replace the finder factory; ``sequences`` maps name -> time list.
+
+    The first value per sequence is consumed by the warm-up run.
+    Returns the created finders keyed by algorithm name.
+    """
+    created = {}
+
+    def make_finder(name, campus_map):
+        finder = _FakeFinder(name, sequences[name])
+        created[name] = finder
+        return finder
+
+    monkeypatch.setattr(comparison_module, "create_pathfinder", make_finder)
+    return created
+
+
+def test_warmup_run_is_excluded_and_median_is_primary(sample_graph, monkeypatch):
+    # Warm-up value 999 must not leak into either statistic.
+    sequences = {
+        name: [999.0, 10.0, 1.0, 4.0] for name in available_algorithms()
+    }
+    finders = _install_fake_finders(monkeypatch, sequences)
+
+    results = ComparisonEngine(sample_graph).run("S", "G", repeats=3)
+
+    for name in available_algorithms():
+        # One warm-up + three timed runs, all with identical inputs.
+        assert finders[name].calls == 4
+        assert finders[name].seen == [("S", "G")] * 4
+        row = get_row(results, name)
+        assert row["Median time (ms)"] == pytest.approx(4.0)
+        assert row["Avg time (ms)"] == pytest.approx(5.0)
+    # Median is reported before (primary to) the retained average.
+    columns = list(results.columns)
+    assert columns.index("Median time (ms)") < columns.index("Avg time (ms)")
+
+
+def test_median_with_even_repeats_and_tiny_times(sample_graph, monkeypatch):
+    sequences = {
+        name: [50.0, 0.0, 0.002, 0.004, 100.0]
+        for name in available_algorithms()
+    }
+    _install_fake_finders(monkeypatch, sequences)
+
+    results = ComparisonEngine(sample_graph).run("S", "G", repeats=4)
+
+    for name in available_algorithms():
+        row = get_row(results, name)
+        # Median of [0, .002, .004, 100] is .003; the 100 outlier is
+        # legitimately in the mean but must not dominate the median.
+        assert row["Median time (ms)"] == pytest.approx(0.003)
+        assert row["Avg time (ms)"] > row["Median time (ms)"]
+
+
+def test_single_repeat_median_is_the_timed_value(sample_graph, monkeypatch):
+    sequences = {
+        name: [999.0, 7.5] for name in available_algorithms()
+    }
+    finders = _install_fake_finders(monkeypatch, sequences)
+
+    results = ComparisonEngine(sample_graph).run("S", "G", repeats=1)
+
+    for name in available_algorithms():
+        assert finders[name].calls == 2  # warm-up + 1 timed
+        row = get_row(results, name)
+        assert row["Median time (ms)"] == pytest.approx(7.5)
+        assert row["Avg time (ms)"] == pytest.approx(7.5)

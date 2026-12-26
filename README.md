@@ -104,7 +104,7 @@ conditions.
   explores the graph, with pseudocode and complexity notes for the viva.
 - **Algorithm Comparison & Visualization** — the Algorithm Lab runs BFS,
   Dijkstra, and A* side-by-side on the same scenario (path cost, path length,
-  explored nodes, averaged execution time) and can replay a search
+  explored nodes, median execution time after a warm-up run) and can replay a search
   step-by-step with a highlighted graph animation (explored/current/final
   path; blocked connections dashed red, congested connections dotted amber).
   Lab comparison and visualization runs are educational and ephemeral: they
@@ -488,13 +488,16 @@ validation rules.
 - Approximate PAF-IAST layout only — building positions/paths are inferred, not surveyed; no real GPS or live traffic data.
 - Congestion is a configurable cost multiplier, not a live sensor feed.
 - Execution times are small and noisy; they are measured and reported but not
-  treated as rigorous benchmarks. Memory usage is not measured anywhere in
-  the application.
+  treated as rigorous benchmarks. Comparison timing uses one discarded
+  warm-up run plus repeated timed runs, reporting the **median** time as the
+  primary metric (the mean is retained for continuity); visualization/rendering
+  overhead is never included. Memory usage is not measured anywhere in the
+  application.
 - Single-user, with no authentication. On Streamlit Community Cloud the default
   SQLite history is **not** durable across redeploys unless a PostgreSQL
   `DATABASE_URL` is configured (see Deployment).
 - Algorithm Lab comparison and visualization runs are ephemeral by design:
-  they are not recorded in Route History or Analytics, and their averaged
+  they are not recorded in Route History or Analytics, and their median
   timings are indicative only.
 
 ---
