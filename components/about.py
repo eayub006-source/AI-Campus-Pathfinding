@@ -5,10 +5,11 @@ from __future__ import annotations
 import streamlit as st
 
 import config
-from components.ui import page_header
+from components.ui import confidence_summary, page_header
+from core.campus_map import CampusMap
 
 
-def render_about() -> None:
+def render_about(campus_map: CampusMap) -> None:
     page_header(
         "About & Documentation",
         "Project details, scope, and where to read more.",
@@ -42,6 +43,7 @@ def render_about() -> None:
         "- Algorithm Lab comparisons and step-by-step visualizations are "
         "educational only; they are not recorded in Route History or Analytics."
     )
+    st.caption(confidence_summary(campus_map))
 
     st.subheader("Technology stack")
     st.markdown(

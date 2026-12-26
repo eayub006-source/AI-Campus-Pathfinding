@@ -45,13 +45,6 @@ def page_header(title: str, subtitle: str = "") -> None:
         st.markdown(f"<p class='page-sub'>{subtitle}</p>", unsafe_allow_html=True)
 
 
-def metric_row(items: Sequence[Tuple[str, object, str]]) -> None:
-    """Render a row of metric cards. ``items`` = (label, value, help)."""
-    columns = st.columns(len(items))
-    for column, (label, value, help_text) in zip(columns, items):
-        column.metric(label, value, help=help_text)
-
-
 def metric_grid(
     items: Sequence[Tuple[str, object, str]], per_row: int = 3
 ) -> None:
@@ -192,3 +185,16 @@ def environment_status(simulator: EnvironmentSimulator) -> Tuple[bool, str]:
     if blocked or congested:
         return True, f"Modified — {blocked} blocked, {congested} congested"
     return False, "Normal — all connections open at base cost"
+
+
+def history_storage_label(history) -> str:
+    """One-line label for the active route-history backend.
+
+    Shared by ``app.py`` (sidebar/session label) and the Route History
+    page so the wording cannot drift between the two.
+    """
+    return {
+        "SQLiteHistoryStore": "SQLite (persistent)",
+        "PostgresHistoryStore": "PostgreSQL (persistent)",
+        "InMemoryHistoryStore": "In-memory (session only)",
+    }.get(type(history.store).__name__, type(history.store).__name__)
