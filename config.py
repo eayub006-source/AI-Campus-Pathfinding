@@ -12,7 +12,6 @@ This module contains no application logic.
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
@@ -39,7 +38,6 @@ ROUTE_HISTORY_DB_PATH = DATA_DIR / "route_history.db"
 # The campus graph is UNDIRECTED: every connection can be traversed in both
 # directions at the same cost. This is applied consistently across the whole
 # application (map loading, visualization, algorithms, and simulation).
-GRAPH_IS_DIRECTED = False
 
 # Valid connection statuses stored in the data file / session state.
 STATUS_OPEN = "open"
@@ -47,9 +45,10 @@ STATUS_BLOCKED = "blocked"
 VALID_STATUSES = (STATUS_OPEN, STATUS_BLOCKED)
 
 # ---------------------------------------------------------------------------
-# Algorithm registry
+# Algorithm defaults
 # ---------------------------------------------------------------------------
-ALGORITHM_NAMES = ("BFS", "Dijkstra", "A*")
+# The registry of available algorithms lives in ``algorithms/__init__.py``;
+# only the default selection is configured here.
 DEFAULT_ALGORITHM = "Dijkstra"
 
 # ---------------------------------------------------------------------------
@@ -57,7 +56,6 @@ DEFAULT_ALGORITHM = "Dijkstra"
 # ---------------------------------------------------------------------------
 # Multiplier applied to an edge's base cost to simulate congestion.
 CONGESTION_MULTIPLIER = 2.0
-MIN_EDGE_COST = 0.0  # Dijkstra/A* require non-negative weights.
 
 # ---------------------------------------------------------------------------
 # A* heuristic
@@ -65,15 +63,6 @@ MIN_EDGE_COST = 0.0  # Dijkstra/A* require non-negative weights.
 # h(n) = HEURISTIC_SCALE * euclidean_distance(n, goal).
 # 1.0 is admissible for this map (edge costs are >= straight-line distances).
 HEURISTIC_SCALE = 1.0
-HEURISTIC_NAME = "scaled_euclidean"
-
-# ---------------------------------------------------------------------------
-# Runtime / persistence
-# ---------------------------------------------------------------------------
-# When True, every successful (and failed) route request is appended to the
-# on-disk route history files.
-PERSIST_ROUTE_HISTORY = True
-MAX_HISTORY_RECORDS = 1000
 
 # ---------------------------------------------------------------------------
 # UI defaults
@@ -105,11 +94,3 @@ def ensure_directories() -> None:
     """
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
-
-
-def env_flag(name: str, default: bool = False) -> bool:
-    """Read a boolean environment variable (for optional configuration)."""
-    raw = os.getenv(name)
-    if raw is None:
-        return default
-    return raw.strip().lower() in {"1", "true", "yes", "on"}

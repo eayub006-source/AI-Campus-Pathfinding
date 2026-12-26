@@ -29,6 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   dataset confidence summary.
 - Removed the unused `numpy` dependency from `requirements.txt` (nothing in
   the codebase imports NumPy directly) and corrected the README stack table.
+- Removed unreferenced `config.py` constants/helpers that implied
+  configurability the code never honored (`GRAPH_IS_DIRECTED`,
+  `ALGORITHM_NAMES`, `MIN_EDGE_COST`, `HEURISTIC_NAME`,
+  `PERSIST_ROUTE_HISTORY`, `MAX_HISTORY_RECORDS`, `env_flag`).
 
 ### Added
 - Project scaffolding: directory structure, `.gitignore`, `requirements.txt`.
