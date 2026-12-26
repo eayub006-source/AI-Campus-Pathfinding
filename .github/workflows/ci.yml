@@ -1,0 +1,31 @@
+name: CI
+
+# Smoke gate for every push/PR: installs the same requirements the
+# deployment uses and runs the full test suite (which includes Streamlit
+# AppTest page-boot checks). This verifies the app boots and routes
+# correctly; it does not deploy anything.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m pytest -q

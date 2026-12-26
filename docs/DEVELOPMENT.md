@@ -220,9 +220,12 @@ serializable data (`env_blocked`, `env_costs`) and rebuilds the graph from
 ### Docker
 
 ```bash
-docker build -t campus-pathfinding .
-docker run --rm -p 8501:8501 campus-pathfinding
+docker build --build-arg APP_GIT_SHA=$(git rev-parse HEAD) -t campus-pathfinding .
+docker run --rm -p 8501:8501 -v campus_history:/app/data campus-pathfinding
 ```
+
+The image healthchecks `/_stcore/health`; the volume keeps SQLite history
+across restarts.
 
 ### Any Python host
 
@@ -230,6 +233,19 @@ docker run --rm -p 8501:8501 campus-pathfinding
 pip install -r requirements.txt
 streamlit run app.py --server.port=$PORT --server.address=0.0.0.0
 ```
+
+### Deployed-commit identification & verification
+
+The footer shows `Commit: <short-sha>` resolved from the `APP_GIT_SHA`
+secret/environment variable (or Docker build arg), common provider
+variables, or a local `.git/HEAD`; otherwise it displays `unknown`
+(`config.runtime_commit_label`). After deploying, run the smoke checks in
+the README **Deployment** section (boot + Approximate notice, Main
+Gate → FITP Dijkstra = 1189.30 / 6 edges, footer commit matches `main`).
+CI (`.github/workflows/ci.yml`) runs the full test suite on push/PR but
+deploys nothing. No live deployment URL is committed in this repository,
+so hosted health/up-to-dateness must be verified by the project owner
+against the actual deployment.
 
 See the README **Deployment** section for details.
 

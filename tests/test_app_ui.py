@@ -29,7 +29,12 @@ def _go_to(at: AppTest, page: str) -> None:
     assert not at.exception, f"error after navigating to {page}"
 
 
-def _plan_route(at: AppTest, start: str, goal: str, algorithm: str = "Dijkstra") -> None:
+def _plan_route(
+    at: AppTest,
+    start: str,
+    goal: str,
+    algorithm: str = "Dijkstra",
+) -> None:
     _go_to(at, "Route Planner")
     at.selectbox[0].set_value(start)
     at.selectbox[1].set_value(goal)
@@ -44,7 +49,8 @@ def test_app_boots() -> None:
     at = _new_app()
     assert at.metric  # overview metrics rendered
     assert any(
-        "Approximate Campus Layout" in (info.value or "") for info in at.info
+        "Approximate Campus Layout" in (info.value or "")
+        for info in at.info
     )
 
 
@@ -65,7 +71,8 @@ def test_app_boots_with_legacy_campus_map_api(monkeypatch) -> None:
     assert at.session_state["start"] != "campus_lake"
     assert at.session_state["goal"] != "campus_lake"
     assert any(
-        "Approximate Campus Layout" in (info.value or "") for info in at.info
+        "Approximate Campus Layout" in (info.value or "")
+        for info in at.info
     )
 
 
@@ -181,7 +188,10 @@ def test_analytics_shows_kpis_after_search() -> None:
 def test_route_history_empty_state() -> None:
     at = _new_app()
     _go_to(at, "Route History")
-    assert any("No route searches recorded" in (info.value or "") for info in at.info)
+    assert any(
+        "No route searches recorded" in (info.value or "")
+        for info in at.info
+    )
 
 
 def test_route_history_shows_records_and_exports(monkeypatch) -> None:
@@ -198,7 +208,12 @@ def test_route_history_shows_records_and_exports(monkeypatch) -> None:
         self, label=None, data=None, file_name=None, mime=None, **kwargs
     ):
         captured.append(
-            {"label": label, "data": data, "file_name": file_name, "mime": mime}
+            {
+                "label": label,
+                "data": data,
+                "file_name": file_name,
+                "mime": mime,
+            }
         )
         return False
 
@@ -247,7 +262,10 @@ def test_route_history_clear_requires_confirmation() -> None:
     clear_buttons = [b for b in at.button if b.label == "Clear history"]
     assert clear_buttons and clear_buttons[0].disabled
 
-    confirm = [c for c in at.checkbox if c.label.startswith("Confirm deletion")]
+    confirm = [
+        c for c in at.checkbox
+        if c.label.startswith("Confirm deletion")
+    ]
     assert confirm
     confirm[0].set_value(True)
     at.run()
@@ -255,7 +273,10 @@ def test_route_history_clear_requires_confirmation() -> None:
     clear_buttons = [b for b in at.button if b.label == "Clear history"]
     clear_buttons[0].click()
     at.run()
-    assert any("No route searches recorded" in (info.value or "") for info in at.info)
+    assert any(
+        "No route searches recorded" in (info.value or "")
+        for info in at.info
+    )
 
 
 def test_overview_quick_navigation() -> None:
@@ -292,6 +313,16 @@ def test_compact_map_labels_toggle_loads_all_map_pages() -> None:
     assert not at.exception
 
     # Every page that renders a map (or the visualizer) still loads.
-    for page in ("Campus Map", "Route Planner", "Environment Simulator", "Algorithm Lab"):
+    for page in (
+        "Campus Map",
+        "Route Planner",
+        "Environment Simulator",
+        "Algorithm Lab",
+    ):
         _go_to(at, page)
     assert at.session_state["compact_map_labels"] is True
+
+
+def test_footer_shows_runtime_commit_label() -> None:
+    at = _new_app()
+    assert any("Commit:" in (m.value or "") for m in at.markdown)
