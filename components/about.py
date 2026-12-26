@@ -38,14 +38,16 @@ def render_about() -> None:
         "pedestrian tracking, real-time campus traffic, or officially surveyed "
         "navigation data.\n"
         "- Congestion is simulated by raising an edge's cost; blocked "
-        "connections are excluded from routing. Costs are approximate metres."
+        "connections are excluded from routing. Costs are approximate metres.\n"
+        "- Algorithm Lab comparisons and step-by-step visualizations are "
+        "educational only; they are not recorded in Route History or Analytics."
     )
 
     st.subheader("Technology stack")
     st.markdown(
         "- **Language:** Python 3.10+\n"
         "- **Interface:** Streamlit\n"
-        "- **Data:** NumPy, Pandas, JSON, CSV\n"
+        "- **Data:** Pandas, JSON, CSV, SQLite\n"
         "- **Visualization:** Plotly, Matplotlib\n"
         "- **Algorithms:** custom BFS, Dijkstra, and A* using `heapq`\n"
         "- **Testing:** pytest\n"
