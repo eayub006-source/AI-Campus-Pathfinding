@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (Algorithm Lab visualization)
+- Step-by-step search visualization in the Algorithm Lab (BFS, Dijkstra, A*),
+  integrated from `feature/momna-visualization` (commits `efeb0f3`, `9345eac`)
+  with integration hardening: safe `explored_order`/`best_cost` defaults in
+  the pathfinder base class, walkable-location compatibility helper in the
+  Lab/visualizer, defensive Step-slider clamping, and a distinct dotted-amber
+  style for congested connections (blocked connections remain dashed red).
+- Dedicated tests in `tests/test_algorithm_visualizer.py` covering finder
+  instrumentation, Matplotlib drawing, and AppTest UI behaviour.
+- Algorithm Lab comparison and visualization runs are documented as
+  educational and ephemeral: they are not recorded in Route History or
+  Analytics.
+
 ### Added
 - Project scaffolding: directory structure, `.gitignore`, `requirements.txt`.
 - `config.py` with central paths, constants, and the undirected-graph rule.

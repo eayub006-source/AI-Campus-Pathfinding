@@ -102,8 +102,14 @@ conditions.
   reset the environment, and recompute an existing route.
 - **Algorithm Lab** — an educational view explaining how each algorithm
   explores the graph, with pseudocode and complexity notes for the viva.
-- **Algorithm Comparison** — *planned* (algorithm workstream); the shared result
-  interface it will use is already defined in `docs/INTERFACES.md`.
+- **Algorithm Comparison & Visualization** — the Algorithm Lab runs BFS,
+  Dijkstra, and A* side-by-side on the same scenario (path cost, path length,
+  explored nodes, averaged execution time) and can replay a search
+  step-by-step with a highlighted graph animation (explored/current/final
+  path; blocked connections dashed red, congested connections dotted amber).
+  Lab comparison and visualization runs are educational and ephemeral: they
+  are **not** recorded in Route History or Analytics. The shared result
+  interface is defined in `docs/INTERFACES.md`.
 - **Robust validation** — invalid locations, duplicate IDs, missing endpoints,
   negative costs, malformed JSON, unreachable destinations, and identical
   start/destination are all handled without crashing.
@@ -470,10 +476,10 @@ validation rules.
 | 5 | Interactive campus graph visualization | ✅ Complete |
 | 6 | Route Planner interface | ✅ Complete |
 | 7 | Environment Simulator | ✅ Complete |
-| 8 | Algorithm Comparison | Planned (algorithm workstream) |
+| 8 | Algorithm Comparison & Visualization | ✅ Complete (comparison on `main` via PR #5; visualization on `feature/algorithm-visualization`) |
 | 9 | Analytics & Route History | ✅ Complete (history + analytics + shared interface) |
 | 10 | UI refinement, documentation & final testing | ✅ Complete |
-| 11 | PAF-IAST real-campus dataset (approximate, confidence-flagged) | ✅ Complete (branch `feature/paf-iast-campus`) |
+| 11 | PAF-IAST real-campus dataset (approximate, confidence-flagged) | ✅ Complete (merged via PR #2) |
 
 ---
 
@@ -486,8 +492,9 @@ validation rules.
 - Single-user, with no authentication. On Streamlit Community Cloud the default
   SQLite history is **not** durable across redeploys unless a PostgreSQL
   `DATABASE_URL` is configured (see Deployment).
-- Algorithm Comparison and benchmarking are owned by the algorithm workstream
-  and are not part of this history/analytics workstream.
+- Algorithm Lab comparison and visualization runs are ephemeral by design:
+  they are not recorded in Route History or Analytics, and their averaged
+  timings are indicative only.
 
 ---
 

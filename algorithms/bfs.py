@@ -29,6 +29,7 @@ class BFSPathfinder(Pathfinder):
 
     def find_path(self, start: str, goal: str) -> RouteResult:
         self._validate_endpoints(start, goal)
+        self.explored_order = []  # nodes in the order they were explored
         started = time.perf_counter()
 
         if start == goal:
@@ -53,6 +54,7 @@ class BFSPathfinder(Pathfinder):
         while queue:
             node = queue.popleft()
             explored += 1
+            self.explored_order.append(node)
             if node == goal:
                 found = True
                 break

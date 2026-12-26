@@ -31,6 +31,12 @@ class Pathfinder(ABC):
         if not isinstance(campus_map, CampusMap):
             raise TypeError("Pathfinder requires a CampusMap instance.")
         self.campus_map = campus_map
+        # Visualization instrumentation, populated by ``find_path``. Safe to
+        # read before the first search: ``explored_order`` lists nodes in
+        # expansion order; ``best_cost`` maps node -> g(n) for the weighted
+        # finders (Dijkstra/A*) and stays empty for BFS.
+        self.explored_order: List[str] = []
+        self.best_cost: Dict[str, float] = {}
 
     # ------------------------------------------------------------------
     # Interface
