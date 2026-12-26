@@ -6,6 +6,9 @@ interaction, route calculation, and environment changes.
 
 from __future__ import annotations
 
+import json
+
+from streamlit.delta_generator import DeltaGenerator
 from streamlit.testing.v1 import AppTest
 
 import config
@@ -181,18 +184,59 @@ def test_route_history_empty_state() -> None:
     assert any("No route searches recorded" in (info.value or "") for info in at.info)
 
 
-def test_route_history_shows_records_and_exports() -> None:
+def test_route_history_shows_records_and_exports(monkeypatch) -> None:
     at = _new_app()
     _plan_route(at, "main_gate", "technology_park_fitp", "Dijkstra")
+
+    # Streamlit's AppTest has no ``download_button`` collection in some
+    # versions (e.g. 1.57 raises AttributeError), so capture the actual
+    # download_button calls the page makes instead. This also verifies
+    # the real export payloads rather than just the button labels.
+    captured: list[dict] = []
+
+    def _capture_download_button(
+        self, label=None, data=None, file_name=None, mime=None, **kwargs
+    ):
+        captured.append(
+            {"label": label, "data": data, "file_name": file_name, "mime": mime}
+        )
+        return False
+
+    monkeypatch.setattr(
+        DeltaGenerator, "download_button", _capture_download_button
+    )
     _go_to(at, "Route History")
     assert not at.exception
 
     assert len(at.dataframe) >= 1
     labels = [s.label for s in at.selectbox]
     assert any("Select a record" in label for label in labels)
-    download_labels = [b.label for b in at.download_button]
-    assert "Export CSV" in download_labels
-    assert "Export JSON" in download_labels
+
+    by_label = {call["label"]: call for call in captured}
+    assert "Export CSV" in by_label
+    assert "Export JSON" in by_label
+
+    csv_call = by_label["Export CSV"]
+    assert csv_call["file_name"] == "route_history.csv"
+    assert csv_call["mime"] == "text/csv"
+    csv_lines = str(csv_call["data"]).splitlines()
+    assert csv_lines[0].startswith(
+        "search_id,timestamp,algorithm,source,destination"
+    )
+    # CSV rows carry display names (the JSON export below carries ids).
+    assert "Dijkstra" in csv_lines[1]
+    assert "Main Gate" in csv_lines[1]
+    assert "Faculty Innovation & Technology Park (FITP)" in csv_lines[1]
+
+    json_call = by_label["Export JSON"]
+    assert json_call["file_name"] == "route_history.json"
+    assert json_call["mime"] == "application/json"
+    payload = json.loads(json_call["data"])
+    assert len(payload) == 1
+    assert payload[0]["algorithm"] == "Dijkstra"
+    assert payload[0]["source"] == "main_gate"
+    assert payload[0]["destination"] == "technology_park_fitp"
+    assert payload[0]["found"] is True
 
 
 def test_route_history_clear_requires_confirmation() -> None:
