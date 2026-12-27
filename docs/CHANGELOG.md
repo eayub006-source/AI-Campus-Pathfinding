@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (live replanning)
+- Changing the Route Planner's start, destination, or algorithm (including
+  Swap), or returning to the planner after a simulator environment change,
+  now replans automatically instead of displaying the previous cached route.
+  `result_needs_replan()` / `path_is_valid()` in `services/route_service.py`
+  detect selection changes and blocked legs; an environment-generation stamp
+  catches simulator changes made with auto-recalculate off.
+
 ### Added (route directions)
 - `analysis/route_directions.py` builds structured step-by-step directions
   (per-leg and cumulative distances, compass bearings, turn cues, congestion

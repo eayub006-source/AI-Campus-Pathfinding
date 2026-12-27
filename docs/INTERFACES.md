@@ -124,3 +124,23 @@ Both calls produce the same stored record. Invalid input raises `TypeError`.
 Bearings and turn words are approximations of the same approximate campus
 layout documented in `docs/CAMPUS_DATA.md`; distances are distance units
 from the graph, never invented from outside the dataset.
+
+---
+
+## 7. Live replanning interface
+
+`services/route_service.py` exposes two pure helpers used by the Route
+Planner to keep the cached `last_result` honest:
+
+- `path_is_valid(campus_map, path)` — every node exists and is walkable and
+  every consecutive pair has an existing, unblocked connection.
+- `result_needs_replan(campus_map, result, start, goal, algorithm)` — true
+  when the requested inputs differ from the result's, or its path is no
+  longer travelable. An unreachable result with unchanged inputs is kept
+  until the environment changes.
+
+The Environment Simulator increments `env_generation` in session state on
+every block/unblock/congestion/reset; each computed route stamps
+`last_env_generation`. A mismatch (or a stale/invalid result) triggers an
+automatic recompute through `RouteService.compute_route`, so selection and
+environment changes never display a route over a blocked connection.

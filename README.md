@@ -94,7 +94,10 @@ conditions.
   so this is user-selected, never automatic): only start, destination, route
   and landmark labels are drawn, while all markers and hover details remain.
 - **Route Planner** with start/destination/algorithm selection and a full
-  results panel (route, cost, edges, explored nodes, execution time).
+  results panel (route, cost, edges, explored nodes, execution time). The
+  route replans live: changing start, destination, or algorithm — or
+  blocking/congesting a connection in the Environment Simulator — refreshes
+  the cached route (or reports no route) instead of showing stale results.
 - **Route History** — every valid calculation is recorded with a unique ID,
   timestamp, environment snapshot, and metrics. Search, filter (algorithm,
   source, destination, date), inspect full paths, export CSV/JSON, and clear

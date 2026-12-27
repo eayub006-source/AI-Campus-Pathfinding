@@ -52,12 +52,17 @@ def _record_reset() -> None:
 def _after_environment_change(service: RouteService) -> None:
     """Optionally recompute an existing route after an environment change."""
     state = st.session_state
+    # Bump the environment generation so other pages (Route Planner) can
+    # tell their cached route predates this change and replan themselves
+    # when this page's auto-recalculate option is off.
+    state.env_generation = state.get("env_generation", 0) + 1
     current: RouteResult | None = state.get("last_result")
     if current is not None and state.get("auto_recalc", True):
         state.previous_result = current
         state.last_result = service.compute_route(
             state.get("start"), state.get("goal"), state.get("algorithm")
         )
+        state.last_env_generation = state.env_generation
     # Re-render the whole app so the sidebar status and map reflect the change
     # immediately (the sidebar is rendered before this handler runs).
     st.rerun()
@@ -173,6 +178,9 @@ def _render_route_impact(campus_map: CampusMap, service: RouteService) -> None:
             st.session_state.get("start"),
             st.session_state.get("goal"),
             st.session_state.get("algorithm"),
+        )
+        st.session_state.last_env_generation = st.session_state.get(
+            "env_generation", 0
         )
         st.rerun()
 

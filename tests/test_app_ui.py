@@ -340,3 +340,85 @@ def test_route_planner_shows_directions() -> None:
 
     buttons = [b.label for b in at.download_button]
     assert any("Download directions" in label for label in buttons)
+
+
+def test_changing_destination_replans_automatically() -> None:
+    at = _new_app()
+    _plan_route(at, "main_gate", "library", "Dijkstra")
+    assert at.session_state["last_result"].goal == "library"
+
+    at.selectbox[1].set_value("cafeteria")
+    at.run()
+    assert not at.exception, "error after changing destination"
+
+    result = at.session_state["last_result"]
+    assert result.goal == "cafeteria"
+    assert result.found and result.path[-1] == "cafeteria"
+    assert any(
+        "recalculated automatically" in (info.value or "") for info in at.info
+    )
+
+
+def test_changing_algorithm_replans_automatically() -> None:
+    at = _new_app()
+    _plan_route(at, "main_gate", "library", "Dijkstra")
+
+    at.selectbox[2].set_value("A*")
+    at.run()
+    assert not at.exception, "error after changing algorithm"
+    assert at.session_state["last_result"].algorithm == "A*"
+
+
+def test_swap_replans_automatically() -> None:
+    at = _new_app()
+    _plan_route(at, "main_gate", "library", "Dijkstra")
+
+    at.button[1].click()  # Swap start / destination
+    at.run()
+    assert not at.exception, "error after swapping endpoints"
+
+    result = at.session_state["last_result"]
+    assert result.start == "library"
+    assert result.goal == "main_gate"
+    assert result.found and result.path[-1] == "main_gate"
+
+
+def test_blocked_leg_replans_when_returning_to_planner() -> None:
+    """With simulator auto-recalc off, the planner must not show a blocked route."""
+    at = _new_app()
+    _plan_route(at, "main_gate", "technology_park_fitp", "Dijkstra")
+    original_path = list(at.session_state["last_result"].path)
+
+    from core.campus_map import CampusMap
+
+    campus = CampusMap.from_json(config.CAMPUS_MAP_PATH)
+    leg = next(
+        (a, b)
+        for a, b in zip(original_path, original_path[1:])
+        if {campus.get_location(a).name, campus.get_location(b).name}
+        == {"Smart Classroom Complex", "Library"}
+    )
+    name_a = campus.get_location(leg[0]).name
+    name_b = campus.get_location(leg[1]).name
+    labels = {f"{name_a} ↔ {name_b}", f"{name_b} ↔ {name_a}"}
+
+    _go_to(at, "Environment Simulator")
+    for checkbox in at.checkbox:
+        if "Automatically recalculate" in (checkbox.label or ""):
+            checkbox.set_value(False)
+    at.run()
+    matching = labels & set(at.selectbox[0].options)
+    assert len(matching) == 1
+    at.selectbox[0].set_value(next(iter(matching)))
+    at.run()
+    at.button[0].click()  # Block
+    at.run()
+    assert not at.exception, "error after blocking a connection"
+
+    _go_to(at, "Route Planner")
+    result = at.session_state["last_result"]
+    travelled = {frozenset(pair) for pair in zip(result.path, result.path[1:])}
+    assert frozenset(leg) not in travelled
+    assert any(
+        "recalculated automatically" in (info.value or "") for info in at.info
+    )

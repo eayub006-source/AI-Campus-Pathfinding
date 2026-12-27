@@ -23,6 +23,50 @@ from core.pathfinder import Pathfinder
 from services.route_history import RouteHistory
 
 
+def path_is_valid(campus_map: CampusMap, path: Sequence[str]) -> bool:
+    """Whether ``path`` could still be travelled on the current map.
+
+    Every node must exist and be walkable, and every consecutive pair must
+    have an existing, unblocked connection. A single-node path (the
+    zero-edge same-location route) is valid when that node is walkable; an
+    empty path is never valid.
+    """
+    if not path:
+        return False
+    for node in path:
+        if not campus_map.has_location(node) or not campus_map.is_walkable(node):
+            return False
+    return all(
+        campus_map.get_connection(a, b) is not None
+        and not campus_map.is_blocked(a, b)
+        for a, b in zip(path, path[1:])
+    )
+
+
+def result_needs_replan(
+    campus_map: CampusMap,
+    result: RouteResult | None,
+    start: str | None,
+    goal: str | None,
+    algorithm: str | None,
+) -> bool:
+    """Whether a cached ``result`` no longer matches the current request.
+
+    A result needs replanning when the requested start, destination, or
+    algorithm differs from the ones that produced it, or when its path is
+    no longer travelable (a leg was blocked or removed). An unreachable
+    result with unchanged inputs is left alone — the caller separately
+    watches for environment changes that might make a route appear.
+    """
+    if result is None:
+        return False
+    if (result.start, result.goal, result.algorithm) != (start, goal, algorithm):
+        return True
+    if not result.found:
+        return False
+    return not path_is_valid(campus_map, result.path)
+
+
 class RouteService:
     """Validate selections and compute routes against the campus map.
 
