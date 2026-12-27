@@ -13,6 +13,7 @@ from core.models import RouteResult
 from core.route_record import RouteRecord
 from services.history_store import (
     _COLUMNS,
+    POSTGRES_CONNECT_TIMEOUT_SECONDS,
     InMemoryHistoryStore,
     PostgresHistoryStore,
     SQLiteHistoryStore,
@@ -371,13 +372,30 @@ def test_postgres_upsert_sql_updates_every_column():
     assert sql.count("%s") == len(_COLUMNS)
 
 
-def test_postgres_connect_kwargs_adds_timeout_only_when_missing():
+def test_postgres_connect_kwargs_defaults_timeout_and_ssl():
+    # Bare URL: bounded timeout + TLS required (Neon rejects plaintext).
     assert _postgres_connect_kwargs("postgresql://host/db") == {
-        "connect_timeout": 5
+        "connect_timeout": POSTGRES_CONNECT_TIMEOUT_SECONDS,
+        "sslmode": "require",
     }
-    assert (
-        _postgres_connect_kwargs("postgresql://host/db?connect_timeout=2") == {}
+    # Explicit connect_timeout wins; sslmode still defaulted.
+    assert _postgres_connect_kwargs(
+        "postgresql://host/db?connect_timeout=2"
+    ) == {"sslmode": "require"}
+    # Explicit sslmode wins; timeout still defaulted.
+    assert _postgres_connect_kwargs(
+        "postgresql://host/db?sslmode=verify-full"
+    ) == {"connect_timeout": POSTGRES_CONNECT_TIMEOUT_SECONDS}
+    # Fully-specified Neon pooled string passes through untouched.
+    neon_url = (
+        "postgresql://u:p@ep-example-pooler.ap-southeast-1.aws.neon.tech/db"
+        "?sslmode=require&channel_binding=require&connect_timeout=10"
     )
+    assert _postgres_connect_kwargs(neon_url) == {}
+    # Local non-TLS dev databases opt out explicitly via the URL.
+    assert _postgres_connect_kwargs(
+        "postgresql://host/db?sslmode=disable"
+    ) == {"connect_timeout": POSTGRES_CONNECT_TIMEOUT_SECONDS}
 
 
 class _FakeCursor:
@@ -414,7 +432,7 @@ class _FakeConnection:
         return _FakeCursor(self.log)
 
 
-def test_postgres_store_uses_timeout_and_full_upsert(monkeypatch):
+def test_postgres_store_uses_defaults_and_full_upsert(monkeypatch):
     import sys
     import types
 
@@ -433,7 +451,11 @@ def test_postgres_store_uses_timeout_and_full_upsert(monkeypatch):
     store.add(_record(cost=25.5, timestamp="2026-12-20T11:00:00+00:00"))
 
     assert connects
-    assert all(kwargs.get("connect_timeout") == 5 for _, kwargs in connects)
+    assert all(
+        kwargs.get("connect_timeout") == POSTGRES_CONNECT_TIMEOUT_SECONDS
+        and kwargs.get("sslmode") == "require"
+        for _, kwargs in connects
+    )
     inserts = [(sql, params) for sql, params in executed if "INSERT" in sql]
     assert [sql for sql, _ in inserts] == [_postgres_upsert_sql()] * 2
     cost_index = _COLUMNS.index("total_cost")
@@ -467,3 +489,51 @@ def test_history_reads_wrap_store_errors():
         broken.summary()
     with pytest.raises(RouteHistoryError, match="Could not clear route history"):
         broken.clear()
+
+
+def test_postgres_roundtrip_when_env_configured():
+    """Live round-trip against a real PostgreSQL (opt-in via env var).
+
+    Set ``ROUTE_HISTORY_TEST_DATABASE_URL`` to a disposable database
+    (e.g. a Neon branch) to exercise the real driver end to end:
+
+        ROUTE_HISTORY_TEST_DATABASE_URL=postgresql://... \\
+            python -m pytest tests/test_route_history.py -k roundtrip
+
+    The test inserts one uniquely-keyed record, verifies replace
+    semantics, and deletes its row afterwards.
+    """
+    import os
+    import uuid
+
+    psycopg2 = pytest.importorskip("psycopg2")
+    url = os.environ.get("ROUTE_HISTORY_TEST_DATABASE_URL", "").strip()
+    if not url:
+        pytest.skip("ROUTE_HISTORY_TEST_DATABASE_URL not set")
+
+    store = create_history_store(database_url=url)
+    assert isinstance(store, PostgresHistoryStore)
+    search_id = f"roundtrip-{uuid.uuid4().hex}"
+    try:
+        store.add(_record(search_id=search_id, cost=10.0))
+        matches = [r for r in store.all() if r.search_id == search_id]
+        assert len(matches) == 1
+        assert matches[0].total_cost == 10.0
+
+        store.add(
+            _record(
+                search_id=search_id,
+                cost=25.5,
+                timestamp="2026-12-20T11:00:00+00:00",
+            )
+        )
+        matches = [r for r in store.all() if r.search_id == search_id]
+        assert len(matches) == 1  # replaced, not duplicated
+        assert matches[0].total_cost == 25.5
+    finally:
+        with psycopg2.connect(url) as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "DELETE FROM route_history WHERE search_id = %s",
+                    (search_id,),
+                )

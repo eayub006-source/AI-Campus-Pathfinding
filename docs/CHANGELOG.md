@@ -53,6 +53,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and scaled (>1.0) configurations are explicitly labelled as not guaranteed
   optimal.
 
+### Added (Neon production PostgreSQL)
+- Activated `psycopg2-binary` in `requirements.txt` for the PostgreSQL
+  backend. Connections now default to `sslmode=require` (Neon rejects
+  plaintext) with a 10 s `connect_timeout`, always respecting explicit
+  URL parameters (`channel_binding` passes through untouched). Added an
+  opt-in live round-trip test (`ROUTE_HISTORY_TEST_DATABASE_URL`), a
+  `.streamlit/secrets.toml.example` template, and the operator runbook
+  `docs/NEON_SETUP.md`. No schema changes; SQLite and in-memory backends
+  are unchanged.
+
 ### Changed (comparison benchmarking)
 - `ComparisonEngine` now performs one untimed warm-up run per algorithm,
   then collects the requested timed repeats and reports the **median**

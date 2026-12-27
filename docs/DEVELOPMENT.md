@@ -264,17 +264,21 @@ The history backend is selected by `services/history_store.create_history_store(
 All backends share replace semantics: recording a record whose `search_id`
 already exists updates the stored row (SQLite `INSERT OR REPLACE`, PostgreSQL
 `ON CONFLICT ... DO UPDATE` over every column, in-memory replacement), so
-retries never create duplicates. PostgreSQL connections use a 5-second
-`connect_timeout` unless the URL sets its own. If a configured database is
+retries never create duplicates. PostgreSQL connections use a 10-second
+`connect_timeout` and `sslmode=require` unless the URL sets its own
+parameters (managed providers such as Neon reject non-TLS connections;
+use the pooled connection string in production — see
+`docs/NEON_SETUP.md`). If a configured database is
 unavailable, startup falls back to in-memory storage, route calculation keeps
 working (recording failures are swallowed by the routing service), and the
 Route History / Analytics pages show a clear error instead of crashing.
 
-No credentials are stored in source. The PostgreSQL driver is optional:
-
-```bash
-pip install psycopg2-binary   # only for the PostgreSQL backend
-```
+No credentials are stored in source. The PostgreSQL driver
+(`psycopg2-binary`) is a declared dependency in `requirements.txt`; the
+import itself stays lazy, so SQLite-only deployments are unaffected if
+the wheel is unavailable. Production operator setup (Neon project,
+pooled connection string, Streamlit Cloud secrets, verification) is in
+`docs/NEON_SETUP.md`.
 
 ### Test isolation
 

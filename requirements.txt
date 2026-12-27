@@ -17,9 +17,8 @@ plotly>=5.18.0
 # --- Testing ------------------------------------------------------------------
 pytest>=7.4.0
 
-# --- Optional -----------------------------------------------------------------
-# Only required when ROUTE_HISTORY_DATABASE_URL / DATABASE_URL points to
-# PostgreSQL (for durable history on platforms with an ephemeral filesystem).
-# SQLite (standard library) is used otherwise, so this is not installed by
-# default. Uncomment to enable the PostgreSQL backend:
-# psycopg2-binary>=2.9
+# --- Database driver ----------------------------------------------------------
+# PostgreSQL backend for durable route history in production (Neon; see
+# docs/NEON_SETUP.md). The import stays lazy in code, and SQLite (standard
+# library) remains the default when no database URL is configured.
+psycopg2-binary>=2.9.9
