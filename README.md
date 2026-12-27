@@ -107,7 +107,9 @@ conditions.
 - **Environment Simulator** — block/unblock connections, apply congestion,
   reset the environment, and recompute an existing route.
 - **Algorithm Lab** — an educational view explaining how each algorithm
-  explores the graph, with pseudocode and complexity notes for the viva.
+  explores the graph, with pseudocode and complexity notes for the viva,
+  plus A* heuristic experiments (Euclidean / Manhattan / scaled / zero)
+  labelled with their optimality guarantees.
 - **Algorithm Comparison & Visualization** — the Algorithm Lab runs BFS,
   Dijkstra, and A* side-by-side on the same scenario (path cost, path length,
   explored nodes, median execution time after a warm-up run) and can replay a search

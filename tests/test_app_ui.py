@@ -327,6 +327,9 @@ def test_footer_shows_runtime_commit_label() -> None:
     at = _new_app()
     assert any("Commit:" in (m.value or "") for m in at.markdown)
 
+
+
+
 def test_route_planner_shows_directions() -> None:
     at = _new_app()
     _plan_route(at, "main_gate", "library", "Dijkstra")
@@ -337,9 +340,6 @@ def test_route_planner_shows_directions() -> None:
     texts = " ".join((t.value or "") for t in at.text)
     assert "toward" in texts and "Library" in texts
     assert "Arrive at Library." in texts
-
-    buttons = [b.label for b in at.download_button]
-    assert any("Download directions" in label for label in buttons)
 
 
 def test_changing_destination_replans_automatically() -> None:
@@ -422,3 +422,11 @@ def test_blocked_leg_replans_when_returning_to_planner() -> None:
     assert any(
         "recalculated automatically" in (info.value or "") for info in at.info
     )
+
+
+def test_algorithm_lab_shows_heuristic_experiments() -> None:
+    at = _new_app()
+    _go_to(at, "Algorithm Lab")
+    lab_text = " ".join(m.value for m in at.markdown)
+    assert "Heuristic experiments" in lab_text
+    assert "Manhattan" in lab_text

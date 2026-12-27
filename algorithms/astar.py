@@ -11,14 +11,21 @@ Evaluation function: ``f(n) = g(n) + h(n)``
 
 Heuristic
 ---------
-``h(n) = heuristic_scale * euclidean_distance(coord(n), coord(goal))``
+``h(n) = heuristic_scale * distance(coord(n), coord(goal))`` where the
+distance metric is selectable via ``heuristic_kind``:
+
+- ``"euclidean"`` (default): straight-line distance.
+- ``"manhattan"``: ``|dx| + |dy|`` axis-aligned distance.
+- ``"zero"``: ``h(n) = 0`` — A* degenerates to Dijkstra's algorithm.
 
 Admissibility: every edge cost is defined as (or rounded up from) the
 straight-line distance between its endpoints, so the true remaining cost is
-never less than that straight-line distance. With ``heuristic_scale = 1.0`` the
-heuristic therefore never overestimates, and A* returns the same minimum total
-cost as Dijkstra. A scale greater than ``1.0`` speeds up the search but voids
-the optimality guarantee (the UI reports this).
+never less than that straight-line distance. With the Euclidean heuristic at
+``heuristic_scale = 1.0`` the heuristic therefore never overestimates, and A*
+returns the same minimum total cost as Dijkstra. A scale greater than ``1.0``,
+and the Manhattan metric on this (diagonal-capable) map, can overestimate the
+true remaining cost and void the optimality guarantee (the result message
+reports this; see :attr:`heuristic_is_admissible`).
 """
 
 from __future__ import annotations
@@ -38,8 +45,22 @@ class AStarPathfinder(Pathfinder):
 
     name = "A*"
 
-    def __init__(self, campus_map: CampusMap, heuristic_scale: float | None = None):
+    #: Heuristic distance metrics understood by :meth:`heuristic`.
+    HEURISTIC_KINDS = ("euclidean", "manhattan", "zero")
+
+    def __init__(
+        self,
+        campus_map: CampusMap,
+        heuristic_scale: float | None = None,
+        heuristic_kind: str = "euclidean",
+    ):
         super().__init__(campus_map)
+        if heuristic_kind not in self.HEURISTIC_KINDS:
+            raise ValueError(
+                f"Unknown heuristic {heuristic_kind!r}. "
+                f"Available: {list(self.HEURISTIC_KINDS)}"
+            )
+        self.heuristic_kind = heuristic_kind
         self.heuristic_scale = (
             float(config.HEURISTIC_SCALE)
             if heuristic_scale is None
@@ -48,10 +69,30 @@ class AStarPathfinder(Pathfinder):
 
     def heuristic(self, node: str, goal: str) -> float:
         """Estimated remaining cost from ``node`` to ``goal``."""
-        return self.heuristic_scale * self._euclidean(self.campus_map, node, goal)
+        if self.heuristic_kind == "zero":
+            return 0.0
+        loc_node = self.campus_map.get_location(node)
+        loc_goal = self.campus_map.get_location(goal)
+        if self.heuristic_kind == "manhattan":
+            distance = abs(loc_node.x - loc_goal.x) + abs(loc_node.y - loc_goal.y)
+        else:  # euclidean
+            distance = self._euclidean(self.campus_map, node, goal)
+        return self.heuristic_scale * distance
 
     @property
     def heuristic_is_admissible(self) -> bool:
+        """Whether ``h`` is guaranteed never to overestimate on this map.
+
+        Zero is trivially admissible. Euclidean is admissible at scale
+        ≤ 1.0 because every edge cost is at least the straight-line
+        distance. Manhattan can exceed the true remaining cost whenever
+        a diagonal shortcut exists, so it is not admissible here (except
+        the degenerate scale-0 case, which is the zero heuristic).
+        """
+        if self.heuristic_kind == "zero":
+            return True
+        if self.heuristic_kind == "manhattan":
+            return self.heuristic_scale == 0.0
         return self.heuristic_scale <= 1.0 + 1e-12
 
     def find_path(self, start: str, goal: str) -> RouteResult:
@@ -121,7 +162,8 @@ class AStarPathfinder(Pathfinder):
         message = "Found the minimum-total-cost route."
         if not self.heuristic_is_admissible:
             message += (
-                " Note: heuristic_scale > 1.0, so optimality is not guaranteed."
+                " Note: the heuristic may overestimate, so optimality "
+                "is not guaranteed."
             )
         return self._make_result(
             start,

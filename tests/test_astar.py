@@ -74,3 +74,67 @@ def test_astar_explores_no_more_nodes_than_dijkstra(real_map):
         astar = AStarPathfinder(real_map).find_path(start, goal)
         dijkstra = DijkstraPathfinder(real_map).find_path(start, goal)
         assert astar.explored_nodes <= dijkstra.explored_nodes
+
+
+def _diagonal_graph():
+    """S(0,0) -> G(3,4): Euclidean 5 vs Manhattan 7 (Manhattan overestimates)."""
+    from core.campus_map import CampusMap
+    from core.models import Connection, Location
+
+    locations = [
+        Location("S", "Start", x=0.0, y=0.0),
+        Location("A", "Mid", x=3.0, y=0.0),
+        Location("G", "Goal", x=3.0, y=4.0),
+    ]
+    connections = [
+        Connection("S", "A", 3.0),
+        Connection("A", "G", 4.0),
+        Connection("S", "G", 5.0),
+    ]
+    return CampusMap(locations=locations, connections=connections)
+
+
+def test_zero_heuristic_reproduces_dijkstra(sample_graph, real_map):
+    for graph, start, goal in [
+        (sample_graph, "S", "G"),
+        (real_map, "main_gate", "technology_park_fitp"),
+    ]:
+        zero = AStarPathfinder(graph, heuristic_kind="zero")
+        assert zero.heuristic(start, goal) == 0.0
+        assert zero.heuristic_is_admissible
+        astar = zero.find_path(start, goal)
+        dijkstra = DijkstraPathfinder(graph).find_path(start, goal)
+        assert astar.found
+        assert astar.total_cost == pytest.approx(dijkstra.total_cost)
+        assert astar.explored_nodes == dijkstra.explored_nodes
+        assert "not guaranteed" not in astar.message
+
+
+def test_manhattan_heuristic_values_and_admissibility():
+    graph = _diagonal_graph()
+    manhattan = AStarPathfinder(graph, heuristic_kind="manhattan")
+    euclidean = AStarPathfinder(graph, heuristic_kind="euclidean")
+    assert manhattan.heuristic("S", "G") == pytest.approx(7.0)
+    assert euclidean.heuristic("S", "G") == pytest.approx(5.0)
+    assert not manhattan.heuristic_is_admissible
+    assert euclidean.heuristic_is_admissible
+
+
+def test_manhattan_result_is_never_better_than_optimum():
+    graph = _diagonal_graph()
+    result = AStarPathfinder(graph, heuristic_kind="manhattan").find_path("S", "G")
+    optimal = DijkstraPathfinder(graph).find_path("S", "G").total_cost
+    assert result.found
+    assert result.total_cost + 1e-9 >= optimal
+    assert "not guaranteed" in result.message
+
+
+def test_scaled_euclidean_is_not_admissible():
+    finder = AStarPathfinder(_diagonal_graph(), heuristic_scale=1.5)
+    assert not finder.heuristic_is_admissible
+    assert finder.heuristic("S", "G") == pytest.approx(7.5)
+
+
+def test_unknown_heuristic_kind_raises(sample_graph):
+    with pytest.raises(ValueError, match="Unknown heuristic"):
+        AStarPathfinder(sample_graph, heuristic_kind="chebyshev")
