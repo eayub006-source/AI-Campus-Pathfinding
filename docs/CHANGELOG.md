@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (campus/multi-floor readiness)
+- Dataset invariant tests: edge-cost admissibility for the Euclidean
+  heuristic, Campus Lake never a routing neighbour, per-location
+  provenance/coordinate validity, and all walkable locations offered as
+  endpoints.
+- `docs/MULTI_FLOOR_AND_REAL_MAP.md`: feasibility/architecture for
+  multi-floor routing and an OSM/Leaflet basemap (licensing, tile-policy
+  and cost notes). Neither feature is implemented — both are blocked on
+  verified data, which the document specifies; no floor or surveyed
+  coordinates were invented.
+
 ### Changed (comparison benchmarking)
 - `ComparisonEngine` now performs one untimed warm-up run per algorithm,
   then collects the requested timed repeats and reports the **median**
