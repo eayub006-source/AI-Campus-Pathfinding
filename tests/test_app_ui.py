@@ -326,3 +326,36 @@ def test_compact_map_labels_toggle_loads_all_map_pages() -> None:
 def test_footer_shows_runtime_commit_label() -> None:
     at = _new_app()
     assert any("Commit:" in (m.value or "") for m in at.markdown)
+
+def test_history_pages_degrade_when_store_unavailable(monkeypatch) -> None:
+    """A dead database must not break routing or crash the history pages."""
+
+    class _BrokenStore:
+        def add(self, record):
+            raise RuntimeError("database unavailable")
+
+        def all(self):
+            raise RuntimeError("database unavailable")
+
+        def clear(self):
+            raise RuntimeError("database unavailable")
+
+        def count(self):
+            raise RuntimeError("database unavailable")
+
+    monkeypatch.setattr(
+        "services.route_history.create_history_store",
+        lambda *args, **kwargs: _BrokenStore(),
+    )
+    at = _new_app()
+    # Routing still works: recording failures never break compute_route.
+    _plan_route(at, "main_gate", "library", "Dijkstra")
+    assert at.session_state["last_result"].found
+
+    _go_to(at, "Route History")
+    assert any(
+        "Could not read route history" in (e.value or "") for e in at.error
+    )
+
+    _go_to(at, "Analytics Dashboard")
+    assert any("Could not load analytics" in (e.value or "") for e in at.error)

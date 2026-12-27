@@ -217,6 +217,33 @@ class SQLiteHistoryStore(HistoryStore):
 # ---------------------------------------------------------------------------
 # Postgres backend
 # ---------------------------------------------------------------------------
+POSTGRES_CONNECT_TIMEOUT_SECONDS = 5
+
+
+def _postgres_connect_kwargs(url: str) -> dict:
+    """Extra connect kwargs for psycopg2 (a default timeout when unset)."""
+    if "connect_timeout" in url:
+        return {}
+    return {"connect_timeout": POSTGRES_CONNECT_TIMEOUT_SECONDS}
+
+
+def _postgres_upsert_sql() -> str:
+    """INSERT ... ON CONFLICT statement replacing the whole row on conflict.
+
+    Mirrors the SQLite backend's ``INSERT OR REPLACE`` semantics: re-adding
+    an existing ``search_id`` updates every column, not just the timestamp.
+    """
+    placeholders = ", ".join("%s" for _ in _COLUMNS)
+    columns = ", ".join(_COLUMNS)
+    updates = ", ".join(
+        f"{column} = EXCLUDED.{column}" for column in _COLUMNS[1:]
+    )
+    return (
+        f"INSERT INTO route_history ({columns}) VALUES ({placeholders}) "
+        f"ON CONFLICT (search_id) DO UPDATE SET {updates}"
+    )
+
+
 class PostgresHistoryStore(HistoryStore):
     """History persisted in a PostgreSQL database.
 
@@ -243,11 +270,9 @@ class PostgresHistoryStore(HistoryStore):
                         cursor.execute(statement)
 
     def _connect(self):  # pragma: no cover - requires a live database
-        return self._psycopg2.connect(self.url)
+        return self._psycopg2.connect(self.url, **_postgres_connect_kwargs(self.url))
 
     def add(self, record: RouteRecord) -> None:  # pragma: no cover
-        placeholders = ", ".join("%s" for _ in _COLUMNS)
-        columns = ", ".join(_COLUMNS)
         values = (
             record.search_id,
             record.timestamp,
@@ -268,11 +293,7 @@ class PostgresHistoryStore(HistoryStore):
         )
         with self._connect() as conn:
             with conn.cursor() as cursor:
-                cursor.execute(
-                    f"INSERT INTO route_history ({columns}) VALUES ({placeholders}) "
-                    "ON CONFLICT (search_id) DO UPDATE SET timestamp = EXCLUDED.timestamp",
-                    values,
-                )
+                cursor.execute(_postgres_upsert_sql(), values)
 
     def all(self) -> List[RouteRecord]:  # pragma: no cover
         with self._connect() as conn:
