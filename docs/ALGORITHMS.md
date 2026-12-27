@@ -205,3 +205,29 @@ same minimum total cost as Dijkstra (the explored-node count is usually lower).
   differences are interpreted cautiously.
 - When the heuristic is admissible, Dijkstra and A\* must return equal total
   cost; the test suite asserts this.
+
+---
+
+## 6. Heuristic experiments (A* variants)
+
+`AStarPathfinder` accepts a `heuristic_kind` (`"euclidean"`, `"manhattan"`,
+or `"zero"`) in addition to `heuristic_scale`. `ComparisonEngine.
+heuristic_comparison(start, goal)` runs Dijkstra plus four A* configurations
+on identical inputs (same warm-up/median timing as §5) and labels each row
+with whether minimum cost is **guaranteed**:
+
+| Configuration | Guarantee | Why |
+| --- | --- | --- |
+| Dijkstra | Yes | Non-negative weights |
+| A* Euclidean, scale 1.0 | Yes (this dataset) | Admissible + consistent: every edge cost ≥ straight-line distance |
+| A* Zero (`h = 0`) | Yes | Trivially admissible; behaves exactly as Dijkstra |
+| A* Manhattan | **No** | `\|dx\|+\|dy\|` overestimates where diagonal shortcuts exist |
+| A* Scaled Euclidean (×1.5) | **No** | Scale > 1 can overestimate; greedier, fewer expansions |
+
+A heuristic is *admissible* if it never overestimates the true remaining
+cost (optimality guarantee); it is *consistent* if estimates change by at
+most the step cost (additionally guarantees first-expansion optimality).
+Non-guaranteed configurations often still return the optimum on a given
+scenario — the label describes the guarantee, not the outcome — and their
+result messages say optimality is not guaranteed. The Algorithm Lab's
+Comparison tab renders this table live.
