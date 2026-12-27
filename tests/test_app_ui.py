@@ -326,3 +326,10 @@ def test_compact_map_labels_toggle_loads_all_map_pages() -> None:
 def test_footer_shows_runtime_commit_label() -> None:
     at = _new_app()
     assert any("Commit:" in (m.value or "") for m in at.markdown)
+
+def test_algorithm_lab_shows_heuristic_experiments() -> None:
+    at = _new_app()
+    _go_to(at, "Algorithm Lab")
+    lab_text = " ".join(m.value for m in at.markdown)
+    assert "Heuristic experiments" in lab_text
+    assert "Manhattan" in lab_text
