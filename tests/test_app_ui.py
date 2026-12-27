@@ -326,3 +326,17 @@ def test_compact_map_labels_toggle_loads_all_map_pages() -> None:
 def test_footer_shows_runtime_commit_label() -> None:
     at = _new_app()
     assert any("Commit:" in (m.value or "") for m in at.markdown)
+
+def test_route_planner_shows_directions() -> None:
+    at = _new_app()
+    _plan_route(at, "main_gate", "library", "Dijkstra")
+
+    expanders = [e.label for e in at.expander]
+    assert any("Step-by-step directions" in label for label in expanders)
+
+    texts = " ".join((t.value or "") for t in at.text)
+    assert "toward" in texts and "Library" in texts
+    assert "Arrive at Library." in texts
+
+    buttons = [b.label for b in at.download_button]
+    assert any("Download directions" in label for label in buttons)

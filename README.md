@@ -113,6 +113,11 @@ conditions.
   Lab comparison and visualization runs are educational and ephemeral: they
   are **not** recorded in Route History or Analytics. The shared result
   interface is defined in `docs/INTERFACES.md`.
+- **Route directions** — each planned route comes with step-by-step
+  directions (per-leg approximate distance, cumulative distance, compass
+  direction, and turn cues) derived purely from graph data, plus a
+  `.txt` download. Bearings approximate the approximate layout; see
+  `docs/INTERFACES.md` §6.
 - **Robust validation** — invalid locations, duplicate IDs, missing endpoints,
   negative costs, malformed JSON, unreachable destinations, and identical
   start/destination are all handled without crashing.

@@ -5,6 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from analysis.route_analyzer import RouteAnalyzer
+from analysis.route_directions import format_directions
 from components.ui import approximate_layout_notice, metric_grid, page_header, render_map
 from core.campus_map import CampusMap
 from core.models import RouteResult
@@ -126,6 +127,21 @@ def _render_result(campus_map: CampusMap, result: RouteResult) -> None:
     with st.expander("Ordered locations", expanded=True):
         for index, node in enumerate(result.path, start=1):
             st.markdown(f"{index}. {campus_map.get_location(node).name}")
+
+    directions_text = format_directions(campus_map, result)
+    with st.expander("Step-by-step directions", expanded=False):
+        st.text(directions_text)
+        st.caption(
+            "Derived from the approximate campus layout — indicative "
+            "guidance, not surveyed turn-by-turn navigation."
+        )
+        st.download_button(
+            "Download directions (.txt)",
+            data=directions_text,
+            file_name="route_directions.txt",
+            mime="text/plain",
+            width="stretch",
+        )
 
     if result.message:
         st.caption(result.message)

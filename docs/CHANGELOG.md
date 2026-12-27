@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (route directions)
+- `analysis/route_directions.py` builds structured step-by-step directions
+  (per-leg and cumulative distances, compass bearings, turn cues, congestion
+  annotations) from graph data only; the Route Planner renders them with a
+  `.txt` download. Bearings approximate the approximate campus layout.
+
 ### Changed (comparison benchmarking)
 - `ComparisonEngine` now performs one untimed warm-up run per algorithm,
   then collects the requested timed repeats and reports the **median**
