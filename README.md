@@ -383,10 +383,13 @@ Three deployment methods are configured in this repository:
 
 > **History persistence on Streamlit Cloud:** the platform's filesystem is
 > ephemeral, so the default SQLite file under `data/` does **not** survive
-> redeploys. To keep history durable, add a Streamlit secret (or environment
-> variable) named `ROUTE_HISTORY_DATABASE_URL` pointing at a managed PostgreSQL
-> database, and add `psycopg2-binary` to `requirements.txt`. Without it, the app
-> still runs and simply falls back to in-memory history for the session.
+> redeploys. Production uses Neon PostgreSQL: the driver
+> (`psycopg2-binary`) is already in `requirements.txt` — create the Neon
+> project, paste its **pooled** connection string into the app's secrets
+> as `history.database_url`, and history survives restarts. Full
+> step-by-step runbook: [`docs/NEON_SETUP.md`](docs/NEON_SETUP.md).
+> Without a database URL the app still runs, falling back to SQLite
+> locally / in-memory on ephemeral hosts.
 
 ### Option B — Docker
 

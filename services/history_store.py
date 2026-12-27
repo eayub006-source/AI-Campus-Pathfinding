@@ -217,14 +217,30 @@ class SQLiteHistoryStore(HistoryStore):
 # ---------------------------------------------------------------------------
 # Postgres backend
 # ---------------------------------------------------------------------------
-POSTGRES_CONNECT_TIMEOUT_SECONDS = 5
+# Bounded so a sleeping managed compute (Neon scale-to-zero wake + TLS)
+# has time to respond without hanging app startup indefinitely.
+POSTGRES_CONNECT_TIMEOUT_SECONDS = 10
 
 
 def _postgres_connect_kwargs(url: str) -> dict:
-    """Extra connect kwargs for psycopg2 (a default timeout when unset)."""
-    if "connect_timeout" in url:
-        return {}
-    return {"connect_timeout": POSTGRES_CONNECT_TIMEOUT_SECONDS}
+    """Extra connect kwargs for psycopg2, defaulting what the URL leaves out.
+
+    - ``connect_timeout`` bounds connection attempts (a scaled-to-zero
+      Neon compute needs a moment to wake).
+    - ``sslmode=require`` because managed providers such as Neon reject
+      non-TLS connections outright.
+
+    Explicit ``connect_timeout``/``sslmode`` in the URL always win (local
+    non-TLS databases can opt out with ``?sslmode=disable``).
+    ``channel_binding`` is deliberately not defaulted: older libpq builds
+    reject unknown options, and Neon connection strings already carry it.
+    """
+    kwargs = {}
+    if "connect_timeout" not in url:
+        kwargs["connect_timeout"] = POSTGRES_CONNECT_TIMEOUT_SECONDS
+    if "sslmode" not in url:
+        kwargs["sslmode"] = "require"
+    return kwargs
 
 
 def _postgres_upsert_sql() -> str:
