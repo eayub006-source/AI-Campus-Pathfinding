@@ -7,15 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+
 ## [Unreleased]
+
+### Added (route directions)
+- `analysis/route_directions.py` builds structured step-by-step directions
+  (per-leg and cumulative distances, compass bearings, turn cues, congestion
+  annotations) from graph data only; the Route Planner renders them with a
+  `.txt` download. Bearings approximate the approximate campus layout.
 
 ### Added (heuristic comparison)
 - `AStarPathfinder` now supports `heuristic_kind` (`euclidean` / `manhattan`
-  / `zero`) alongside `heuristic_scale`; `ComparisonEngine.
-  heuristic_comparison()` compares Dijkstra against four A* configurations
-  with per-row optimality-guarantee labels, rendered live in the Algorithm
-  Lab. Manhattan and scaled (>1.0) configurations are explicitly labelled
-  as not guaranteed optimal.
+  / `zero`) alongside `heuristic_scale`; `ComparisonEngine.heuristic_comparison()`
+  compares Dijkstra against four A* configurations with per-row
+  optimality-guarantee labels, rendered live in the Algorithm Lab. Manhattan
+  and scaled (>1.0) configurations are explicitly labelled as not guaranteed
+  optimal.
+
 
 ### Changed (comparison benchmarking)
 - `ComparisonEngine` now performs one untimed warm-up run per algorithm,

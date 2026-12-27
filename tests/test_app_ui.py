@@ -327,6 +327,20 @@ def test_footer_shows_runtime_commit_label() -> None:
     at = _new_app()
     assert any("Commit:" in (m.value or "") for m in at.markdown)
 
+
+
+def test_route_planner_shows_directions() -> None:
+    at = _new_app()
+    _plan_route(at, "main_gate", "library", "Dijkstra")
+
+    expanders = [e.label for e in at.expander]
+    assert any("Step-by-step directions" in label for label in expanders)
+
+    texts = " ".join((t.value or "") for t in at.text)
+    assert "toward" in texts and "Library" in texts
+    assert "Arrive at Library." in texts
+
+
 def test_algorithm_lab_shows_heuristic_experiments() -> None:
     at = _new_app()
     _go_to(at, "Algorithm Lab")

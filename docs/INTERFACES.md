@@ -103,3 +103,24 @@ Both calls produce the same stored record. Invalid input raises `TypeError`.
 - The comparison module may emit either `RouteResult` or a standard dict;
   history/analytics accept both.
 - Tests for the adapter live in `tests/test_result_adapter.py`.
+
+---
+
+## 6. Route directions interface
+
+`analysis/route_directions.py` exposes:
+
+- `build_directions(campus_map, result) -> List[RouteStep]` — one frozen
+  `RouteStep` per connection on the result path, with `from_id`/`to_id`,
+  names, this leg's `distance` (the connection's current cost),
+  `cumulative_distance`, a compass `bearing` derived from endpoint
+  coordinates, and a human `instruction` (Head / Continue / Turn left /
+  right / around). Congested legs are annotated with the base → current
+  cost. A location missing from the map degrades to its ID string.
+- `format_directions(campus_map, result) -> str` — the same content as a
+  plain-text block (used for the Route Planner's download; no-route and
+  same-location cases produce an explanatory message and no steps).
+
+Bearings and turn words are approximations of the same approximate campus
+layout documented in `docs/CAMPUS_DATA.md`; distances are distance units
+from the graph, never invented from outside the dataset.
