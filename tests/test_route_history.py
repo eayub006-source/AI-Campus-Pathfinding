@@ -12,8 +12,12 @@ from core.environment import EnvironmentSimulator
 from core.models import RouteResult
 from core.route_record import RouteRecord
 from services.history_store import (
+    _COLUMNS,
     InMemoryHistoryStore,
+    PostgresHistoryStore,
     SQLiteHistoryStore,
+    _postgres_connect_kwargs,
+    _postgres_upsert_sql,
     create_history_store,
 )
 from services.route_history import RouteHistory, RouteHistoryError
@@ -334,3 +338,132 @@ def test_history_error_wrapped_on_bad_store():
     history = RouteHistory(store=BrokenStore())
     with pytest.raises(RouteHistoryError):
         history.record(_result())
+
+
+# ---------------------------------------------------------------------------
+# Persistence hardening: replace semantics, Postgres SQL, error wrapping
+# ---------------------------------------------------------------------------
+def _record(search_id="dup-1", cost=10.0, timestamp="2026-12-20T10:00:00+00:00"):
+    return RouteRecord.from_result(
+        _result(cost=cost), search_id=search_id, timestamp=timestamp
+    )
+
+
+def test_sqlite_and_inmemory_replace_same_search_id(tmp_path):
+    for store in (
+        SQLiteHistoryStore(tmp_path / "replace.db"),
+        InMemoryHistoryStore(),
+    ):
+        store.add(_record(cost=10.0))
+        store.add(
+            _record(cost=25.5, timestamp="2026-12-20T11:00:00+00:00")
+        )
+        assert store.count() == 1
+        (stored,) = store.all()
+        assert stored.total_cost == 25.5
+
+
+def test_postgres_upsert_sql_updates_every_column():
+    sql = _postgres_upsert_sql()
+    assert "ON CONFLICT (search_id) DO UPDATE SET" in sql
+    for column in _COLUMNS[1:]:
+        assert f"{column} = EXCLUDED.{column}" in sql
+    assert sql.count("%s") == len(_COLUMNS)
+
+
+def test_postgres_connect_kwargs_adds_timeout_only_when_missing():
+    assert _postgres_connect_kwargs("postgresql://host/db") == {
+        "connect_timeout": 5
+    }
+    assert (
+        _postgres_connect_kwargs("postgresql://host/db?connect_timeout=2") == {}
+    )
+
+
+class _FakeCursor:
+    def __init__(self, log):
+        self.log = log
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def execute(self, sql, params=None):
+        self.log.append((sql, params))
+
+    def fetchone(self):
+        return (0,)
+
+    def fetchall(self):
+        return []
+
+
+class _FakeConnection:
+    def __init__(self, log):
+        self.log = log
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def cursor(self):
+        return _FakeCursor(self.log)
+
+
+def test_postgres_store_uses_timeout_and_full_upsert(monkeypatch):
+    import sys
+    import types
+
+    connects = []
+    executed = []
+
+    def fake_connect(url, **kwargs):
+        connects.append((url, kwargs))
+        return _FakeConnection(executed)
+
+    fake_psycopg2 = types.SimpleNamespace(connect=fake_connect)
+    monkeypatch.setitem(sys.modules, "psycopg2", fake_psycopg2)
+
+    store = PostgresHistoryStore("postgresql://user:pass@db.internal/campus")
+    store.add(_record(cost=10.0))
+    store.add(_record(cost=25.5, timestamp="2026-12-20T11:00:00+00:00"))
+
+    assert connects
+    assert all(kwargs.get("connect_timeout") == 5 for _, kwargs in connects)
+    inserts = [(sql, params) for sql, params in executed if "INSERT" in sql]
+    assert [sql for sql, _ in inserts] == [_postgres_upsert_sql()] * 2
+    cost_index = _COLUMNS.index("total_cost")
+    assert inserts[0][1][cost_index] == 10.0
+    assert inserts[1][1][cost_index] == 25.5
+
+
+class _BrokenStore:
+    """Store whose every operation fails, like an unreachable database."""
+
+    def add(self, record):
+        raise RuntimeError("database unavailable")
+
+    def all(self):
+        raise RuntimeError("database unavailable")
+
+    def clear(self):
+        raise RuntimeError("database unavailable")
+
+    def count(self):
+        raise RuntimeError("database unavailable")
+
+
+def test_history_reads_wrap_store_errors():
+    broken = RouteHistory(store=_BrokenStore())  # type: ignore[arg-type]
+    with pytest.raises(RouteHistoryError, match="Could not load route history"):
+        broken.list_records()
+    with pytest.raises(RouteHistoryError, match="Could not count route history"):
+        broken.count()
+    with pytest.raises(RouteHistoryError, match="Could not load route history"):
+        broken.summary()
+    with pytest.raises(RouteHistoryError, match="Could not clear route history"):
+        broken.clear()

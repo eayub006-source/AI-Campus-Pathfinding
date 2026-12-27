@@ -10,6 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+### Fixed (persistence hardening)
+- PostgreSQL upserts now replace the whole row on `search_id` conflict
+  (matching SQLite `INSERT OR REPLACE` and in-memory semantics) instead of
+  updating only the timestamp; connections use a 5 s `connect_timeout`
+  unless the URL sets one.
+- History reads (`list_records`, `count`, `summary`, exports) now surface
+  store failures as `RouteHistoryError`, and the Route History / Analytics
+  pages display a clear error instead of crashing when the database is
+  unavailable. Routing itself never depends on history availability.
+
 ### Fixed (live replanning)
 - Changing the Route Planner's start, destination, or algorithm (including
   Swap), or returning to the planner after a simulator environment change,

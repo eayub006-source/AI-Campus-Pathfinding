@@ -10,7 +10,7 @@ import streamlit as st
 import config
 from analysis.analytics import HistoryAnalytics
 from components.ui import metric_grid, page_header
-from services.route_history import RouteHistory
+from services.route_history import RouteHistory, RouteHistoryError
 
 
 def render_analytics(history: RouteHistory) -> None:
@@ -19,15 +19,18 @@ def render_analytics(history: RouteHistory) -> None:
         "KPIs and trends computed from the recorded route searches.",
     )
 
-    frame_empty = history.count() == 0
-    if frame_empty:
-        st.info(
-            "No route history yet. Calculate a route in the **Route Planner** "
-            "and it will appear here automatically."
-        )
+    try:
+        frame_empty = history.count() == 0
+        if frame_empty:
+            st.info(
+                "No route history yet. Calculate a route in the **Route Planner** "
+                "and it will appear here automatically."
+            )
+            return
+        records = _apply_filters(history)
+    except RouteHistoryError as exc:
+        st.error(f"Could not load analytics: {exc}")
         return
-
-    records = _apply_filters(history)
     analytics = HistoryAnalytics(history)
     kpis = analytics.kpis(records)
 
@@ -62,7 +65,7 @@ def render_analytics(history: RouteHistory) -> None:
 
 def _apply_filters(history: RouteHistory) -> Optional[list]:
     with st.expander("Filters", expanded=False):
-        algorithms = sorted({record.algorithm for record in history.store.all()})
+        algorithms = sorted({record.algorithm for record in history.list_records()})
         algorithm = st.selectbox(
             "Algorithm",
             ["All"] + algorithms,

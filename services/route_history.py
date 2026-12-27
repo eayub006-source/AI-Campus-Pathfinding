@@ -83,6 +83,13 @@ class RouteHistory:
             raise RouteHistoryError(f"Could not save route history: {exc}") from exc
         return record
 
+    def _all_records(self) -> List[RouteRecord]:
+        """Load every record, surfacing store failures as RouteHistoryError."""
+        try:
+            return self.store.all()
+        except Exception as exc:
+            raise RouteHistoryError(f"Could not load route history: {exc}") from exc
+
     # ------------------------------------------------------------------
     # Queries
     # ------------------------------------------------------------------
@@ -96,7 +103,7 @@ class RouteHistory:
         search: str | None = None,
     ) -> List[RouteRecord]:
         """Return records matching the given filters (newest first)."""
-        records = self.store.all()
+        records = self._all_records()
 
         if algorithm:
             records = [r for r in records if r.algorithm.lower() == algorithm.lower()]
@@ -117,13 +124,16 @@ class RouteHistory:
         return records
 
     def get(self, search_id: str) -> Optional[RouteRecord]:
-        for record in self.store.all():
+        for record in self._all_records():
             if record.search_id == search_id:
                 return record
         return None
 
     def count(self) -> int:
-        return self.store.count()
+        try:
+            return int(self.store.count())
+        except Exception as exc:
+            raise RouteHistoryError(f"Could not count route history: {exc}") from exc
 
     def clear(self) -> int:
         """Delete all records and return the number removed."""
@@ -139,7 +149,7 @@ class RouteHistory:
         """Return records as a Pandas DataFrame (empty frame when none)."""
         rows = [
             record.to_csv_row()
-            for record in (records if records is not None else self.store.all())
+            for record in (records if records is not None else self._all_records())
         ]
         return pd.DataFrame(rows)
 
@@ -147,7 +157,7 @@ class RouteHistory:
         """Export all records to CSV and return the file path."""
         target = Path(path) if path else Path(config.ROUTE_HISTORY_CSV_PATH)
         target.parent.mkdir(parents=True, exist_ok=True)
-        records = self.store.all()
+        records = self._all_records()
         try:
             if records:
                 fieldnames = list(records[0].to_csv_row().keys())
@@ -182,7 +192,7 @@ class RouteHistory:
         target = Path(path) if path else Path(config.ROUTE_HISTORY_JSON_PATH)
         target.parent.mkdir(parents=True, exist_ok=True)
         try:
-            payload = [record.to_dict() for record in self.store.all()]
+            payload = [record.to_dict() for record in self._all_records()]
             target.write_text(
                 json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
                 encoding="utf-8",
@@ -195,7 +205,7 @@ class RouteHistory:
     # Aggregate counts (KPIs live in analysis.analytics)
     # ------------------------------------------------------------------
     def summary(self) -> Dict[str, int]:
-        records = self.store.all()
+        records = self._all_records()
         return {
             "total": len(records),
             "found": sum(1 for r in records if r.found),
