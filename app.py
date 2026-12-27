@@ -57,6 +57,8 @@ def _init_state() -> None:
     st.session_state.last_result = None
     st.session_state.previous_result = None
     st.session_state.auto_recalc = True
+    st.session_state.env_generation = 0
+    st.session_state.last_env_generation = 0
     st.session_state.initialised = True
 
     # Route history. Falls back to an in-memory store if no persistent store is

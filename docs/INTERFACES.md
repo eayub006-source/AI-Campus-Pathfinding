@@ -103,3 +103,44 @@ Both calls produce the same stored record. Invalid input raises `TypeError`.
 - The comparison module may emit either `RouteResult` or a standard dict;
   history/analytics accept both.
 - Tests for the adapter live in `tests/test_result_adapter.py`.
+
+---
+
+## 6. Route directions interface
+
+`analysis/route_directions.py` exposes:
+
+- `build_directions(campus_map, result) -> List[RouteStep]` — one frozen
+  `RouteStep` per connection on the result path, with `from_id`/`to_id`,
+  names, this leg's `distance` (the connection's current cost),
+  `cumulative_distance`, a compass `bearing` derived from endpoint
+  coordinates, and a human `instruction` (Head / Continue / Turn left /
+  right / around). Congested legs are annotated with the base → current
+  cost. A location missing from the map degrades to its ID string.
+- `format_directions(campus_map, result) -> str` — the same content as a
+  plain-text block (used for the Route Planner's download; no-route and
+  same-location cases produce an explanatory message and no steps).
+
+Bearings and turn words are approximations of the same approximate campus
+layout documented in `docs/CAMPUS_DATA.md`; distances are distance units
+from the graph, never invented from outside the dataset.
+
+---
+
+## 7. Live replanning interface
+
+`services/route_service.py` exposes two pure helpers used by the Route
+Planner to keep the cached `last_result` honest:
+
+- `path_is_valid(campus_map, path)` — every node exists and is walkable and
+  every consecutive pair has an existing, unblocked connection.
+- `result_needs_replan(campus_map, result, start, goal, algorithm)` — true
+  when the requested inputs differ from the result's, or its path is no
+  longer travelable. An unreachable result with unchanged inputs is kept
+  until the environment changes.
+
+The Environment Simulator increments `env_generation` in session state on
+every block/unblock/congestion/reset; each computed route stamps
+`last_env_generation`. A mismatch (or a stale/invalid result) triggers an
+automatic recompute through `RouteService.compute_route`, so selection and
+environment changes never display a route over a blocked connection.

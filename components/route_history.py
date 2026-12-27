@@ -55,7 +55,11 @@ def render_route_history(history: RouteHistory, campus_map: CampusMap) -> None:
         )
         return
 
-    records = _apply_filters(history)
+    try:
+        records = _apply_filters(history)
+    except RouteHistoryError as exc:
+        st.error(f"Could not load route history: {exc}")
+        return
     _render_export_and_clear(history, records)
     _render_table(records)
     _render_detail(history, records)
@@ -65,7 +69,7 @@ def render_route_history(history: RouteHistory, campus_map: CampusMap) -> None:
 # Filters
 # ---------------------------------------------------------------------------
 def _apply_filters(history: RouteHistory) -> List[RouteRecord]:
-    all_records = history.store.all()
+    all_records = history.list_records()
     algorithms = sorted({record.algorithm for record in all_records})
     sources = sorted({record.source_name for record in all_records})
     destinations = sorted({record.destination_name for record in all_records})

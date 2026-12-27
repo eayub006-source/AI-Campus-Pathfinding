@@ -5,10 +5,11 @@ from __future__ import annotations
 import streamlit as st
 
 from analysis.route_analyzer import RouteAnalyzer
+from analysis.route_directions import format_directions
 from components.ui import approximate_layout_notice, metric_grid, page_header, render_map
 from core.campus_map import CampusMap
 from core.models import RouteResult
-from services.route_service import RouteService
+from services.route_service import RouteService, result_needs_replan
 
 ALGORITHM_INFO = {
     "BFS": "Breadth-First Search — fewest edges (unweighted baseline).",
@@ -28,6 +29,33 @@ def _swap_selection() -> None:
         st.session_state.goal,
         st.session_state.start,
     )
+
+
+def _replan_if_stale(
+    campus_map: CampusMap,
+    service: RouteService,
+    result: RouteResult,
+    start: str,
+    goal: str,
+    algorithm: str,
+) -> RouteResult | None:
+    """Recompute ``result`` when the request or environment has moved on.
+
+    Live replanning keeps the displayed route honest: changing the start,
+    destination, or algorithm in the selectors, or changing the environment
+    in the Simulator (even with its auto-recalculate option off), replaces
+    the cached route with a fresh one — or a clear no-route result —
+    instead of directions that no longer match the selections or that
+    travel over a now-blocked connection.
+    """
+    env_changed = st.session_state.get(
+        "env_generation", 0
+    ) != st.session_state.get("last_env_generation", 0)
+    if env_changed or result_needs_replan(
+        campus_map, result, start, goal, algorithm
+    ):
+        return service.compute_route(start, goal, algorithm)
+    return None
 
 
 def render_route_planner(campus_map: CampusMap, service: RouteService) -> None:
@@ -60,6 +88,9 @@ def render_route_planner(campus_map: CampusMap, service: RouteService) -> None:
     col_calc, col_swap, col_clear = st.columns([1.2, 1, 1])
     if col_calc.button("Calculate Route", type="primary", width="stretch"):
         st.session_state.last_result = service.compute_route(start, goal, algorithm)
+        st.session_state.last_env_generation = st.session_state.get(
+            "env_generation", 0
+        )
     col_swap.button(
         "Swap start / destination",
         width="stretch",
@@ -68,10 +99,26 @@ def render_route_planner(campus_map: CampusMap, service: RouteService) -> None:
     if col_clear.button("Clear route", width="stretch"):
         st.session_state.last_result = None
         st.session_state.previous_result = None
+        st.session_state.last_env_generation = st.session_state.get(
+            "env_generation", 0
+        )
 
     st.divider()
 
     result: RouteResult | None = st.session_state.get("last_result")
+    if result is not None:
+        replanned = _replan_if_stale(campus_map, service, result, start, goal, algorithm)
+        if replanned is not None:
+            st.session_state.previous_result = result
+            st.session_state.last_result = replanned
+            st.session_state.last_env_generation = st.session_state.get(
+                "env_generation", 0
+            )
+            result = replanned
+            st.info(
+                "Route recalculated automatically because the selections or "
+                "campus environment changed."
+            )
     if result is None:
         st.info("Choose a start and destination, then select **Calculate Route**.")
         render_map(
@@ -126,6 +173,21 @@ def _render_result(campus_map: CampusMap, result: RouteResult) -> None:
     with st.expander("Ordered locations", expanded=True):
         for index, node in enumerate(result.path, start=1):
             st.markdown(f"{index}. {campus_map.get_location(node).name}")
+
+    directions_text = format_directions(campus_map, result)
+    with st.expander("Step-by-step directions", expanded=False):
+        st.text(directions_text)
+        st.caption(
+            "Derived from the approximate campus layout — indicative "
+            "guidance, not surveyed turn-by-turn navigation."
+        )
+        st.download_button(
+            "Download directions (.txt)",
+            data=directions_text,
+            file_name="route_directions.txt",
+            mime="text/plain",
+            width="stretch",
+        )
 
     if result.message:
         st.caption(result.message)

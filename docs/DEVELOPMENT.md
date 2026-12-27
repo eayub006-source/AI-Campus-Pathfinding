@@ -261,6 +261,15 @@ The history backend is selected by `services/history_store.create_history_store(
    (default `data/route_history.db`; override with the environment variable of
    the same name).
 
+All backends share replace semantics: recording a record whose `search_id`
+already exists updates the stored row (SQLite `INSERT OR REPLACE`, PostgreSQL
+`ON CONFLICT ... DO UPDATE` over every column, in-memory replacement), so
+retries never create duplicates. PostgreSQL connections use a 5-second
+`connect_timeout` unless the URL sets its own. If a configured database is
+unavailable, startup falls back to in-memory storage, route calculation keeps
+working (recording failures are swallowed by the routing service), and the
+Route History / Analytics pages show a clear error instead of crashing.
+
 No credentials are stored in source. The PostgreSQL driver is optional:
 
 ```bash
