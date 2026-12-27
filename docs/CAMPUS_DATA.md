@@ -151,3 +151,7 @@ Cited per-location in the dataset (`source` fields) and in
 - Paths are inferred pedestrian links, not a surveyed footpath network.
 - Costs are approximate walking metres (distance × detour), not timed walks.
 - No indoor/multi-floor routing, opening hours, or accessibility attributes.
+- No real basemap: rendering is schematic. Multi-floor support and an
+  OSM/Leaflet basemap are designed (not implemented) in
+  [`MULTI_FLOOR_AND_REAL_MAP.md`](MULTI_FLOOR_AND_REAL_MAP.md), including
+  the verified data each would require.

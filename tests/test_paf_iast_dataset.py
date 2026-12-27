@@ -138,3 +138,48 @@ def test_invalid_confidence_and_latitude_rejected():
     errors = CampusMap.validate_data(base)
     assert any("confidence" in e for e in errors)
     assert any("latitude" in e for e in errors)
+
+
+def test_edge_costs_cover_straight_line_distance(real_map):
+    """Admissibility invariant: every edge cost >= straight-line distance.
+
+    This is what makes the Euclidean A* heuristic admissible (hence
+    optimal) on this dataset — the guarantee the Algorithm Lab's heuristic
+    comparison labels rely on. The builder enforces it at generation time
+    (`tools/build_campus_map.py --check`); this guards the shipped JSON.
+    """
+    import math
+
+    for conn in real_map.sorted_connections():
+        a = real_map.get_location(conn.source)
+        b = real_map.get_location(conn.destination)
+        straight = math.hypot(b.x - a.x, b.y - a.y)
+        assert conn.base_cost + 1e-9 >= straight, (conn.source, conn.destination)
+
+
+def test_lake_is_never_a_routing_neighbour(real_map):
+    """Context edges to Campus Lake must never enter the routable graph."""
+    for node_id in real_map.walkable_location_ids():
+        neighbour_ids = {nid for nid, _cost in real_map.neighbors(node_id)}
+        assert "campus_lake" not in neighbour_ids
+
+
+def test_every_location_has_provenance_and_valid_coordinates(real_map):
+    """Shipped locations carry finite coordinates and a named source."""
+    import math
+
+    for loc in real_map.locations.values():
+        assert math.isfinite(loc.x) and math.isfinite(loc.y)
+        assert loc.latitude is not None and -90.0 <= loc.latitude <= 90.0
+        assert loc.longitude is not None and -180.0 <= loc.longitude <= 180.0
+        assert loc.confidence in {"verified", "approximate"}
+        assert loc.source.strip(), loc.id
+
+
+def test_all_walkable_locations_are_offered_as_endpoints(real_map):
+    """Every walkable location is selectable; landmarks never are."""
+    from services.route_service import RouteService
+
+    offered = set(RouteService(real_map).location_names())
+    assert offered == set(real_map.walkable_location_ids())
+    assert "campus_lake" not in offered

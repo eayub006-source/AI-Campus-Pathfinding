@@ -252,8 +252,10 @@ AI-Campus-Pathfinding/
 │   ├── CAMPUS_DATA.md
 │   ├── ARCHITECTURE.md
 │   ├── ALGORITHMS.md
+│   ├── ALGORITHM_COMPARISON_AND_VISUALIZATION.md
 │   ├── INTERFACES.md
 │   ├── DEVELOPMENT.md
+│   ├── MULTI_FLOOR_AND_REAL_MAP.md
 │   └── CHANGELOG.md
 │
 ├── Dockerfile
