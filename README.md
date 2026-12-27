@@ -94,7 +94,10 @@ conditions.
   so this is user-selected, never automatic): only start, destination, route
   and landmark labels are drawn, while all markers and hover details remain.
 - **Route Planner** with start/destination/algorithm selection and a full
-  results panel (route, cost, edges, explored nodes, execution time).
+  results panel (route, cost, edges, explored nodes, execution time). The
+  route replans live: changing start, destination, or algorithm — or
+  blocking/congesting a connection in the Environment Simulator — refreshes
+  the cached route (or reports no route) instead of showing stale results.
 - **Route History** — every valid calculation is recorded with a unique ID,
   timestamp, environment snapshot, and metrics. Search, filter (algorithm,
   source, destination, date), inspect full paths, export CSV/JSON, and clear
@@ -104,7 +107,9 @@ conditions.
 - **Environment Simulator** — block/unblock connections, apply congestion,
   reset the environment, and recompute an existing route.
 - **Algorithm Lab** — an educational view explaining how each algorithm
-  explores the graph, with pseudocode and complexity notes for the viva.
+  explores the graph, with pseudocode and complexity notes for the viva,
+  plus A* heuristic experiments (Euclidean / Manhattan / scaled / zero)
+  labelled with their optimality guarantees.
 - **Algorithm Comparison & Visualization** — the Algorithm Lab runs BFS,
   Dijkstra, and A* side-by-side on the same scenario (path cost, path length,
   explored nodes, median execution time after a warm-up run) and can replay a search
@@ -113,6 +118,11 @@ conditions.
   Lab comparison and visualization runs are educational and ephemeral: they
   are **not** recorded in Route History or Analytics. The shared result
   interface is defined in `docs/INTERFACES.md`.
+- **Route directions** — each planned route comes with step-by-step
+  directions (per-leg approximate distance, cumulative distance, compass
+  direction, and turn cues) derived purely from graph data, plus a
+  `.txt` download. Bearings approximate the approximate layout; see
+  `docs/INTERFACES.md` §6.
 - **Robust validation** — invalid locations, duplicate IDs, missing endpoints,
   negative costs, malformed JSON, unreachable destinations, and identical
   start/destination are all handled without crashing.

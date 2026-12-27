@@ -431,3 +431,62 @@ def test_single_repeat_median_is_the_timed_value(sample_graph, monkeypatch):
         row = get_row(results, name)
         assert row["Median time (ms)"] == pytest.approx(7.5)
         assert row["Avg time (ms)"] == pytest.approx(7.5)
+
+
+def _heuristic_row(results, heuristic):
+    rows = results[results["Heuristic"] == heuristic]
+    assert len(rows) == 1
+    return rows.iloc[0]
+
+
+def test_heuristic_comparison_rows_and_guarantees(sample_graph):
+    results = ComparisonEngine(sample_graph).heuristic_comparison(
+        "S", "G", repeats=2
+    )
+    assert list(results["Heuristic"]) == [
+        "—",
+        "Euclidean (scale 1.0)",
+        "Zero (= Dijkstra)",
+        "Manhattan",
+        "Scaled Euclidean (×1.5)",
+    ]
+    dijkstra = _heuristic_row(results, "—")
+    assert dijkstra["Path cost"] == pytest.approx(10.0)
+    assert str(dijkstra["Optimal guarantee"]).startswith("Yes")
+
+    euclidean = _heuristic_row(results, "Euclidean (scale 1.0)")
+    assert euclidean["Path cost"] == pytest.approx(10.0)
+    assert str(euclidean["Optimal guarantee"]).startswith("Yes")
+
+    zero = _heuristic_row(results, "Zero (= Dijkstra)")
+    assert zero["Path cost"] == pytest.approx(10.0)
+    assert zero["Explored nodes"] == dijkstra["Explored nodes"]
+
+    for label in ("Manhattan", "Scaled Euclidean (×1.5)"):
+        row = _heuristic_row(results, label)
+        assert row["Found"]
+        assert row["Path cost"] >= 10.0 - 1e-9  # never beats the optimum
+        assert str(row["Optimal guarantee"]).startswith("No")
+
+
+def test_heuristic_comparison_on_real_map(real_map):
+    results = ComparisonEngine(real_map).heuristic_comparison(
+        "main_gate", "technology_park_fitp", repeats=1
+    )
+    dijkstra_cost = _heuristic_row(results, "—")["Path cost"]
+    assert dijkstra_cost == pytest.approx(1189.3)
+    for label in ("Euclidean (scale 1.0)", "Zero (= Dijkstra)"):
+        assert _heuristic_row(results, label)["Path cost"] == pytest.approx(1189.3)
+    for label in ("Manhattan", "Scaled Euclidean (×1.5)"):
+        row = _heuristic_row(results, label)
+        assert row["Found"]
+        assert row["Path cost"] >= 1189.3 - 1e-9
+
+
+def test_heuristic_comparison_validates_inputs(sample_graph, real_map):
+    with pytest.raises(ValueError, match="Unknown location"):
+        ComparisonEngine(sample_graph).heuristic_comparison("S", "nope")
+    with pytest.raises(ValueError, match="not walkable"):
+        ComparisonEngine(real_map).heuristic_comparison("campus_lake", "library")
+    with pytest.raises(ValueError, match="repeats must be at least 1"):
+        ComparisonEngine(sample_graph).heuristic_comparison("S", "G", repeats=0)

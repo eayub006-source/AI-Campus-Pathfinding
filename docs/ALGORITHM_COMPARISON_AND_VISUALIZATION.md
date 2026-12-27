@@ -132,6 +132,19 @@ Fairness is structural, not conventional:
 
 ---
 
+### B.4 Heuristic comparison
+
+`ComparisonEngine.heuristic_comparison(start, goal, repeats=5)` extends the
+experiment to A* heuristic choices on the same scenario and timing
+methodology: Dijkstra baseline, A* with Euclidean (scale 1.0), zero,
+Manhattan, and scaled-Euclidean (×1.5) heuristics. Rows add `Heuristic` and
+`Optimal guarantee` columns, which state honestly per configuration whether
+minimum cost is guaranteed (Euclidean scale 1.0 and zero yes; Manhattan and
+scaled > 1 **no** — see §C.3). The Algorithm Lab renders this table for the
+live-comparison endpoints (§E).
+
+---
+
 ## C. Algorithm Characteristics
 
 All three finders share the `Pathfinder` contract: validate endpoints

@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+
 ## [Unreleased]
+
 
 ### Fixed (persistence hardening)
 - PostgreSQL upserts now replace the whole row on `search_id` conflict
@@ -18,6 +20,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   store failures as `RouteHistoryError`, and the Route History / Analytics
   pages display a clear error instead of crashing when the database is
   unavailable. Routing itself never depends on history availability.
+
+### Fixed (live replanning)
+- Changing the Route Planner's start, destination, or algorithm (including
+  Swap), or returning to the planner after a simulator environment change,
+  now replans automatically instead of displaying the previous cached route.
+  `result_needs_replan()` / `path_is_valid()` in `services/route_service.py`
+  detect selection changes and blocked legs; an environment-generation stamp
+  catches simulator changes made with auto-recalculate off.
+
+### Added (route directions)
+- `analysis/route_directions.py` builds structured step-by-step directions
+  (per-leg and cumulative distances, compass bearings, turn cues, congestion
+  annotations) from graph data only; the Route Planner renders them with a
+  `.txt` download. Bearings approximate the approximate campus layout.
+
+### Added (heuristic comparison)
+- `AStarPathfinder` now supports `heuristic_kind` (`euclidean` / `manhattan`
+  / `zero`) alongside `heuristic_scale`; `ComparisonEngine.heuristic_comparison()`
+  compares Dijkstra against four A* configurations with per-row
+  optimality-guarantee labels, rendered live in the Algorithm Lab. Manhattan
+  and scaled (>1.0) configurations are explicitly labelled as not guaranteed
+  optimal.
+
 
 ### Changed (comparison benchmarking)
 - `ComparisonEngine` now performs one untimed warm-up run per algorithm,
