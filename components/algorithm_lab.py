@@ -152,6 +152,48 @@ def _render_live_comparison(campus_map) -> None:
     )
 
 
+def _render_heuristic_comparison(campus_map) -> None:
+    """Run the A* heuristic experiments for the live-comparison endpoints."""
+    st.markdown("**Heuristic experiments (A*)**")
+    ids = walkable_location_ids(campus_map)
+    start = st.session_state.get("lab_start", ids[0])
+    goal = st.session_state.get("lab_goal", ids[-1])
+    start_name = campus_map.get_location(start).name
+    goal_name = campus_map.get_location(goal).name
+    st.caption(
+        f"Same scenario as the live comparison above: **{start_name} → "
+        f"{goal_name}**, same map and environment (including any simulator "
+        "changes), same warm-up + repeated-timing methodology."
+    )
+
+    table = ComparisonEngine(campus_map).heuristic_comparison(start, goal)
+    st.dataframe(table, hide_index=True)
+
+    st.markdown(
+        "A heuristic is **admissible** if it never overestimates the true "
+        "remaining cost — admissible A* is guaranteed to return a "
+        "minimum-cost route. It is **consistent** if every step's estimate "
+        "changes by at most that step's cost; consistency additionally "
+        "guarantees each node is expanded optimally the first time.\n\n"
+        "- **Euclidean (scale 1.0)** — admissible (and consistent) on this "
+        "dataset because every edge cost is at least the straight-line "
+        "distance: guaranteed minimum cost, usually with fewer expansions "
+        "than Dijkstra.\n"
+        "- **Zero** — `h(n) = 0` for every node: A* becomes Dijkstra.\n"
+        "- **Manhattan** — `|dx| + |dy|` can overestimate wherever a "
+        "diagonal shortcut exists, so it is **not** guaranteed optimal "
+        "here (it may still find the optimum on a given scenario).\n"
+        "- **Scaled Euclidean (×1.5)** — greedier: typically explores "
+        "fewer nodes, but scale > 1 can overestimate, so the result is "
+        "**not guaranteed** minimum-cost and is labelled as such above."
+    )
+    st.caption(
+        "Median time (ms) is the primary timing metric (one warm-up run "
+        "plus 5 timed repeats each); times are indicative only. Lab runs "
+        "are not saved to Route History."
+    )
+
+
 def render_algorithm_lab(campus_map) -> None:
     page_header(
         "Algorithm Lab",
@@ -208,6 +250,9 @@ def render_algorithm_lab(campus_map) -> None:
         )
 
         _render_live_comparison(campus_map)
+
+        st.divider()
+        _render_heuristic_comparison(campus_map)
 
     with tabs[4]:
         render_visualizer(campus_map)
