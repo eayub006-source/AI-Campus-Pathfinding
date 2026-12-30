@@ -169,7 +169,9 @@ class RouteRecord:
             try:
                 datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
             except ValueError:
-                errors.append(f"'timestamp' is not a valid ISO-8601 value: {timestamp!r}")
+                errors.append(
+                    f"'timestamp' is not a valid ISO-8601 value: {timestamp!r}"
+                )
 
         algorithm = _get("algorithm")
         if not isinstance(algorithm, str) or not algorithm.strip():
@@ -184,7 +186,9 @@ class RouteRecord:
         found = bool(_get("found", "success", default=False))
 
         path = _get("path", default=[])
-        if not isinstance(path, list) or not all(isinstance(node, str) for node in path):
+        if not isinstance(path, list) or not all(
+            isinstance(node, str) for node in path
+        ):
             errors.append("'path' must be a list of location ids")
             path = []
 
@@ -201,7 +205,9 @@ class RouteRecord:
             "total_cost": _get("total_cost", default=0.0),
             "edge_count": _get("edge_count", default=0),
             "explored_nodes": _get("explored_nodes", default=0),
-            "execution_time_ms": _get("execution_time_ms", "execution_time", default=0.0),
+            "execution_time_ms": _get(
+                "execution_time_ms", "execution_time", default=0.0
+            ),
         }
         cleaned: Dict[str, float] = {}
         for key, value in numeric_fields.items():
@@ -253,17 +259,21 @@ class RouteRecord:
         if not query:
             return True
         needle = query.casefold().replace("_", " ")
-        haystack = " ".join(
-            [
-                self.algorithm,
-                self.source_name,
-                self.source_id,
-                self.destination_name,
-                self.destination_id,
-                " ".join(self.path_names),
-                self.message,
-            ]
-        ).casefold().replace("_", " ")
+        haystack = (
+            " ".join(
+                [
+                    self.algorithm,
+                    self.source_name,
+                    self.source_id,
+                    self.destination_name,
+                    self.destination_id,
+                    " ".join(self.path_names),
+                    self.message,
+                ]
+            )
+            .casefold()
+            .replace("_", " ")
+        )
         return needle in haystack
 
     def to_json(self) -> str:

@@ -136,7 +136,9 @@ def _render_live_comparison(campus_map) -> None:
         return campus_map.get_location(location_id).name
 
     start = st.selectbox("Start", ids, format_func=name_of, key="lab_start")
-    goal = st.selectbox("Destination", ids, index=1, format_func=name_of, key="lab_goal")
+    goal = st.selectbox(
+        "Destination", ids, index=1, format_func=name_of, key="lab_goal"
+    )
 
     table = ComparisonEngine(campus_map).run(start, goal)
     st.dataframe(table, hide_index=True)
@@ -207,7 +209,7 @@ def render_algorithm_lab(campus_map) -> None:
     )
 
     tabs = st.tabs(["BFS", "Dijkstra", "A*", "Comparison", "Visualize"])
-    for tab, name in zip(tabs, ["BFS", "Dijkstra", "A*"]):
+    for tab, name in zip(tabs, ["BFS", "Dijkstra", "A*"], strict=False):
         with tab:
             info = EXPLANATIONS[name]
             st.markdown(info["summary"])
@@ -228,7 +230,10 @@ def render_algorithm_lab(campus_map) -> None:
                         "Algorithm": name,
                         "Optimizes": EXPLANATIONS[name]["objective"],
                         "Edge weights": EXPLANATIONS[name]["weights"],
-                        "Time": EXPLANATIONS[name]["complexity"].split("·")[0].replace("Time", "").strip(),
+                        "Time": EXPLANATIONS[name]["complexity"]
+                        .split("·")[0]
+                        .replace("Time", "")
+                        .strip(),
                     }
                     for name in ["BFS", "Dijkstra", "A*"]
                 ]

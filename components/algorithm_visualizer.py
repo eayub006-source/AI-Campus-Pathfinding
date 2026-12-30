@@ -45,10 +45,22 @@ def draw_graph(campus_map, explored, current, path, compact_labels=False):
         else:
             colour = "lightgray"
         ax.scatter(place.x, place.y, s=260, color=colour, edgecolors="black", zorder=3)
-        if compact_labels and node not in explored and node != current and node not in (path or []):
+        if (
+            compact_labels
+            and node not in explored
+            and node != current
+            and node not in (path or [])
+        ):
             continue  # compact mode: marker remains, number text omitted
-        ax.text(place.x, place.y, str(number), ha="center", va="center",
-                fontsize=8, zorder=4)
+        ax.text(
+            place.x,
+            place.y,
+            str(number),
+            ha="center",
+            va="center",
+            fontsize=8,
+            zorder=4,
+        )
 
     ax.set_aspect("equal")
     ax.axis("off")
@@ -102,14 +114,18 @@ def render_visualizer(campus_map):
 
     st.markdown(f"**Step {step} of {total}: exploring {label(current)}**")
     if name == "BFS":
-        st.write("BFS takes the oldest node in its queue, so it spreads level by level.")
+        st.write(
+            "BFS takes the oldest node in its queue, so it spreads level by level."
+        )
     elif name == "Dijkstra":
         g = finder.best_cost[current]
         st.write(f"Dijkstra takes the cheapest node so far: g(n) = {g:.1f}")
     else:
         g = finder.best_cost[current]
         h = finder.heuristic(current, goal)
-        st.write(f"A* takes the lowest f(n) = g(n) + h(n) = {g:.1f} + {h:.1f} = {g + h:.1f}")
+        st.write(
+            f"A* takes the lowest f(n) = g(n) + h(n) = {g:.1f} + {h:.1f} = {g + h:.1f}"
+        )
 
     if finished and result.found:
         st.success("Route: " + " → ".join(label(node) for node in result.path))

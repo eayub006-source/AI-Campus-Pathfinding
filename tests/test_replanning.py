@@ -57,9 +57,7 @@ def test_unknown_node_in_path_needs_replan(sample_graph):
 def test_unreachable_result_replans_only_on_input_change(disconnected_graph):
     result = _dijkstra(disconnected_graph)
     assert not result.found
-    assert not result_needs_replan(
-        disconnected_graph, result, "S", "G", "Dijkstra"
-    )
+    assert not result_needs_replan(disconnected_graph, result, "S", "G", "Dijkstra")
     assert result_needs_replan(disconnected_graph, result, "S", "B", "Dijkstra")
 
 

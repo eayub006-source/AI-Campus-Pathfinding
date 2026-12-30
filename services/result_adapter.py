@@ -36,9 +36,7 @@ def normalize_standard_dict(data: Dict[str, Any]) -> Dict[str, Any]:
         "destination": str(data.get("destination", data.get("goal", ""))),
         "path": path,
         "total_cost": float(data.get("total_cost", 0.0) or 0.0),
-        "edge_count": int(
-            data.get("edge_count", max(0, len(path) - 1)) or 0
-        ),
+        "edge_count": int(data.get("edge_count", max(0, len(path) - 1)) or 0),
         "explored_nodes": int(data.get("explored_nodes", 0) or 0),
         "execution_time_ms": float(
             data.get("execution_time_ms", data.get("execution_time", 0.0)) or 0.0

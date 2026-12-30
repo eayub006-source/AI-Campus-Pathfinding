@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-
 import pytest
 
 from core.campus_map import CampusMap, CampusMapError
@@ -55,21 +53,21 @@ def _valid_data():
 @pytest.mark.parametrize(
     "mutate, expected",
     [
-        (lambda d: d["locations"].append({"id": "a", "name": "Dup", "x": 0, "y": 0}),
-         "duplicate location id"),
-        (lambda d: d["connections"][0].update({"source": "zzz"}),
-         "unknown location"),
-        (lambda d: d["connections"][0].update({"base_cost": -1.0}),
-         "non-negative"),
-        (lambda d: d["connections"][0].update({"status": "weird"}),
-         "status"),
-        (lambda d: d.update({"locations": []}),
-         "non-empty"),
-        (lambda d: d["connections"].append(
-            {"source": "a", "destination": "b", "base_cost": 2.0}),
-         "duplicate connection"),
-        (lambda d: d["meta"].update({"directed": True}),
-         "undirected"),
+        (
+            lambda d: d["locations"].append({"id": "a", "name": "Dup", "x": 0, "y": 0}),
+            "duplicate location id",
+        ),
+        (lambda d: d["connections"][0].update({"source": "zzz"}), "unknown location"),
+        (lambda d: d["connections"][0].update({"base_cost": -1.0}), "non-negative"),
+        (lambda d: d["connections"][0].update({"status": "weird"}), "status"),
+        (lambda d: d.update({"locations": []}), "non-empty"),
+        (
+            lambda d: d["connections"].append(
+                {"source": "a", "destination": "b", "base_cost": 2.0}
+            ),
+            "duplicate connection",
+        ),
+        (lambda d: d["meta"].update({"directed": True}), "undirected"),
     ],
 )
 def test_invalid_data_is_rejected(mutate, expected):

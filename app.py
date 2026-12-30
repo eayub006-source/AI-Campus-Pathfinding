@@ -52,7 +52,9 @@ def _init_state() -> None:
     st.session_state.start = ids[0]
     # Prefer a meaningful default destination when it exists (non-walkable
     # landmarks are never offered as endpoints).
-    st.session_state.goal = "library" if "library" in ids else (ids[1] if len(ids) > 1 else ids[0])
+    st.session_state.goal = (
+        "library" if "library" in ids else (ids[1] if len(ids) > 1 else ids[0])
+    )
     st.session_state.algorithm = config.DEFAULT_ALGORITHM
     st.session_state.last_result = None
     st.session_state.previous_result = None
@@ -173,7 +175,9 @@ def _render_campus_map_page(campus_map: CampusMap) -> None:
         "status. Use the **Route Planner** to highlight a route, or the "
         "**Environment Simulator** to change the map."
     )
-    render_map(campus_map, title="PAF-IAST Campus Map (approximate)", key="campus_map_page")
+    render_map(
+        campus_map, title="PAF-IAST Campus Map (approximate)", key="campus_map_page"
+    )
 
 
 main()

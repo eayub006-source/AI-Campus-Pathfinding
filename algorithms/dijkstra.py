@@ -15,7 +15,6 @@ import heapq
 import time
 from typing import Dict, List, Tuple
 
-from core.campus_map import CampusMap
 from core.models import RouteResult
 from core.pathfinder import Pathfinder
 

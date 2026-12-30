@@ -10,6 +10,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (production hardening)
+- Honest persistence outcomes: route searches now report Saved / Not
+  saved / Not recorded instead of claiming every route was recorded.
+  Database errors shown to users are generic (exception types are logged
+  server-side without credentials), and routing never depends on history
+  availability. `search_id` idempotent upserts are unchanged.
+- Database-side pagination, filtering, search, ordering, and facets for
+  Route History across PostgreSQL, SQLite, and in-memory backends alike;
+  CSV/JSON export still covers all filtered records.
+- `tools/verify_algorithms.py` + `docs/ALGORITHM_VERIFICATION.md`:
+  exhaustive verification of all 756 ordered location pairs against
+  independent Bellman-Ford/BFS oracles, including heuristic
+  admissibility/consistency and blocked/congested behaviour.
+
+### Changed (reproducibility and CI quality)
+- Dependencies pinned in `requirements.txt` with a full lockfile
+  (`requirements.lock.txt`, Python 3.11, verified end-to-end from a
+  clean install).
+- CI now runs Ruff lint + format check, Bandit, `pip-audit` (one
+  documented Pillow ignore — see the workflow), and the full test suite
+  with a 90% coverage floor. Ruff formatting applied tree-wide; genuine
+  findings fixed instead of suppressed (including a Python <3.12
+  f-string `SyntaxError` in the dataset builder tool).
+
+### Added (database operations documentation)
+- `docs/NEON_SETUP.md`: least-privilege app role, backup/recovery
+  (in-app exports, Neon branches, point-in-time restore, `pg_dump`),
+  and manual verification steps for schema/indexes and TLS.
+
 ### Added (campus/multi-floor readiness)
 - Dataset invariant tests: edge-cost admissibility for the Euclidean
   heuristic, Campus Lake never a routing neighbour, per-location

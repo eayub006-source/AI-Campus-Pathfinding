@@ -69,9 +69,7 @@ class CampusMap:
         """Build a map from a raw dictionary, validating it first."""
         errors = cls.validate_data(data)
         if errors:
-            raise CampusMapError(
-                "Invalid campus map data:\n- " + "\n- ".join(errors)
-            )
+            raise CampusMapError("Invalid campus map data:\n- " + "\n- ".join(errors))
         meta = data.get("meta", {}) or {}
         locations = [Location.from_dict(item) for item in data["locations"]]
         connections = [Connection.from_dict(item) for item in data["connections"]]
@@ -184,9 +182,7 @@ class CampusMap:
                 if not CampusMap._is_number(value):
                     errors.append(f"{where}: {axis!r} must be a finite number")
                 elif not low <= float(value) <= high:
-                    errors.append(
-                        f"{where}: {axis!r} must be between {low} and {high}"
-                    )
+                    errors.append(f"{where}: {axis!r} must be between {low} and {high}")
 
         raw_connections = data.get("connections")
         if not isinstance(raw_connections, list) or not raw_connections:

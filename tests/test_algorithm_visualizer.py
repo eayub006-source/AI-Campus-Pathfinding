@@ -51,7 +51,7 @@ def _close_figures():
 
 def _uses_connection(path, a, b) -> bool:
     """True if ``a``-``b`` appears as consecutive nodes in ``path`` (either way)."""
-    return any({x, y} == {a, b} for x, y in zip(path, path[1:]))
+    return any({x, y} == {a, b} for x, y in zip(path, path[1:], strict=False))
 
 
 # ---------------------------------------------------------------------------
@@ -194,7 +194,7 @@ def test_real_map_astar_explores_no_more_than_dijkstra(real_map):
 def _line_between(ax, p1, p2):
     wanted = {tuple(p1), tuple(p2)}
     for line in ax.get_lines():
-        points = list(zip(line.get_xdata(), line.get_ydata()))
+        points = list(zip(line.get_xdata(), line.get_ydata(), strict=True))
         if len(points) == 2 and set(points) == wanted:
             return line
     raise AssertionError(f"no edge line between {p1} and {p2}")
@@ -228,7 +228,7 @@ def test_draw_graph_excludes_campus_lake_edges(real_map):
     assert len(ax.get_lines()) == expected_edges
     lake = real_map.get_location("campus_lake")
     for line in ax.get_lines():
-        points = list(zip(line.get_xdata(), line.get_ydata()))
+        points = list(zip(line.get_xdata(), line.get_ydata(), strict=True))
         assert (lake.x, lake.y) not in points
     assert [t.get_text() for t in ax.texts] == [
         str(n) for n in range(1, len(walkable_ids) + 1)
@@ -261,10 +261,10 @@ def test_draw_graph_node_colour_states(sample_graph):
     # One scatter collection per node, in walkable-id order [S, A, B, G].
     colours = [_hex(c.get_facecolor()[0]) for c in ax.collections]
     assert colours == [
-        _hex("orange"),       # S: explored
+        _hex("orange"),  # S: explored
         _hex("deepskyblue"),  # A: current
-        _hex("lightgray"),    # B: unexplored
-        _hex("lightgray"),    # G: unexplored
+        _hex("lightgray"),  # B: unexplored
+        _hex("lightgray"),  # G: unexplored
     ]
 
 
@@ -296,13 +296,13 @@ def test_draw_graph_compact_labels_only_number_relevant_nodes(sample_graph):
 
 def test_draw_graph_final_path_overlay(sample_graph):
     fig = draw_graph(sample_graph, explored=set(), current=None, path=[])
-    assert all(l.get_linewidth() != 3 for l in fig.axes[0].get_lines())
+    assert all(line.get_linewidth() != 3 for line in fig.axes[0].get_lines())
 
     fig = draw_graph(
         sample_graph, explored=set(), current=None, path=["S", "A", "B", "G"]
     )
     ax = fig.axes[0]
-    path_lines = [l for l in ax.get_lines() if l.get_linewidth() == 3]
+    path_lines = [line for line in ax.get_lines() if line.get_linewidth() == 3]
     assert len(path_lines) == 1
     assert _hex(path_lines[0].get_color()) == _hex("green")
     assert len(list(path_lines[0].get_xdata())) == 4
@@ -353,18 +353,14 @@ def _step_slider(at: AppTest, algo: str, start: str, goal: str):
 @pytest.mark.parametrize("algo,total", [("BFS", 26), ("Dijkstra", 28), ("A*", 16)])
 def test_visualizer_renders_for_each_algorithm(algo, total):
     """Main Gate -> FITP explored counts are pinned by the fixed dataset."""
-    at = _open_visualizer(
-        _new_app(), algo=algo, start=MAIN_GATE, goal=FITP
-    )
+    at = _open_visualizer(_new_app(), algo=algo, start=MAIN_GATE, goal=FITP)
     slider = _step_slider(at, algo, MAIN_GATE, FITP)
     assert slider.max == total
     assert f"Step 1 of {total}" in _all_text(at)
 
 
 def test_slider_to_final_step_shows_route(real_map):
-    at = _open_visualizer(
-        _new_app(), algo="A*", start=MAIN_GATE, goal=FITP
-    )
+    at = _open_visualizer(_new_app(), algo="A*", start=MAIN_GATE, goal=FITP)
     slider = _step_slider(at, "A*", MAIN_GATE, FITP)
     slider.set_value(slider.max)
     at.run()
@@ -390,9 +386,7 @@ def test_astar_step_text_shows_f():
 
 
 def test_identical_start_goal_shows_info_without_slider():
-    at = _open_visualizer(
-        _new_app(), algo="BFS", start="library", goal="library"
-    )
+    at = _open_visualizer(_new_app(), algo="BFS", start="library", goal="library")
     infos = [el.value or "" for el in at.info]
     assert any("nothing to search" in text for text in infos)
     assert not [s for s in at.slider if str(s.key).startswith("vis_step")]

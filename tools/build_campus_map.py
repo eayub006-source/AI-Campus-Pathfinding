@@ -65,8 +65,7 @@ BUILDING_CLEARANCE_M = 30.0
 
 #: Named sources, cited in docs/CAMPUS_DATA.md and in the dataset meta.
 SOURCES = [
-    "paf-iast.edu.pk (About, Faculties, Research Centers, BIC, ORIC, "
-    "admissions, news)",
+    "paf-iast.edu.pk (About, Faculties, Research Centers, BIC, ORIC, admissions, news)",
     "stza.gov.pk/paf-iast/ (Special Technology Zone profile)",
     "Wikipedia / HEC institution profile (campus coordinate)",
     "OpenStreetMap via Overpass API (Mang Lake, Mang Road, Khanpur Road)",
@@ -105,92 +104,298 @@ META = {
 # ---------------------------------------------------------------------------
 # (id, name, category, x, y, confidence, source, description)
 NODES: List[Tuple] = [
-    ("main_gate", "Main Gate", "entrance", -390, -120, "approximate",
-     "paf-iast.edu.pk address (Khanpur Road, Mang)",
-     "Primary entrance from Khanpur Road."),
-    ("parking_area", "Parking Area", "parking", -330, -230, "approximate",
-     "STZA PAF-IAST zone page (parking facilities)",
-     "Visitor and staff parking."),
-    ("transport_office", "Transport Office", "services", -350, -30,
-     "approximate", "paf-iast.edu.pk admissions page (transport contact)",
-     "Campus transport desk."),
-    ("admin_block", "Administration Block", "admin", -260, -110, "approximate",
-     "paf-iast.edu.pk BIC contact (Admin Block, Mang Haripur)",
-     "University administration offices."),
-    ("admissions_block", "Admissions Block", "admin", -280, 20, "approximate",
-     "paf-iast.edu.pk admissions office", "Admissions and student records."),
-    ("smart_classroom_complex", "Smart Classroom Complex", "academic", -180,
-     -140, "approximate", "paf-iast.edu.pk (smart classrooms)",
-     "Interactive smart classrooms."),
-    ("fcaad_block",
-     "Faculty of Computing, Art, Architecture & Design (FCAAD)", "academic",
-     -140, -260, "approximate", "paf-iast.edu.pk faculties",
-     "Computing and design faculty."),
-    ("fest_block",
-     "Faculty of Engineering, Sciences & Technology (FEST)", "academic",
-     -120, -40, "approximate", "paf-iast.edu.pk faculties",
-     "Engineering and sciences faculty."),
-    ("fls_block", "Faculty of Life Sciences (FLS)", "academic", -170, 110,
-     "approximate", "paf-iast.edu.pk faculties", "Life sciences faculty."),
-    ("fms2_block", "Faculty of Management & Social Sciences (FMS2)", "academic",
-     -30, 60, "approximate", "paf-iast.edu.pk faculties",
-     "Management and social sciences."),
-    ("library", "Library", "academic", -60, -120, "approximate",
-     "paf-iast.edu.pk / Wikipedia (library with group cubicles)",
-     "Central library and reading rooms."),
-    ("auditorium", "Auditorium", "event", 40, -350, "approximate",
-     "paf-iast.edu.pk / Wikipedia (auditoriums)",
-     "Large events and presentations."),
-    ("data_center_hpc", "Data Center & HPC Facility", "research", 60, 240,
-     "approximate", "paf-iast.edu.pk news (Data Center and HPC facility)",
-     "Data center and high-performance computing."),
-    ("campus_lake", "Campus Lake", "landmark", 127, -172, "verified",
-     "OSM 'Mang Lake' 33.90715, 72.91894; paf-iast.edu.pk ('natural lake in "
-     "the middle of the campus')",
-     "Natural spring-fed lake at the centre of campus. Landmark only: not a "
-     "traversable route node."),
-    ("sino_pak_ai_center", "Sino-Pak Center for Artificial Intelligence",
-     "research", 240, 40, "approximate", "paf-iast.edu.pk research centers",
-     "Artificial intelligence research centre."),
-    ("oric",
-     "Office of Research, Innovation & Commercialization (ORIC)", "research",
-     300, -80, "approximate", "paf-iast.edu.pk ORIC",
-     "Research commercialisation office."),
-    ("c_transport_railway",
-     "Center of Excellence in Transportation / Railway Engineering (COETRE)",
-     "research", 400, 60, "approximate", "paf-iast.edu.pk COETRE",
-     "Transportation and railway engineering centre."),
-    ("c_mineral_resource", "Mineral Resource Engineering Center", "research",
-     420, 200, "approximate", "paf-iast.edu.pk research centers",
-     "Mineral resource engineering research."),
-    ("c_agriculture_food", "Agriculture & Food Technologies Center", "research",
-     280, 240, "approximate", "paf-iast.edu.pk research centers",
-     "Agriculture and food technologies research."),
-    ("technology_park_fitp",
-     "Faculty Innovation & Technology Park (FITP)", "innovation", 560, -80,
-     "approximate", "paf-iast.edu.pk / STZA",
-     "Technology park and special technology zone."),
-    ("business_incubation_center", "Business Incubation Center (BIC)",
-     "innovation", 480, -240, "approximate", "paf-iast.edu.pk BIC",
-     "Startup incubation centre."),
-    ("badminton_volleyball_courts", "Badminton & Volleyball Courts", "sports",
-     -120, -350, "approximate", "Wikipedia / paf-iast.edu.pk campus life",
-     "Badminton and volleyball courts."),
-    ("cricket_ground", "Cricket Ground", "sports", 200, -390, "approximate",
-     "Wikipedia / paf-iast.edu.pk campus life", "Cricket ground."),
-    ("football_ground", "Football Ground", "sports", 380, -390, "approximate",
-     "Wikipedia / paf-iast.edu.pk campus life", "Football ground."),
-    ("jogging_track", "Jogging Track", "sports", 520, -390, "approximate",
-     "Wikipedia / paf-iast.edu.pk campus life",
-     "Running track spur in the sports zone."),
-    ("dining_hall", "Dining Hall", "dining", -70, 240, "approximate",
-     "paf-iast.edu.pk (dining halls)", "Student dining facility."),
-    ("boys_hostel", "Boys Hostel", "residential", 140, 320, "approximate",
-     "paf-iast.edu.pk / Wikipedia (hostels)", "Male student residence."),
-    ("girls_hostel", "Girls Hostel", "residential", -140, 320, "approximate",
-     "paf-iast.edu.pk / Wikipedia (hostels)", "Female student residence."),
-    ("cafeteria", "Cafeteria", "dining", -240, -290, "approximate",
-     "STZA PAF-IAST (cafeteria / dining)", "Food and beverage outlet."),
+    (
+        "main_gate",
+        "Main Gate",
+        "entrance",
+        -390,
+        -120,
+        "approximate",
+        "paf-iast.edu.pk address (Khanpur Road, Mang)",
+        "Primary entrance from Khanpur Road.",
+    ),
+    (
+        "parking_area",
+        "Parking Area",
+        "parking",
+        -330,
+        -230,
+        "approximate",
+        "STZA PAF-IAST zone page (parking facilities)",
+        "Visitor and staff parking.",
+    ),
+    (
+        "transport_office",
+        "Transport Office",
+        "services",
+        -350,
+        -30,
+        "approximate",
+        "paf-iast.edu.pk admissions page (transport contact)",
+        "Campus transport desk.",
+    ),
+    (
+        "admin_block",
+        "Administration Block",
+        "admin",
+        -260,
+        -110,
+        "approximate",
+        "paf-iast.edu.pk BIC contact (Admin Block, Mang Haripur)",
+        "University administration offices.",
+    ),
+    (
+        "admissions_block",
+        "Admissions Block",
+        "admin",
+        -280,
+        20,
+        "approximate",
+        "paf-iast.edu.pk admissions office",
+        "Admissions and student records.",
+    ),
+    (
+        "smart_classroom_complex",
+        "Smart Classroom Complex",
+        "academic",
+        -180,
+        -140,
+        "approximate",
+        "paf-iast.edu.pk (smart classrooms)",
+        "Interactive smart classrooms.",
+    ),
+    (
+        "fcaad_block",
+        "Faculty of Computing, Art, Architecture & Design (FCAAD)",
+        "academic",
+        -140,
+        -260,
+        "approximate",
+        "paf-iast.edu.pk faculties",
+        "Computing and design faculty.",
+    ),
+    (
+        "fest_block",
+        "Faculty of Engineering, Sciences & Technology (FEST)",
+        "academic",
+        -120,
+        -40,
+        "approximate",
+        "paf-iast.edu.pk faculties",
+        "Engineering and sciences faculty.",
+    ),
+    (
+        "fls_block",
+        "Faculty of Life Sciences (FLS)",
+        "academic",
+        -170,
+        110,
+        "approximate",
+        "paf-iast.edu.pk faculties",
+        "Life sciences faculty.",
+    ),
+    (
+        "fms2_block",
+        "Faculty of Management & Social Sciences (FMS2)",
+        "academic",
+        -30,
+        60,
+        "approximate",
+        "paf-iast.edu.pk faculties",
+        "Management and social sciences.",
+    ),
+    (
+        "library",
+        "Library",
+        "academic",
+        -60,
+        -120,
+        "approximate",
+        "paf-iast.edu.pk / Wikipedia (library with group cubicles)",
+        "Central library and reading rooms.",
+    ),
+    (
+        "auditorium",
+        "Auditorium",
+        "event",
+        40,
+        -350,
+        "approximate",
+        "paf-iast.edu.pk / Wikipedia (auditoriums)",
+        "Large events and presentations.",
+    ),
+    (
+        "data_center_hpc",
+        "Data Center & HPC Facility",
+        "research",
+        60,
+        240,
+        "approximate",
+        "paf-iast.edu.pk news (Data Center and HPC facility)",
+        "Data center and high-performance computing.",
+    ),
+    (
+        "campus_lake",
+        "Campus Lake",
+        "landmark",
+        127,
+        -172,
+        "verified",
+        "OSM 'Mang Lake' 33.90715, 72.91894; paf-iast.edu.pk ('natural lake in "
+        "the middle of the campus')",
+        "Natural spring-fed lake at the centre of campus. Landmark only: not a "
+        "traversable route node.",
+    ),
+    (
+        "sino_pak_ai_center",
+        "Sino-Pak Center for Artificial Intelligence",
+        "research",
+        240,
+        40,
+        "approximate",
+        "paf-iast.edu.pk research centers",
+        "Artificial intelligence research centre.",
+    ),
+    (
+        "oric",
+        "Office of Research, Innovation & Commercialization (ORIC)",
+        "research",
+        300,
+        -80,
+        "approximate",
+        "paf-iast.edu.pk ORIC",
+        "Research commercialisation office.",
+    ),
+    (
+        "c_transport_railway",
+        "Center of Excellence in Transportation / Railway Engineering (COETRE)",
+        "research",
+        400,
+        60,
+        "approximate",
+        "paf-iast.edu.pk COETRE",
+        "Transportation and railway engineering centre.",
+    ),
+    (
+        "c_mineral_resource",
+        "Mineral Resource Engineering Center",
+        "research",
+        420,
+        200,
+        "approximate",
+        "paf-iast.edu.pk research centers",
+        "Mineral resource engineering research.",
+    ),
+    (
+        "c_agriculture_food",
+        "Agriculture & Food Technologies Center",
+        "research",
+        280,
+        240,
+        "approximate",
+        "paf-iast.edu.pk research centers",
+        "Agriculture and food technologies research.",
+    ),
+    (
+        "technology_park_fitp",
+        "Faculty Innovation & Technology Park (FITP)",
+        "innovation",
+        560,
+        -80,
+        "approximate",
+        "paf-iast.edu.pk / STZA",
+        "Technology park and special technology zone.",
+    ),
+    (
+        "business_incubation_center",
+        "Business Incubation Center (BIC)",
+        "innovation",
+        480,
+        -240,
+        "approximate",
+        "paf-iast.edu.pk BIC",
+        "Startup incubation centre.",
+    ),
+    (
+        "badminton_volleyball_courts",
+        "Badminton & Volleyball Courts",
+        "sports",
+        -120,
+        -350,
+        "approximate",
+        "Wikipedia / paf-iast.edu.pk campus life",
+        "Badminton and volleyball courts.",
+    ),
+    (
+        "cricket_ground",
+        "Cricket Ground",
+        "sports",
+        200,
+        -390,
+        "approximate",
+        "Wikipedia / paf-iast.edu.pk campus life",
+        "Cricket ground.",
+    ),
+    (
+        "football_ground",
+        "Football Ground",
+        "sports",
+        380,
+        -390,
+        "approximate",
+        "Wikipedia / paf-iast.edu.pk campus life",
+        "Football ground.",
+    ),
+    (
+        "jogging_track",
+        "Jogging Track",
+        "sports",
+        520,
+        -390,
+        "approximate",
+        "Wikipedia / paf-iast.edu.pk campus life",
+        "Running track spur in the sports zone.",
+    ),
+    (
+        "dining_hall",
+        "Dining Hall",
+        "dining",
+        -70,
+        240,
+        "approximate",
+        "paf-iast.edu.pk (dining halls)",
+        "Student dining facility.",
+    ),
+    (
+        "boys_hostel",
+        "Boys Hostel",
+        "residential",
+        140,
+        320,
+        "approximate",
+        "paf-iast.edu.pk / Wikipedia (hostels)",
+        "Male student residence.",
+    ),
+    (
+        "girls_hostel",
+        "Girls Hostel",
+        "residential",
+        -140,
+        320,
+        "approximate",
+        "paf-iast.edu.pk / Wikipedia (hostels)",
+        "Female student residence.",
+    ),
+    (
+        "cafeteria",
+        "Cafeteria",
+        "dining",
+        -240,
+        -290,
+        "approximate",
+        "STZA PAF-IAST (cafeteria / dining)",
+        "Food and beverage outlet.",
+    ),
 ]
 
 # ---------------------------------------------------------------------------
@@ -282,33 +487,37 @@ def build() -> Tuple[List[dict], List[dict]]:
     locations: List[dict] = []
     for loc_id, name, category, x, y, confidence, source, description in NODES:
         lat, lon = to_lat_lon(x, y)
-        locations.append({
-            "id": loc_id,
-            "name": name,
-            "category": category,
-            "x": float(x),
-            "y": float(y),
-            "description": description,
-            "latitude": round(lat, 7),
-            "longitude": round(lon, 7),
-            "confidence": confidence,
-            "source": source,
-            "walkable": loc_id != LAKE_ID,
-        })
+        locations.append(
+            {
+                "id": loc_id,
+                "name": name,
+                "category": category,
+                "x": float(x),
+                "y": float(y),
+                "description": description,
+                "latitude": round(lat, 7),
+                "longitude": round(lon, 7),
+                "confidence": confidence,
+                "source": source,
+                "walkable": loc_id != LAKE_ID,
+            }
+        )
 
     by_id = {loc["id"]: loc for loc in locations}
     connections: List[dict] = []
     for source, destination, detour in EDGES:
         a, b = by_id[source], by_id[destination]
         straight = math.hypot(b["x"] - a["x"], b["y"] - a["y"])
-        connections.append({
-            "source": source,
-            "destination": destination,
-            "base_cost": round(straight * detour, 1),
-            "status": config.STATUS_OPEN,
-            "confidence": config.CONFIDENCE_APPROXIMATE,
-            "evidence": EDGE_EVIDENCE,
-        })
+        connections.append(
+            {
+                "source": source,
+                "destination": destination,
+                "base_cost": round(straight * detour, 1),
+                "status": config.STATUS_OPEN,
+                "confidence": config.CONFIDENCE_APPROXIMATE,
+                "evidence": EDGE_EVIDENCE,
+            }
+        )
     return locations, connections
 
 
@@ -340,9 +549,7 @@ def validate(locations: List[dict], connections: List[dict]) -> List[str]:
         for node_id, node in by_id.items():
             if node_id in (a["id"], b["id"]):
                 continue
-            distance = _seg_point_distance(
-                (node["x"], node["y"]), pa, pb
-            )
+            distance = _seg_point_distance((node["x"], node["y"]), pa, pb)
             if node_id == LAKE_ID:
                 limit, kind = LAKE_RADIUS_M, "lake"
             else:
@@ -370,9 +577,7 @@ def validate(locations: List[dict], connections: List[dict]) -> List[str]:
         seen.add(node)
         stack.extend(adjacency[node])
     if seen != walkable:
-        problems.append(
-            f"walkable graph is disconnected: {sorted(walkable - seen)}"
-        )
+        problems.append(f"walkable graph is disconnected: {sorted(walkable - seen)}")
 
     # Admissibility: cost >= straight-line distance.
     for conn in connections:
@@ -389,11 +594,14 @@ def validate(locations: List[dict], connections: List[dict]) -> List[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--output", "-o", default=str(DEFAULT_OUTPUT),
+        "--output",
+        "-o",
+        default=str(DEFAULT_OUTPUT),
         help=f"output path (default: {DEFAULT_OUTPUT})",
     )
     parser.add_argument(
-        "--check", action="store_true",
+        "--check",
+        action="store_true",
         help="validate only; do not write the file",
     )
     args = parser.parse_args()
@@ -404,18 +612,24 @@ def main() -> int:
     print(f"locations: {len(locations)}")
     print(f"connections: {len(connections)}")
     walkable = [loc for loc in locations if loc["walkable"]]
-    print(f"walkable locations: {len(walkable)} "
-          f"({len(locations) - len(walkable)} landmark)")
-    print(f"confidence: "
-          f"{ {c: sum(1 for loc in locations if loc['confidence'] == c)
-             for c in config.VALID_CONFIDENCES} }")
+    print(
+        f"walkable locations: {len(walkable)} "
+        f"({len(locations) - len(walkable)} landmark)"
+    )
+    confidence_counts = {
+        c: sum(1 for loc in locations if loc["confidence"] == c)
+        for c in config.VALID_CONFIDENCES
+    }
+    print(f"confidence: {confidence_counts}")
     if problems:
         print("\nVALIDATION FAILED:")
         for problem in problems:
             print(f"  - {problem}")
         return 1
-    print("\nvalidation: OK (no path through a building or the lake, "
-          "walkable graph connected, costs admissible)")
+    print(
+        "\nvalidation: OK (no path through a building or the lake, "
+        "walkable graph connected, costs admissible)"
+    )
 
     if args.check:
         return 0

@@ -57,5 +57,5 @@ def test_dijkstra_on_real_map(real_map):
     result = DijkstraPathfinder(real_map).find_path("main_gate", "technology_park_fitp")
     assert result.found
     assert result.path[0] == "main_gate" and result.path[-1] == "technology_park_fitp"
-    for a, b in zip(result.path, result.path[1:]):
+    for a, b in zip(result.path, result.path[1:], strict=False):
         assert real_map.edge_cost(a, b) is not None

@@ -49,7 +49,10 @@ class ComparisonEngine:
                 raise ValueError(f"Location is not walkable: {location}")
 
     def _timed_run(self, finder, start, goal, repeats):
-        """Warm up ``finder`` then time ``repeats`` runs; return (result, median_ms, avg_ms)."""
+        """Warm up ``finder`` then time ``repeats`` runs.
+
+        Returns ``(result, median_ms, avg_ms)``.
+        """
         # Warm-up (untimed, discarded): same inputs as the timed runs.
         for _ in range(self.WARMUP_RUNS):
             finder.find_path(start, goal)
@@ -59,7 +62,11 @@ class ComparisonEngine:
         for _ in range(repeats):
             result = finder.find_path(start, goal)
             times.append(float(result.execution_time_ms))
-        return result, round(statistics.median(times), 3), round(statistics.fmean(times), 3)
+        return (
+            result,
+            round(statistics.median(times), 3),
+            round(statistics.fmean(times), 3),
+        )
 
     def run(self, start, goal, repeats=5):
         """Return a table with one row of metrics per algorithm."""
@@ -70,18 +77,20 @@ class ComparisonEngine:
             finder = create_pathfinder(name, self.campus_map)
             result, median_ms, avg_ms = self._timed_run(finder, start, goal, repeats)
 
-            rows.append({
-                "Algorithm": name,
-                "Found": result.found,
-                # None means "no route", so it is not mistaken for zero cost.
-                "Path cost": round(result.total_cost, 2) if result.found else None,
-                "Path length": result.edge_count if result.found else None,
-                "Explored nodes": result.explored_nodes,
-                # Median is the primary timing metric; mean retained for
-                # backward compatibility with existing consumers/tests.
-                "Median time (ms)": median_ms,
-                "Avg time (ms)": avg_ms,
-            })
+            rows.append(
+                {
+                    "Algorithm": name,
+                    "Found": result.found,
+                    # None means "no route", so it is not mistaken for zero cost.
+                    "Path cost": round(result.total_cost, 2) if result.found else None,
+                    "Path length": result.edge_count if result.found else None,
+                    "Explored nodes": result.explored_nodes,
+                    # Median is the primary timing metric; mean retained for
+                    # backward compatibility with existing consumers/tests.
+                    "Median time (ms)": median_ms,
+                    "Avg time (ms)": avg_ms,
+                }
+            )
         return pd.DataFrame(rows)
 
     def heuristic_comparison(self, start, goal, repeats=5):
@@ -147,15 +156,17 @@ class ComparisonEngine:
         for algorithm, heuristic_label, guarantee, make_finder in configs:
             finder = make_finder()
             result, median_ms, avg_ms = self._timed_run(finder, start, goal, repeats)
-            rows.append({
-                "Algorithm": algorithm,
-                "Heuristic": heuristic_label,
-                "Optimal guarantee": guarantee,
-                "Found": result.found,
-                "Path cost": round(result.total_cost, 2) if result.found else None,
-                "Path length": result.edge_count if result.found else None,
-                "Explored nodes": result.explored_nodes,
-                "Median time (ms)": median_ms,
-                "Avg time (ms)": avg_ms,
-            })
+            rows.append(
+                {
+                    "Algorithm": algorithm,
+                    "Heuristic": heuristic_label,
+                    "Optimal guarantee": guarantee,
+                    "Found": result.found,
+                    "Path cost": round(result.total_cost, 2) if result.found else None,
+                    "Path length": result.edge_count if result.found else None,
+                    "Explored nodes": result.explored_nodes,
+                    "Median time (ms)": median_ms,
+                    "Avg time (ms)": avg_ms,
+                }
+            )
         return pd.DataFrame(rows)

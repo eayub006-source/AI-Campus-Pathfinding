@@ -73,7 +73,7 @@ the aliases below **without** removing or renaming any existing key.
 from services.route_history import RouteHistory
 
 history = RouteHistory()
-history.record_any(route_result)   # core.models.RouteResult
+history.record_any(route_result)  # core.models.RouteResult
 history.record_any(standard_dict)  # shared-interface dictionary
 ```
 

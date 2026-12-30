@@ -1,24 +1,21 @@
-
 """Tests for the BFS, Dijkstra and A* comparison engine."""
 
 import pandas as pd
 import pytest
 
 import analysis.comparison as comparison_module
-from analysis.comparison import ComparisonEngine
 from algorithms import available_algorithms
 from algorithms.astar import AStarPathfinder
 from algorithms.bfs import BFSPathfinder
 from algorithms.dijkstra import DijkstraPathfinder
+from analysis.comparison import ComparisonEngine
 from core.environment import EnvironmentSimulator
 from core.models import RouteResult
 
 
 def get_row(results, algorithm):
     """Get one algorithm's result from the comparison DataFrame."""
-    rows = results[
-        results["Algorithm"].str.lower() == algorithm.lower()
-    ]
+    rows = results[results["Algorithm"].str.lower() == algorithm.lower()]
     assert len(rows) == 1
     return rows.iloc[0]
 
@@ -41,8 +38,13 @@ def test_comparison_has_three_algorithms(sample_graph):
 def test_comparison_has_expected_columns(sample_graph):
     results = ComparisonEngine(sample_graph).run("S", "G")
     expected = {
-        "Algorithm", "Found", "Path cost", "Path length",
-        "Explored nodes", "Median time (ms)", "Avg time (ms)"
+        "Algorithm",
+        "Found",
+        "Path cost",
+        "Path length",
+        "Explored nodes",
+        "Median time (ms)",
+        "Avg time (ms)",
     }
     assert expected.issubset(set(results.columns))
 
@@ -195,7 +197,7 @@ def test_comparison_does_not_mutate_graph(sample_graph):
 # ---------------------------------------------------------------------------
 def _uses_connection(path, a, b):
     """True if ``a``-``b`` appears as consecutive nodes in ``path`` (either way)."""
-    return any({x, y} == {a, b} for x, y in zip(path, path[1:]))
+    return any({x, y} == {a, b} for x, y in zip(path, path[1:], strict=False))
 
 
 def test_campus_lake_start_raises(real_map):
@@ -210,9 +212,7 @@ def test_campus_lake_goal_raises(real_map):
 
 
 def test_real_map_normal_comparison(real_map):
-    results = ComparisonEngine(real_map).run(
-        "main_gate", "technology_park_fitp"
-    )
+    results = ComparisonEngine(real_map).run("main_gate", "technology_park_fitp")
     assert results["Found"].all()
     for algorithm in ("BFS", "Dijkstra", "A*"):
         row = get_row(results, algorithm)
@@ -235,9 +235,7 @@ def test_real_map_bfs_diverges_from_weighted_optimum(real_map):
 
 def test_real_map_blocked_connection_reroutes(real_map):
     real_map.block_connection("library", "sino_pak_ai_center")
-    results = ComparisonEngine(real_map).run(
-        "main_gate", "technology_park_fitp"
-    )
+    results = ComparisonEngine(real_map).run("main_gate", "technology_park_fitp")
     for algorithm in ("Dijkstra", "A*"):
         row = get_row(results, algorithm)
         assert row["Path cost"] == pytest.approx(1375.6)
@@ -259,22 +257,16 @@ def test_blocked_connection_absent_from_sample_paths(sample_graph):
 def test_blocked_connection_absent_from_real_map_paths(real_map):
     real_map.block_connection("library", "sino_pak_ai_center")
     for finder_cls in (BFSPathfinder, DijkstraPathfinder, AStarPathfinder):
-        result = finder_cls(real_map).find_path(
-            "main_gate", "technology_park_fitp"
-        )
+        result = finder_cls(real_map).find_path("main_gate", "technology_park_fitp")
         assert result.found
-        assert not _uses_connection(
-            result.path, "library", "sino_pak_ai_center"
-        )
+        assert not _uses_connection(result.path, "library", "sino_pak_ai_center")
 
 
 def test_real_map_congestion_updates_costs(real_map):
     EnvironmentSimulator(real_map).apply_congestion(
         "admin_block", "smart_classroom_complex", multiplier=3.0
     )
-    results = ComparisonEngine(real_map).run(
-        "main_gate", "technology_park_fitp"
-    )
+    results = ComparisonEngine(real_map).run("main_gate", "technology_park_fitp")
     for algorithm in ("Dijkstra", "A*"):
         assert get_row(results, algorithm)["Path cost"] == pytest.approx(1372.4)
     assert get_row(results, "BFS")["Path cost"] == pytest.approx(1377.3)
@@ -317,9 +309,7 @@ def test_repeats_do_not_change_route_results(sample_graph):
     single = engine.run("S", "G", repeats=1)
     repeated = engine.run("S", "G", repeats=5)
 
-    route_columns = [
-        "Algorithm", "Found", "Path cost", "Path length", "Explored nodes"
-    ]
+    route_columns = ["Algorithm", "Found", "Path cost", "Path length", "Explored nodes"]
     pd.testing.assert_frame_equal(
         single[route_columns].reset_index(drop=True),
         repeated[route_columns].reset_index(drop=True),
@@ -382,9 +372,7 @@ def _install_fake_finders(monkeypatch, sequences):
 
 def test_warmup_run_is_excluded_and_median_is_primary(sample_graph, monkeypatch):
     # Warm-up value 999 must not leak into either statistic.
-    sequences = {
-        name: [999.0, 10.0, 1.0, 4.0] for name in available_algorithms()
-    }
+    sequences = {name: [999.0, 10.0, 1.0, 4.0] for name in available_algorithms()}
     finders = _install_fake_finders(monkeypatch, sequences)
 
     results = ComparisonEngine(sample_graph).run("S", "G", repeats=3)
@@ -403,8 +391,7 @@ def test_warmup_run_is_excluded_and_median_is_primary(sample_graph, monkeypatch)
 
 def test_median_with_even_repeats_and_tiny_times(sample_graph, monkeypatch):
     sequences = {
-        name: [50.0, 0.0, 0.002, 0.004, 100.0]
-        for name in available_algorithms()
+        name: [50.0, 0.0, 0.002, 0.004, 100.0] for name in available_algorithms()
     }
     _install_fake_finders(monkeypatch, sequences)
 
@@ -419,9 +406,7 @@ def test_median_with_even_repeats_and_tiny_times(sample_graph, monkeypatch):
 
 
 def test_single_repeat_median_is_the_timed_value(sample_graph, monkeypatch):
-    sequences = {
-        name: [999.0, 7.5] for name in available_algorithms()
-    }
+    sequences = {name: [999.0, 7.5] for name in available_algorithms()}
     finders = _install_fake_finders(monkeypatch, sequences)
 
     results = ComparisonEngine(sample_graph).run("S", "G", repeats=1)
@@ -440,9 +425,7 @@ def _heuristic_row(results, heuristic):
 
 
 def test_heuristic_comparison_rows_and_guarantees(sample_graph):
-    results = ComparisonEngine(sample_graph).heuristic_comparison(
-        "S", "G", repeats=2
-    )
+    results = ComparisonEngine(sample_graph).heuristic_comparison("S", "G", repeats=2)
     assert list(results["Heuristic"]) == [
         "—",
         "Euclidean (scale 1.0)",

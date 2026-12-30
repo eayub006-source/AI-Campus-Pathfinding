@@ -103,13 +103,13 @@ def render_dashboard(
 
     st.divider()
     st.subheader("PAF-IAST campus network overview (approximate)")
-    render_map(campus_map, title="PAF-IAST Campus overview (approximate)", key="overview_map")
+    render_map(
+        campus_map, title="PAF-IAST Campus overview (approximate)", key="overview_map"
+    )
 
     st.divider()
     st.subheader("Available algorithms")
-    st.dataframe(
-        pd.DataFrame(ALGORITHM_CARDS), width="stretch", hide_index=True
-    )
+    st.dataframe(pd.DataFrame(ALGORITHM_CARDS), width="stretch", hide_index=True)
 
     st.divider()
     st.subheader("Recent route searches")
@@ -155,9 +155,17 @@ def _render_result_summary(campus_map: CampusMap, result: RouteResult) -> None:
     metric_grid(
         [
             ("Algorithm", result.algorithm, "Search method used"),
-            ("Total cost", f"{result.total_cost:.2f}", "Sum of edge costs (m, approximate)"),
+            (
+                "Total cost",
+                f"{result.total_cost:.2f}",
+                "Sum of edge costs (m, approximate)",
+            ),
             ("Edges", result.edge_count, "Number of connections"),
-            ("Explored nodes", result.explored_nodes, "Nodes expanded during the search"),
+            (
+                "Explored nodes",
+                result.explored_nodes,
+                "Nodes expanded during the search",
+            ),
             ("Time (ms)", f"{result.execution_time_ms:.3f}", "Measured search time"),
         ],
         per_row=3,

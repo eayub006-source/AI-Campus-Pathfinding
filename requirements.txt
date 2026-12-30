@@ -1,24 +1,29 @@
 # =============================================================================
 # AI-Campus-Pathfinding — Python dependencies
-# Python 3.10+
-# Install with:  pip install -r requirements.txt
+# Python 3.11 (pinned; tested on CPython 3.11)
+# Direct dependencies are pinned to the exact versions verified by the test
+# suite. For a byte-identical environment (including transitive packages),
+# install from the lockfile instead:
+#   pip install -r requirements.lock.txt
+# Regenerate the lockfile after changing pins (Python 3.11 venv):
+#   uv pip freeze --python <venv>/bin/python > requirements.lock.txt
 # =============================================================================
 
 # --- Web interface ------------------------------------------------------------
-streamlit>=1.30.0
+streamlit==1.69.0
 
 # --- Data handling ------------------------------------------------------------
-pandas>=2.0.0
+pandas==3.1.2
 
 # --- Visualization ------------------------------------------------------------
-matplotlib>=3.7.0
-plotly>=5.18.0
+matplotlib==3.11.2
+plotly==7.3.0
 
 # --- Testing ------------------------------------------------------------------
-pytest>=7.4.0
+pytest==9.2.0
 
 # --- Database driver ----------------------------------------------------------
 # PostgreSQL backend for durable route history in production (Neon; see
 # docs/NEON_SETUP.md). The import stays lazy in code, and SQLite (standard
 # library) remains the default when no database URL is configured.
-psycopg2-binary>=2.9.9
+psycopg2-binary==2.9.13
