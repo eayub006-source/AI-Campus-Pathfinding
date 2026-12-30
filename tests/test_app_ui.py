@@ -506,3 +506,42 @@ def test_planner_warns_when_history_write_fails(monkeypatch) -> None:
     assert not any("secret-host" in (w.value or "") for w in at.warning)
     history_metrics = [m for m in at.metric if (m.label or "") == "History"]
     assert history_metrics and history_metrics[0].value == "Not saved"
+
+
+def test_history_page_pagination() -> None:
+    at = _new_app()
+    history = at.session_state["history"]
+
+    from core.models import RouteResult
+
+    for i in range(26):
+        history.record(
+            RouteResult(
+                algorithm="Dijkstra",
+                start="main_gate",
+                goal="library",
+                found=True,
+                path=["main_gate", "library"],
+                total_cost=100.0 + i,
+                edge_count=3,
+                explored_nodes=10,
+                execution_time_ms=0.1,
+                message="ok",
+            ),
+            search_id=f"page-{i:02d}",
+            timestamp=f"2026-12-27T10:{i:02d}:00+00:00",
+        )
+
+    _go_to(at, "Route History")
+    # Default page size is 25, so 26 records span exactly two pages.
+    captions = " ".join(c.value or "" for c in at.caption)
+    assert "Page 1 of 2" in captions
+    assert "26 record(s)" in captions
+
+    next_buttons = [b for b in at.button if "Next page" in (b.label or "")]
+    assert len(next_buttons) == 1
+    next_buttons[0].click()
+    at.run()
+    assert not at.exception, "error after paging history"
+    captions = " ".join(c.value or "" for c in at.caption)
+    assert "Page 2 of 2" in captions

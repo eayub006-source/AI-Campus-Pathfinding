@@ -60,12 +60,44 @@ def render_route_history(history: RouteHistory, campus_map: CampusMap) -> None:
         return
 
     try:
-        records = _apply_filters(history)
+        params = _render_filter_widgets(history)
+        # Back to the first page whenever the filter selection changes.
+        signature = tuple(
+            params[key]
+            for key in (
+                "algorithm",
+                "source",
+                "destination",
+                "start_date",
+                "end_date",
+                "search",
+            )
+        )
+        if st.session_state.get("history_filter_sig") != signature:
+            st.session_state["history_filter_sig"] = signature
+            st.session_state["history_page"] = 1
+        page_size = st.selectbox(
+            "Records per page", [10, 25, 50, 100], index=1, key="history_page_size"
+        )
+        page_number = int(st.session_state.get("history_page", 1))
+        records, total_filtered = history.list_page(
+            page_number=page_number, page_size=page_size, **params
+        )
+        total_pages = max(1, -(-total_filtered // page_size))
+        if page_number > total_pages:
+            page_number = total_pages
+            st.session_state["history_page"] = page_number
+            records, total_filtered = history.list_page(
+                page_number=page_number, page_size=page_size, **params
+            )
+        # Exports intentionally cover every filtered record, not just the page.
+        export_records = history.list_records(**params)
     except RouteHistoryError as exc:
         logger.warning("Route history load failed (%s)", type(exc).__name__)
         st.error("Could not load route history. Please try again later.")
         return
-    _render_export_and_clear(history, records)
+    _render_export_and_clear(history, export_records)
+    _render_pagination(page_number, total_pages, total_filtered, page_size)
     _render_table(records)
     _render_detail(history, records)
 
@@ -73,11 +105,9 @@ def render_route_history(history: RouteHistory, campus_map: CampusMap) -> None:
 # ---------------------------------------------------------------------------
 # Filters
 # ---------------------------------------------------------------------------
-def _apply_filters(history: RouteHistory) -> List[RouteRecord]:
-    all_records = history.list_records()
-    algorithms = sorted({record.algorithm for record in all_records})
-    sources = sorted({record.source_name for record in all_records})
-    destinations = sorted({record.destination_name for record in all_records})
+def _render_filter_widgets(history: RouteHistory) -> dict:
+    """Render the filter widgets and return them as ``list_page`` kwargs."""
+    algorithms, sources, destinations = history.facets()
 
     with st.expander("Search & filters", expanded=True):
         search = st.text_input(
@@ -99,15 +129,39 @@ def _apply_filters(history: RouteHistory) -> List[RouteRecord]:
         if col_f.button("Reset filters", width="content"):
             for key in _FILTER_KEYS:
                 st.session_state.pop(key, None)
+            st.session_state["history_page"] = 1
 
-    return history.list_records(
-        algorithm=None if algorithm == "All" else algorithm,
-        source=None if source == "All" else source,
-        destination=None if destination == "All" else destination,
-        start_date=start_date.isoformat() if start_date else None,
-        end_date=end_date.isoformat() if end_date else None,
-        search=search or None,
+    return {
+        "algorithm": None if algorithm == "All" else algorithm,
+        "source": None if source == "All" else source,
+        "destination": None if destination == "All" else destination,
+        "start_date": start_date.isoformat() if start_date else None,
+        "end_date": end_date.isoformat() if end_date else None,
+        "search": search or None,
+    }
+
+
+def _render_pagination(
+    page_number: int, total_pages: int, total_filtered: int, page_size: int
+) -> None:
+    """Prev/Next navigation for the database-paginated history table."""
+    first = (page_number - 1) * page_size + 1 if total_filtered else 0
+    last = min(page_number * page_size, total_filtered)
+    col_prev, col_info, col_next = st.columns([1, 2, 1])
+    if col_prev.button(
+        "← Previous page", width="stretch", disabled=page_number <= 1
+    ):
+        st.session_state["history_page"] = page_number - 1
+        st.rerun()
+    col_info.caption(
+        f"Page {page_number} of {total_pages} · {total_filtered} record(s) "
+        f"· showing {first}–{last}"
     )
+    if col_next.button(
+        "Next page →", width="stretch", disabled=page_number >= total_pages
+    ):
+        st.session_state["history_page"] = page_number + 1
+        st.rerun()
 
 
 # ---------------------------------------------------------------------------

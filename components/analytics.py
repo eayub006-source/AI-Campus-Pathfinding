@@ -70,7 +70,7 @@ def render_analytics(history: RouteHistory) -> None:
 
 def _apply_filters(history: RouteHistory) -> Optional[list]:
     with st.expander("Filters", expanded=False):
-        algorithms = sorted({record.algorithm for record in history.list_records()})
+        algorithms = history.facets()[0]
         algorithm = st.selectbox(
             "Algorithm",
             ["All"] + algorithms,

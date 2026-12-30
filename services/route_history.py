@@ -30,6 +30,9 @@ class RouteHistoryError(RuntimeError):
     """Raised when history persistence or export fails."""
 
 
+MAX_PAGE_SIZE = 500
+
+
 class RouteHistory:
     """Record and query route-search history."""
 
@@ -134,6 +137,57 @@ class RouteHistory:
             return int(self.store.count())
         except Exception as exc:
             raise RouteHistoryError(f"Could not count route history: {exc}") from exc
+
+    def list_page(
+        self,
+        page_number: int = 1,
+        page_size: int = 50,
+        *,
+        algorithm: str | None = None,
+        source: str | None = None,
+        destination: str | None = None,
+        start_date: str | None = None,
+        end_date: str | None = None,
+        search: str | None = None,
+    ) -> tuple[List[RouteRecord], int]:
+        """Return ``(page_records, total_matching)`` via database-side paging.
+
+        Filters behave exactly as in :meth:`list_records`, but only the
+        requested page is transferred from the store. ``page_number``
+        starts at 1; ``page_size`` must be within ``1..MAX_PAGE_SIZE``.
+        Pages beyond the end return ``([], total)``.
+        """
+        if page_number < 1:
+            raise ValueError("page_number must be at least 1")
+        if page_size < 1 or page_size > MAX_PAGE_SIZE:
+            raise ValueError(f"page_size must be between 1 and {MAX_PAGE_SIZE}")
+        filters = {
+            "algorithm": algorithm,
+            "source": source,
+            "destination": destination,
+            "start_date": start_date,
+            "end_date": end_date,
+            "search": search,
+        }
+        try:
+            records = self.store.page(
+                offset=(page_number - 1) * page_size,
+                limit=page_size,
+                **filters,
+            )
+            total = self.store.count_filtered(**filters)
+        except RouteHistoryError:
+            raise
+        except Exception as exc:
+            raise RouteHistoryError(f"Could not load route history: {exc}") from exc
+        return records, int(total)
+
+    def facets(self) -> tuple[List[str], List[str], List[str]]:
+        """Distinct filter values (algorithms, sources, destinations)."""
+        try:
+            return self.store.facets()
+        except Exception as exc:
+            raise RouteHistoryError(f"Could not load route history: {exc}") from exc
 
     def clear(self) -> int:
         """Delete all records and return the number removed."""
