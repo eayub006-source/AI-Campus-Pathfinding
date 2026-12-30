@@ -19,7 +19,6 @@ from algorithms.dijkstra import DijkstraPathfinder
 from core.campus_map import CampusMap, CampusMapError
 from services.route_service import RouteService
 
-
 ALL_ALGORITHMS = [BFSPathfinder, DijkstraPathfinder, AStarPathfinder]
 
 
@@ -34,13 +33,22 @@ def test_dataset_counts_and_meta(real_map):
 
 
 def test_only_campus_lake_is_verified(real_map):
-    verified = [loc.id for loc in real_map.sorted_locations() if loc.confidence == "verified"]
+    verified = [
+        loc.id for loc in real_map.sorted_locations() if loc.confidence == "verified"
+    ]
     assert verified == ["campus_lake"]
-    approximate = [loc for loc in real_map.sorted_locations() if loc.confidence == "approximate"]
+    approximate = [
+        loc for loc in real_map.sorted_locations() if loc.confidence == "approximate"
+    ]
     assert len(approximate) == 28
     assert all(loc.source for loc in real_map.sorted_locations())
-    assert all(loc.latitude is not None and loc.longitude is not None for loc in real_map.sorted_locations())
-    assert all(c.confidence == "approximate" and c.evidence for c in real_map.connections)
+    assert all(
+        loc.latitude is not None and loc.longitude is not None
+        for loc in real_map.sorted_locations()
+    )
+    assert all(
+        c.confidence == "approximate" and c.evidence for c in real_map.connections
+    )
 
 
 def test_campus_lake_is_non_walkable_landmark(real_map):
@@ -103,7 +111,7 @@ def test_weighted_algorithms_agree_on_real_campus(real_map, start, goal):
     assert astar.explored_nodes <= dijkstra.explored_nodes
     assert "campus_lake" not in dijkstra.path
     assert "campus_lake" not in astar.path
-    for a, b in zip(dijkstra.path, dijkstra.path[1:]):
+    for a, b in zip(dijkstra.path, dijkstra.path[1:], strict=False):
         assert real_map.edge_cost(a, b) is not None
 
 

@@ -19,7 +19,9 @@ def test_steps_for_weighted_route_on_sample_graph(sample_graph):
 
     steps = build_directions(sample_graph, result)
     assert [(s.from_id, s.to_id) for s in steps] == [
-        ("S", "A"), ("A", "B"), ("B", "G"),
+        ("S", "A"),
+        ("A", "B"),
+        ("B", "G"),
     ]
     assert [s.distance for s in steps] == [3.0, 3.0, 4.0]
     assert steps[-1].cumulative_distance == pytest.approx(result.total_cost)
@@ -97,7 +99,5 @@ def test_directions_on_real_map_have_no_lake_leg(real_map):
     result = _result("Dijkstra", real_map, "main_gate", "technology_park_fitp")
     steps = build_directions(real_map, result)
     assert steps
-    assert all(
-        s.from_id != "campus_lake" and s.to_id != "campus_lake" for s in steps
-    )
+    assert all(s.from_id != "campus_lake" and s.to_id != "campus_lake" for s in steps)
     assert steps[-1].cumulative_distance == pytest.approx(result.total_cost)

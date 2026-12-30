@@ -14,8 +14,15 @@ from services.history_store import (
 from services.route_history import MAX_PAGE_SIZE, RouteHistory
 
 
-def _record(search_id, day, *, algorithm="Dijkstra", source="main_gate",
-            destination="library", cost=100.0):
+def _record(
+    search_id,
+    day,
+    *,
+    algorithm="Dijkstra",
+    source="main_gate",
+    destination="library",
+    cost=100.0,
+):
     result = RouteResult(
         algorithm=algorithm,
         start=source,
@@ -105,9 +112,7 @@ def test_source_and_destination_filters(populated):
 
 
 def test_date_range_filter(populated):
-    ids = _ids(
-        populated.page(start_date="2026-12-02", end_date="2026-12-04")
-    )
+    ids = _ids(populated.page(start_date="2026-12-02", end_date="2026-12-04"))
     assert ids == ["p4", "p3", "p2"]
 
 
@@ -146,9 +151,7 @@ def test_route_history_list_page(populated):
     records, total = history.list_page(page_number=99, page_size=2)
     assert records == [] and total == 5
 
-    records, total = history.list_page(
-        page_number=1, page_size=1, algorithm="A*"
-    )
+    records, total = history.list_page(page_number=1, page_size=1, algorithm="A*")
     assert _ids(records) == ["p5"] and total == 2
 
 
@@ -215,10 +218,22 @@ class _FakeCursor:
             return [("Library",)]
         return [
             (
-                "pg-1", "2026-12-27T10:00:00+00:00", "Dijkstra",
-                "main_gate", "Main Gate", "library", "Library", 1,
-                '["main_gate", "library"]', '["Main Gate", "Library"]',
-                364.7, 3, 20, 0.42, "{}", "ok",
+                "pg-1",
+                "2026-12-27T10:00:00+00:00",
+                "Dijkstra",
+                "main_gate",
+                "Main Gate",
+                "library",
+                "Library",
+                1,
+                '["main_gate", "library"]',
+                '["Main Gate", "Library"]',
+                364.7,
+                3,
+                20,
+                0.42,
+                "{}",
+                "ok",
             )
         ]
 

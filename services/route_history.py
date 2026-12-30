@@ -111,9 +111,7 @@ class RouteHistory:
         if algorithm:
             records = [r for r in records if r.algorithm.lower() == algorithm.lower()]
         if source:
-            records = [
-                r for r in records if _matches_location(r, source, "source")
-            ]
+            records = [r for r in records if _matches_location(r, source, "source")]
         if destination:
             records = [
                 r for r in records if _matches_location(r, destination, "destination")
@@ -281,4 +279,6 @@ def _matches_location(record: RouteRecord, value: str, kind: str) -> bool:
         candidates = (record.source_id, record.source_name)
     else:
         candidates = (record.destination_id, record.destination_name)
-    return any(candidate.casefold().replace("_", " ") == needle for candidate in candidates)
+    return any(
+        candidate.casefold().replace("_", " ") == needle for candidate in candidates
+    )

@@ -62,9 +62,7 @@ def test_successful_route_and_write_reports_saved(real_map):
 def test_failed_write_keeps_route_and_reports_not_saved(real_map):
     service = _service(real_map, _FailingStore())
 
-    outcome = service.compute_route_with_outcome(
-        "main_gate", "library", "A*"
-    )
+    outcome = service.compute_route_with_outcome("main_gate", "library", "A*")
 
     # The route itself is calculated and remains usable...
     assert outcome.result.found
@@ -83,9 +81,7 @@ def test_database_connection_failure_is_not_saved_not_crash(real_map):
         _FailingStore(lambda: ConnectionError("connection refused (secret)")),
     )
 
-    outcome = service.compute_route_with_outcome(
-        "main_gate", "library", "Dijkstra"
-    )
+    outcome = service.compute_route_with_outcome("main_gate", "library", "Dijkstra")
 
     assert outcome.result.found
     assert outcome.history_status == HISTORY_NOT_SAVED
@@ -99,9 +95,7 @@ def test_postgres_connect_failure_raises_at_store_creation(monkeypatch):
     def boom(*args, **kwargs):
         raise RuntimeError("could not connect (secret-host)")
 
-    monkeypatch.setitem(
-        sys.modules, "psycopg2", types.SimpleNamespace(connect=boom)
-    )
+    monkeypatch.setitem(sys.modules, "psycopg2", types.SimpleNamespace(connect=boom))
     with pytest.raises(RuntimeError, match="could not connect"):
         PostgresHistoryStore("postgresql://u:p@secret-host/db")
 
@@ -132,9 +126,7 @@ def test_unreachable_route_is_recorded_with_saved_status(disconnected_graph):
 def test_no_history_configured_reports_not_recorded(real_map):
     service = RouteService(real_map)  # history=None
 
-    outcome = service.compute_route_with_outcome(
-        "main_gate", "library", "BFS"
-    )
+    outcome = service.compute_route_with_outcome("main_gate", "library", "BFS")
 
     assert outcome.result.found
     assert outcome.history_status == HISTORY_NOT_RECORDED

@@ -25,8 +25,14 @@ from core.campus_map import CampusMap
 from core.models import RouteResult
 
 _COMPASS_POINTS = (
-    "north", "northeast", "east", "southeast",
-    "south", "southwest", "west", "northwest",
+    "north",
+    "northeast",
+    "east",
+    "southeast",
+    "south",
+    "southwest",
+    "west",
+    "northwest",
 )
 
 
@@ -89,7 +95,9 @@ def build_directions(campus_map: CampusMap, result: RouteResult) -> List[RouteSt
     previous_degrees: float | None = None
 
     for index, (from_id, to_id) in enumerate(
-        zip(result.path, result.path[1:]), start=1
+        # Consecutive pairs: the second slice is one shorter by design.
+        zip(result.path, result.path[1:], strict=False),
+        start=1,
     ):
         origin = _safe_location(campus_map, from_id)
         destination = _safe_location(campus_map, to_id)
@@ -116,8 +124,7 @@ def build_directions(campus_map: CampusMap, result: RouteResult) -> List[RouteSt
                 instruction = f"Continue {head} ({distance:.1f} m)."
             elif turn == "Turn around":
                 instruction = (
-                    f"At {origin.name}, turn around and head {head} "
-                    f"({distance:.1f} m)."
+                    f"At {origin.name}, turn around and head {head} ({distance:.1f} m)."
                 )
             else:
                 instruction = (
@@ -158,10 +165,7 @@ def format_directions(campus_map: CampusMap, result: RouteResult) -> str:
         detail = f" ({result.message})" if result.message else ""
         return f"No route found{detail} — no directions available."
     if not result.path or len(result.path) < 2:
-        return (
-            "Start and destination are the same location — "
-            "no travel needed."
-        )
+        return "Start and destination are the same location — no travel needed."
 
     steps = build_directions(campus_map, result)
     start_name = _safe_location(campus_map, result.path[0]).name

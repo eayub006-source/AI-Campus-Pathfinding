@@ -48,10 +48,7 @@ def _plan_route(
 def test_app_boots() -> None:
     at = _new_app()
     assert at.metric  # overview metrics rendered
-    assert any(
-        "Approximate Campus Layout" in (info.value or "")
-        for info in at.info
-    )
+    assert any("Approximate Campus Layout" in (info.value or "") for info in at.info)
 
 
 def test_app_boots_with_legacy_campus_map_api(monkeypatch) -> None:
@@ -70,10 +67,7 @@ def test_app_boots_with_legacy_campus_map_api(monkeypatch) -> None:
     assert at.metric  # overview rendered after sidebar/dashboard fallbacks
     assert at.session_state["start"] != "campus_lake"
     assert at.session_state["goal"] != "campus_lake"
-    assert any(
-        "Approximate Campus Layout" in (info.value or "")
-        for info in at.info
-    )
+    assert any("Approximate Campus Layout" in (info.value or "") for info in at.info)
 
 
 def test_route_planner_computes_route() -> None:
@@ -188,10 +182,7 @@ def test_analytics_shows_kpis_after_search() -> None:
 def test_route_history_empty_state() -> None:
     at = _new_app()
     _go_to(at, "Route History")
-    assert any(
-        "No route searches recorded" in (info.value or "")
-        for info in at.info
-    )
+    assert any("No route searches recorded" in (info.value or "") for info in at.info)
 
 
 def test_route_history_shows_records_and_exports(monkeypatch) -> None:
@@ -217,9 +208,7 @@ def test_route_history_shows_records_and_exports(monkeypatch) -> None:
         )
         return False
 
-    monkeypatch.setattr(
-        DeltaGenerator, "download_button", _capture_download_button
-    )
+    monkeypatch.setattr(DeltaGenerator, "download_button", _capture_download_button)
     _go_to(at, "Route History")
     assert not at.exception
 
@@ -235,9 +224,7 @@ def test_route_history_shows_records_and_exports(monkeypatch) -> None:
     assert csv_call["file_name"] == "route_history.csv"
     assert csv_call["mime"] == "text/csv"
     csv_lines = str(csv_call["data"]).splitlines()
-    assert csv_lines[0].startswith(
-        "search_id,timestamp,algorithm,source,destination"
-    )
+    assert csv_lines[0].startswith("search_id,timestamp,algorithm,source,destination")
     # CSV rows carry display names (the JSON export below carries ids).
     assert "Dijkstra" in csv_lines[1]
     assert "Main Gate" in csv_lines[1]
@@ -262,10 +249,7 @@ def test_route_history_clear_requires_confirmation() -> None:
     clear_buttons = [b for b in at.button if b.label == "Clear history"]
     assert clear_buttons and clear_buttons[0].disabled
 
-    confirm = [
-        c for c in at.checkbox
-        if c.label.startswith("Confirm deletion")
-    ]
+    confirm = [c for c in at.checkbox if c.label.startswith("Confirm deletion")]
     assert confirm
     confirm[0].set_value(True)
     at.run()
@@ -273,10 +257,7 @@ def test_route_history_clear_requires_confirmation() -> None:
     clear_buttons = [b for b in at.button if b.label == "Clear history"]
     clear_buttons[0].click()
     at.run()
-    assert any(
-        "No route searches recorded" in (info.value or "")
-        for info in at.info
-    )
+    assert any("No route searches recorded" in (info.value or "") for info in at.info)
 
 
 def test_overview_quick_navigation() -> None:
@@ -354,9 +335,7 @@ def test_history_pages_degrade_when_store_unavailable(monkeypatch) -> None:
     assert at.session_state["last_result"].found
 
     _go_to(at, "Route History")
-    assert any(
-        "Could not read route history" in (e.value or "") for e in at.error
-    )
+    assert any("Could not read route history" in (e.value or "") for e in at.error)
 
     _go_to(at, "Analytics Dashboard")
     assert any("Could not load analytics" in (e.value or "") for e in at.error)
@@ -386,9 +365,7 @@ def test_changing_destination_replans_automatically() -> None:
     result = at.session_state["last_result"]
     assert result.goal == "cafeteria"
     assert result.found and result.path[-1] == "cafeteria"
-    assert any(
-        "recalculated automatically" in (info.value or "") for info in at.info
-    )
+    assert any("recalculated automatically" in (info.value or "") for info in at.info)
 
 
 def test_changing_algorithm_replans_automatically() -> None:
@@ -426,7 +403,7 @@ def test_blocked_leg_replans_when_returning_to_planner() -> None:
     campus = CampusMap.from_json(config.CAMPUS_MAP_PATH)
     leg = next(
         (a, b)
-        for a, b in zip(original_path, original_path[1:])
+        for a, b in zip(original_path, original_path[1:], strict=False)
         if {campus.get_location(a).name, campus.get_location(b).name}
         == {"Smart Classroom Complex", "Library"}
     )
@@ -449,11 +426,11 @@ def test_blocked_leg_replans_when_returning_to_planner() -> None:
 
     _go_to(at, "Route Planner")
     result = at.session_state["last_result"]
-    travelled = {frozenset(pair) for pair in zip(result.path, result.path[1:])}
+    travelled = {
+        frozenset(pair) for pair in zip(result.path, result.path[1:], strict=False)
+    }
     assert frozenset(leg) not in travelled
-    assert any(
-        "recalculated automatically" in (info.value or "") for info in at.info
-    )
+    assert any("recalculated automatically" in (info.value or "") for info in at.info)
 
 
 def test_algorithm_lab_shows_heuristic_experiments() -> None:
@@ -469,9 +446,7 @@ def test_planner_metric_reports_saved_history() -> None:
     _plan_route(at, "main_gate", "library", "Dijkstra")
     history_metrics = [m for m in at.metric if (m.label or "") == "History"]
     assert history_metrics and history_metrics[0].value == "Saved"
-    assert not any(
-        "could not be saved" in (w.value or "") for w in at.warning
-    )
+    assert not any("could not be saved" in (w.value or "") for w in at.warning)
 
 
 def test_planner_warns_when_history_write_fails(monkeypatch) -> None:
@@ -500,9 +475,7 @@ def test_planner_warns_when_history_write_fails(monkeypatch) -> None:
     result = at.session_state["last_result"]
     assert result.found and result.path[-1] == "library"
     assert at.session_state["last_history_status"] == "not_saved"
-    assert any(
-        "could not be saved" in (w.value or "") for w in at.warning
-    )
+    assert any("could not be saved" in (w.value or "") for w in at.warning)
     assert not any("secret-host" in (w.value or "") for w in at.warning)
     history_metrics = [m for m in at.metric if (m.label or "") == "History"]
     assert history_metrics and history_metrics[0].value == "Not saved"

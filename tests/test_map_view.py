@@ -88,9 +88,7 @@ def test_full_labels_remain_the_default(real_map):
 
 
 def test_label_wrapping_keeps_lines_short():
-    wrapped = _wrap_label(
-        "Faculty of Computing, Art, Architecture & Design (FCAAD)"
-    )
+    wrapped = _wrap_label("Faculty of Computing, Art, Architecture & Design (FCAAD)")
     lines = wrapped.split("<br>")
     assert len(lines) >= 3
     assert all(len(line) <= 17 for line in lines)
@@ -119,7 +117,7 @@ def test_label_anchors_do_not_overlap(real_map):
         cx, cy, _, _ = anchors[left_id]
         assert abs(cx - loc.x) < 250
         assert abs(cy - loc.y) < 200
-        for right_id in ids[i + 1:]:
+        for right_id in ids[i + 1 :]:
             overlap = _overlap_area(anchors[left_id][3], anchors[right_id][3])
             assert overlap == 0, (left_id, right_id, overlap)
 

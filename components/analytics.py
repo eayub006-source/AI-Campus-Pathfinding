@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Optional
 
 import plotly.express as px
@@ -10,8 +11,6 @@ import streamlit as st
 import config
 from analysis.analytics import HistoryAnalytics
 from components.ui import metric_grid, page_header
-import logging
-
 from services.route_history import RouteHistory, RouteHistoryError
 
 logger = logging.getLogger(__name__)
@@ -42,7 +41,11 @@ def render_analytics(history: RouteHistory) -> None:
     metric_grid(
         [
             ("Total searches", kpis["total_searches"], "Recorded route calculations"),
-            ("Most used algorithm", kpis["most_used_algorithm"] or "—", "Highest-frequency algorithm"),
+            (
+                "Most used algorithm",
+                kpis["most_used_algorithm"] or "—",
+                "Highest-frequency algorithm",
+            ),
             (
                 "Avg execution time",
                 f"{kpis['avg_execution_time']:.3f} ms",
@@ -50,11 +53,21 @@ def render_analytics(history: RouteHistory) -> None:
             ),
             (
                 "Avg route cost",
-                f"{kpis['avg_route_cost']:.2f}" if kpis["avg_route_cost"] is not None else "—",
+                f"{kpis['avg_route_cost']:.2f}"
+                if kpis["avg_route_cost"] is not None
+                else "—",
                 "Mean cost over successful routes",
             ),
-            ("Popular destination", kpis["most_popular_destination"] or "—", "Most frequent destination"),
-            ("Popular start", kpis["most_popular_source"] or "—", "Most frequent starting location"),
+            (
+                "Popular destination",
+                kpis["most_popular_destination"] or "—",
+                "Most frequent destination",
+            ),
+            (
+                "Popular start",
+                kpis["most_popular_source"] or "—",
+                "Most frequent starting location",
+            ),
         ],
         per_row=3,
     )

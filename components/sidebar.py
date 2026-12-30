@@ -48,7 +48,9 @@ def render_sidebar(campus_map: CampusMap, simulator: EnvironmentSimulator) -> st
             f"{walkable_count} walkable locations · {landmark_count} landmark · "
             f"{routable} routable connections"
         )
-        st.caption(f"History storage: {st.session_state.get('history_storage_label', '—')}")
+        st.caption(
+            f"History storage: {st.session_state.get('history_storage_label', '—')}"
+        )
 
         st.divider()
         st.markdown("**Map labels**")

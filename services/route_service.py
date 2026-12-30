@@ -41,9 +41,8 @@ def path_is_valid(campus_map: CampusMap, path: Sequence[str]) -> bool:
         if not campus_map.has_location(node) or not campus_map.is_walkable(node):
             return False
     return all(
-        campus_map.get_connection(a, b) is not None
-        and not campus_map.is_blocked(a, b)
-        for a, b in zip(path, path[1:])
+        campus_map.get_connection(a, b) is not None and not campus_map.is_blocked(a, b)
+        for a, b in zip(path, path[1:], strict=False)  # consecutive pairs
     )
 
 
@@ -146,16 +145,22 @@ class RouteService:
             errors.append("Please choose a destination.")
         elif not self.campus_map.has_location(goal):
             errors.append(f"Unknown destination {goal!r}.")
-        if start and self.campus_map.has_location(start) and not self.campus_map.is_walkable(start):
+        if (
+            start
+            and self.campus_map.has_location(start)
+            and not self.campus_map.is_walkable(start)
+        ):
             name = self.campus_map.get_location(start).name
             errors.append(
                 f"{name} is a landmark and cannot be used as a starting location."
             )
-        if goal and self.campus_map.has_location(goal) and not self.campus_map.is_walkable(goal):
+        if (
+            goal
+            and self.campus_map.has_location(goal)
+            and not self.campus_map.is_walkable(goal)
+        ):
             name = self.campus_map.get_location(goal).name
-            errors.append(
-                f"{name} is a landmark and cannot be used as a destination."
-            )
+            errors.append(f"{name} is a landmark and cannot be used as a destination.")
         return errors
 
     # ------------------------------------------------------------------

@@ -56,13 +56,11 @@ class Pathfinder(ABC):
         # Landmarks (for example the campus lake) are drawn but not routable.
         if not self.campus_map.is_walkable(start):
             raise CampusMapError(
-                f"Start location {start!r} is a landmark, not a routable "
-                "location."
+                f"Start location {start!r} is a landmark, not a routable location."
             )
         if not self.campus_map.is_walkable(goal):
             raise CampusMapError(
-                f"Destination location {goal!r} is a landmark, not a routable "
-                "location."
+                f"Destination location {goal!r} is a landmark, not a routable location."
             )
 
     def _make_result(
@@ -105,7 +103,7 @@ class Pathfinder(ABC):
     def _path_cost(campus_map: CampusMap, path: List[str]) -> float:
         """Sum the current edge costs along ``path``."""
         total = 0.0
-        for a, b in zip(path, path[1:]):
+        for a, b in zip(path, path[1:], strict=False):  # consecutive pairs
             cost = campus_map.edge_cost(a, b)
             if cost is None:
                 raise CampusMapError(

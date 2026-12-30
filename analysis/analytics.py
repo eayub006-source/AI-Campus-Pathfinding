@@ -56,9 +56,7 @@ class HistoryAnalytics:
             }
 
         found = frame[frame["found"] == True]  # noqa: E712
-        avg_cost = (
-            float(found["total_cost"].mean()) if not found.empty else None
-        )
+        avg_cost = float(found["total_cost"].mean()) if not found.empty else None
         return {
             "total_searches": int(len(frame)),
             "most_used_algorithm": self._safe_mode(frame["algorithm"]),
@@ -77,7 +75,10 @@ class HistoryAnalytics:
         if frame.empty:
             return pd.DataFrame(columns=["algorithm", "count"])
         counts = (
-            frame["algorithm"].value_counts().rename_axis("algorithm").reset_index(name="count")
+            frame["algorithm"]
+            .value_counts()
+            .rename_axis("algorithm")
+            .reset_index(name="count")
         )
         return counts
 

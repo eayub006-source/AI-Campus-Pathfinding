@@ -13,7 +13,6 @@ from typing import List, Sequence, Tuple
 
 import streamlit as st
 
-import config
 from core.campus_map import CampusMap
 from core.environment import EnvironmentSimulator
 from core.models import Connection
@@ -45,9 +44,7 @@ def page_header(title: str, subtitle: str = "") -> None:
         st.markdown(f"<p class='page-sub'>{subtitle}</p>", unsafe_allow_html=True)
 
 
-def metric_grid(
-    items: Sequence[Tuple[str, object, str]], per_row: int = 3
-) -> None:
+def metric_grid(items: Sequence[Tuple[str, object, str]], per_row: int = 3) -> None:
     """Render metric cards wrapped over multiple rows.
 
     More robust than a single long row on tablet/mobile widths.
@@ -55,7 +52,9 @@ def metric_grid(
     items = list(items)
     for start in range(0, len(items), per_row):
         columns = st.columns(per_row)
-        for column, (label, value, help_text) in zip(columns, items[start : start + per_row]):
+        for column, (label, value, help_text) in zip(
+            columns, items[start : start + per_row], strict=False
+        ):
             column.metric(label, value, help=help_text)
 
 

@@ -6,7 +6,12 @@ import streamlit as st
 
 from analysis.route_analyzer import RouteAnalyzer
 from analysis.route_directions import format_directions
-from components.ui import approximate_layout_notice, metric_grid, page_header, render_map
+from components.ui import (
+    approximate_layout_notice,
+    metric_grid,
+    page_header,
+    render_map,
+)
 from core.campus_map import CampusMap
 from core.models import RouteResult
 from services.route_service import (
@@ -55,12 +60,10 @@ def _replan_if_stale(
     instead of directions that no longer match the selections or that
     travel over a now-blocked connection.
     """
-    env_changed = st.session_state.get(
-        "env_generation", 0
-    ) != st.session_state.get("last_env_generation", 0)
-    if env_changed or result_needs_replan(
-        campus_map, result, start, goal, algorithm
-    ):
+    env_changed = st.session_state.get("env_generation", 0) != st.session_state.get(
+        "last_env_generation", 0
+    )
+    if env_changed or result_needs_replan(campus_map, result, start, goal, algorithm):
         return service.compute_route_with_outcome(start, goal, algorithm)
     return None
 
@@ -83,9 +86,7 @@ def render_route_planner(campus_map: CampusMap, service: RouteService) -> None:
     goal = col_goal.selectbox(
         "Destination", location_ids, format_func=names.get, key="goal"
     )
-    algorithm = col_algo.selectbox(
-        "Algorithm", service.algorithms(), key="algorithm"
-    )
+    algorithm = col_algo.selectbox("Algorithm", service.algorithms(), key="algorithm")
     st.caption(ALGORITHM_INFO.get(algorithm, ""))
     st.caption(
         "Campus Lake is a non-walkable landmark, so it is not offered as a "
@@ -97,9 +98,7 @@ def render_route_planner(campus_map: CampusMap, service: RouteService) -> None:
         outcome = service.compute_route_with_outcome(start, goal, algorithm)
         st.session_state.last_result = outcome.result
         st.session_state.last_history_status = outcome.history_status
-        st.session_state.last_env_generation = st.session_state.get(
-            "env_generation", 0
-        )
+        st.session_state.last_env_generation = st.session_state.get("env_generation", 0)
     col_swap.button(
         "Swap start / destination",
         width="stretch",
@@ -109,15 +108,15 @@ def render_route_planner(campus_map: CampusMap, service: RouteService) -> None:
         st.session_state.last_result = None
         st.session_state.previous_result = None
         st.session_state.last_history_status = None
-        st.session_state.last_env_generation = st.session_state.get(
-            "env_generation", 0
-        )
+        st.session_state.last_env_generation = st.session_state.get("env_generation", 0)
 
     st.divider()
 
     result: RouteResult | None = st.session_state.get("last_result")
     if result is not None:
-        replanned = _replan_if_stale(campus_map, service, result, start, goal, algorithm)
+        replanned = _replan_if_stale(
+            campus_map, service, result, start, goal, algorithm
+        )
         if replanned is not None:
             st.session_state.previous_result = result
             st.session_state.last_result = replanned.result
@@ -169,9 +168,7 @@ def _render_result(
     if not result.found:
         st.error(result.message)
         if history_status == HISTORY_NOT_SAVED:
-            st.warning(
-                "This result could not be saved to route history."
-            )
+            st.warning("This result could not be saved to route history.")
         render_map(
             campus_map,
             start=result.start,
@@ -190,7 +187,11 @@ def _render_result(
     metric_grid(
         [
             ("Algorithm", result.algorithm, "Search method used"),
-            ("Total cost", f"{result.total_cost:.2f}", "Sum of edge costs (m, approximate)"),
+            (
+                "Total cost",
+                f"{result.total_cost:.2f}",
+                "Sum of edge costs (m, approximate)",
+            ),
             ("Edges", result.edge_count, "Number of connections in the route"),
             (
                 "Explored nodes",

@@ -5,7 +5,6 @@ from __future__ import annotations
 import pytest
 
 from core.models import RouteResult
-from core.route_record import RouteRecord
 from services.history_store import SQLiteHistoryStore
 from services.result_adapter import (
     normalize_standard_dict,

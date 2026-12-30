@@ -34,20 +34,19 @@ import plotly.graph_objects as go
 
 import config
 from core.campus_map import CampusMap
-from core.models import Connection
 
 # ---------------------------------------------------------------------------
 # Styling constants
 # ---------------------------------------------------------------------------
-COLOR_NODE_DEFAULT = "#64748B"   # slate
-COLOR_NODE_PATH = "#F59E0B"      # amber
-COLOR_NODE_START = "#16A34A"     # green
-COLOR_NODE_GOAL = "#DC2626"      # red
+COLOR_NODE_DEFAULT = "#64748B"  # slate
+COLOR_NODE_PATH = "#F59E0B"  # amber
+COLOR_NODE_START = "#16A34A"  # green
+COLOR_NODE_GOAL = "#DC2626"  # red
 COLOR_NODE_LANDMARK = "#0284C7"  # sky blue, non-walkable landmark (e.g. lake)
-COLOR_EDGE_DEFAULT = "#CBD5E1"   # light slate
-COLOR_EDGE_DIMMED = "#D9E2EE"    # paler slate for non-route edges when a route is shown
+COLOR_EDGE_DEFAULT = "#CBD5E1"  # light slate
+COLOR_EDGE_DIMMED = "#D9E2EE"  # paler slate for non-route edges when a route is shown
 COLOR_EDGE_CONGESTED = "#F59E0B"  # orange
-COLOR_EDGE_BLOCKED = "#DC2626"   # red
+COLOR_EDGE_BLOCKED = "#DC2626"  # red
 COLOR_EDGE_ROUTE = config.ACCENT_COLOR
 COLOR_EDGE_LAKESIDE = "#7DD3FC"  # pale blue, drawn but not routable
 COLOR_EDGE_ROUTE_HALO = "rgba(37, 99, 235, 0.16)"
@@ -78,17 +77,24 @@ LABEL_COLORS = {
 
 # A label box is (x_min, x_max, y_min, y_max) in data coordinates.
 _Box = Tuple[float, float, float, float]
-_LabelPlacement = Tuple[float, float, str, _Box]  # centre x, centre y, wrapped text, box
+_LabelPlacement = Tuple[
+    float, float, str, _Box
+]  # centre x, centre y, wrapped text, box
 
 
 def path_edges(path: Optional[Sequence[str]]) -> Set[frozenset]:
     """Convert a node path into a set of unordered edge pairs."""
     if not path or len(path) < 2:
         return set()
-    return {frozenset((a, b)) for a, b in zip(path, path[1:])}
+    return {frozenset((a, b)) for a, b in zip(path, path[1:], strict=False)}
 
 
-def _node_role(node_id: str, start: Optional[str], goal: Optional[str], path: Optional[Sequence[str]]) -> str:
+def _node_role(
+    node_id: str,
+    start: Optional[str],
+    goal: Optional[str],
+    path: Optional[Sequence[str]],
+) -> str:
     if start is not None and node_id == start:
         return "start"
     if goal is not None and node_id == goal:
@@ -137,7 +143,9 @@ def _overlap_area(a: _Box, b: _Box) -> float:
     return float(width * height) if width > 0 and height > 0 else 0.0
 
 
-def _segment_intersects_box(x1: float, y1: float, x2: float, y2: float, box: _Box) -> bool:
+def _segment_intersects_box(
+    x1: float, y1: float, x2: float, y2: float, box: _Box
+) -> bool:
     """Liang–Barsky segment/box intersection test."""
     xmin, xmax, ymin, ymax = box
     if xmin <= x1 <= xmax and ymin <= y1 <= ymax:
@@ -200,7 +208,11 @@ def _compute_label_anchors(
 
     def _nearest_neighbour_distance(loc) -> float:
         return min(
-            (math.hypot(loc.x - other.x, loc.y - other.y) for other in locations if other.id != loc.id),
+            (
+                math.hypot(loc.x - other.x, loc.y - other.y)
+                for other in locations
+                if other.id != loc.id
+            ),
             default=scale,
         )
 
@@ -224,14 +236,14 @@ def _compute_label_anchors(
         width, height = _label_dimensions(text, char_w, line_h)
         half_w, half_h = width / 2.0, height / 2.0
         candidates = [
-            (loc.x, loc.y + half_h + gap_y),                    # top
-            (loc.x, loc.y - half_h - gap_y),                    # bottom
-            (loc.x + half_w + gap_x, loc.y),                    # right
-            (loc.x - half_w - gap_x, loc.y),                    # left
-            (loc.x + half_w + gap_x, loc.y + half_h + gap_y),   # top-right
-            (loc.x - half_w - gap_x, loc.y + half_h + gap_y),   # top-left
-            (loc.x + half_w + gap_x, loc.y - half_h - gap_y),   # bottom-right
-            (loc.x - half_w - gap_x, loc.y - half_h - gap_y),   # bottom-left
+            (loc.x, loc.y + half_h + gap_y),  # top
+            (loc.x, loc.y - half_h - gap_y),  # bottom
+            (loc.x + half_w + gap_x, loc.y),  # right
+            (loc.x - half_w - gap_x, loc.y),  # left
+            (loc.x + half_w + gap_x, loc.y + half_h + gap_y),  # top-right
+            (loc.x - half_w - gap_x, loc.y + half_h + gap_y),  # top-left
+            (loc.x + half_w + gap_x, loc.y - half_h - gap_y),  # bottom-right
+            (loc.x - half_w - gap_x, loc.y - half_h - gap_y),  # bottom-left
             (loc.x + half_w * 0.55 + gap_x, loc.y + half_h + gap_y),
             (loc.x - half_w * 0.55 - gap_x, loc.y + half_h + gap_y),
             (loc.x + half_w * 0.55 + gap_x, loc.y - half_h - gap_y),
@@ -265,7 +277,10 @@ def _compute_label_anchors(
             for other in locations:
                 if other.id == loc.id:
                     continue
-                if box[0] - 3.0 <= other.x <= box[1] + 3.0 and box[2] - 3.0 <= other.y <= box[3] + 3.0:
+                if (
+                    box[0] - 3.0 <= other.x <= box[1] + 3.0
+                    and box[2] - 3.0 <= other.y <= box[3] + 3.0
+                ):
                     score += 28.0
 
             for seg in segments:
@@ -276,7 +291,8 @@ def _compute_label_anchors(
             if best is None or ranked[:2] < best[:2]:
                 best = ranked
 
-        assert best is not None  # candidates is never empty
+        if best is None:  # candidates is never empty
+            raise RuntimeError("label placement found no candidate box")
         _, _, cx, cy, box = best
         anchors[loc.id] = (cx, cy, text, box)
         placed_boxes.append(box)
@@ -345,7 +361,9 @@ def build_campus_figure(
     plot_min_x, plot_max_x = data_min_x - x_pad, data_max_x + x_pad
     plot_min_y, plot_max_y = data_min_y - y_pad, data_max_y + y_pad
     bounds = (plot_min_x, plot_max_x, plot_min_y, plot_max_y)
-    anchors = _compute_label_anchors(campus_map, bounds, start=start, goal=goal, path=path)
+    anchors = _compute_label_anchors(
+        campus_map, bounds, start=start, goal=goal, path=path
+    )
 
     def _hover_for(loc) -> str:
         description = f"<br>{loc.description}" if loc.description else ""
@@ -426,9 +444,9 @@ def build_campus_figure(
     # essential ones; all markers/hover data above are unaffected.
     labeled_ids = {loc.id for loc in locations}
     if compact_labels:
-        labeled_ids = {
-            loc.id for loc in locations if not loc.walkable
-        } | set(path or [])
+        labeled_ids = {loc.id for loc in locations if not loc.walkable} | set(
+            path or []
+        )
         if start is not None:
             labeled_ids.add(start)
         if goal is not None:
@@ -491,20 +509,56 @@ def build_campus_figure(
         )
         congested = conn.current_cost > conn.base_cost + 1e-12
         if pair in highlighted:
-            style = ("route", COLOR_EDGE_ROUTE, WIDTH_EDGE_ROUTE, "solid", "Selected route")
+            style = (
+                "route",
+                COLOR_EDGE_ROUTE,
+                WIDTH_EDGE_ROUTE,
+                "solid",
+                "Selected route",
+            )
         elif is_lakeside:
             # Lakeside sightlines are drawn for context but are not walkable
             # routing edges while the landmark endpoint is non-walkable.
-            style = ("base", COLOR_EDGE_LAKESIDE, 2.0, "dot", "Lakeside (non-walkable landmark)")
+            style = (
+                "base",
+                COLOR_EDGE_LAKESIDE,
+                2.0,
+                "dot",
+                "Lakeside (non-walkable landmark)",
+            )
         elif conn.status == config.STATUS_BLOCKED:
-            style = ("base", COLOR_EDGE_BLOCKED, WIDTH_EDGE_BLOCKED, "dash", "Blocked connection")
+            style = (
+                "base",
+                COLOR_EDGE_BLOCKED,
+                WIDTH_EDGE_BLOCKED,
+                "dash",
+                "Blocked connection",
+            )
         elif congested:
-            style = ("base", COLOR_EDGE_CONGESTED, WIDTH_EDGE_CONGESTED, "solid", "Congested connection")
+            style = (
+                "base",
+                COLOR_EDGE_CONGESTED,
+                WIDTH_EDGE_CONGESTED,
+                "solid",
+                "Congested connection",
+            )
         elif has_route:
             # Keep non-route edges visible but visually subordinate to the route.
-            style = ("base", COLOR_EDGE_DIMMED, WIDTH_EDGE_DIMMED, "solid", "Open connection")
+            style = (
+                "base",
+                COLOR_EDGE_DIMMED,
+                WIDTH_EDGE_DIMMED,
+                "solid",
+                "Open connection",
+            )
         else:
-            style = ("base", COLOR_EDGE_DEFAULT, WIDTH_EDGE_DEFAULT, "solid", "Open connection")
+            style = (
+                "base",
+                COLOR_EDGE_DEFAULT,
+                WIDTH_EDGE_DEFAULT,
+                "solid",
+                "Open connection",
+            )
         kind, color, width, dash, label = style
 
         status_text = (
@@ -601,7 +655,9 @@ def build_campus_figure(
     plot_x_range = max(plot_max_x - plot_min_x, 1.0)
     plot_y_range = max(plot_max_y - plot_min_y, 1.0)
     fig_width = 1040
-    fig_height = int(min(880, max(700, round(130 + 994 * (plot_y_range / plot_x_range)))))
+    fig_height = int(
+        min(880, max(700, round(130 + 994 * (plot_y_range / plot_x_range))))
+    )
 
     fig = go.Figure(
         data=[

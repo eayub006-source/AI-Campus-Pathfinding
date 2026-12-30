@@ -7,7 +7,6 @@ import json
 import pandas as pd
 import pytest
 
-from core.campus_map import CampusMap
 from core.environment import EnvironmentSimulator
 from core.models import RouteResult
 from core.route_record import RouteRecord
@@ -90,7 +89,10 @@ def populated(history) -> RouteHistory:
 # RouteRecord
 # ---------------------------------------------------------------------------
 def test_record_from_result_maps_fields(real_map):
-    result = _result(goal="library", path=["main_gate", "admin_block", "smart_classroom_complex", "library"])
+    result = _result(
+        goal="library",
+        path=["main_gate", "admin_block", "smart_classroom_complex", "library"],
+    )
     record = RouteRecord.from_result(result, campus_map=real_map)
 
     assert record.algorithm == "Dijkstra"
@@ -99,8 +101,18 @@ def test_record_from_result_maps_fields(real_map):
     assert record.destination_id == "library"
     assert record.destination_name == "Library"
     assert record.found is True
-    assert record.path == ["main_gate", "admin_block", "smart_classroom_complex", "library"]
-    assert record.path_names == ["Main Gate", "Administration Block", "Smart Classroom Complex", "Library"]
+    assert record.path == [
+        "main_gate",
+        "admin_block",
+        "smart_classroom_complex",
+        "library",
+    ]
+    assert record.path_names == [
+        "Main Gate",
+        "Administration Block",
+        "Smart Classroom Complex",
+        "Library",
+    ]
     assert record.total_cost == pytest.approx(11.07)
     assert record.edge_count == 4
     assert record.explored_nodes == 6
@@ -116,7 +128,9 @@ def test_search_ids_are_unique():
 
 
 def test_to_dict_and_from_dict_round_trip():
-    record = RouteRecord.from_result(_result(), search_id="abc", timestamp="2026-12-20T10:00:00+00:00")
+    record = RouteRecord.from_result(
+        _result(), search_id="abc", timestamp="2026-12-20T10:00:00+00:00"
+    )
     restored = RouteRecord.from_dict(record.to_dict())
     assert restored == record
 
@@ -223,7 +237,10 @@ def test_filter_by_source_and_destination(populated):
     assert len(populated.list_records(source="main_gate")) == 2
     assert len(populated.list_records(source="Main Gate")) == 2  # by name
     assert len(populated.list_records(destination="library")) == 2
-    assert len(populated.list_records(source="boys_hostel", destination="football_ground")) == 1
+    assert (
+        len(populated.list_records(source="boys_hostel", destination="football_ground"))
+        == 1
+    )
 
 
 def test_filter_by_date_range(populated):
@@ -356,9 +373,7 @@ def test_sqlite_and_inmemory_replace_same_search_id(tmp_path):
         InMemoryHistoryStore(),
     ):
         store.add(_record(cost=10.0))
-        store.add(
-            _record(cost=25.5, timestamp="2026-12-20T11:00:00+00:00")
-        )
+        store.add(_record(cost=25.5, timestamp="2026-12-20T11:00:00+00:00"))
         assert store.count() == 1
         (stored,) = store.all()
         assert stored.total_cost == 25.5
@@ -379,13 +394,13 @@ def test_postgres_connect_kwargs_defaults_timeout_and_ssl():
         "sslmode": "require",
     }
     # Explicit connect_timeout wins; sslmode still defaulted.
-    assert _postgres_connect_kwargs(
-        "postgresql://host/db?connect_timeout=2"
-    ) == {"sslmode": "require"}
+    assert _postgres_connect_kwargs("postgresql://host/db?connect_timeout=2") == {
+        "sslmode": "require"
+    }
     # Explicit sslmode wins; timeout still defaulted.
-    assert _postgres_connect_kwargs(
-        "postgresql://host/db?sslmode=verify-full"
-    ) == {"connect_timeout": POSTGRES_CONNECT_TIMEOUT_SECONDS}
+    assert _postgres_connect_kwargs("postgresql://host/db?sslmode=verify-full") == {
+        "connect_timeout": POSTGRES_CONNECT_TIMEOUT_SECONDS
+    }
     # Fully-specified Neon pooled string passes through untouched.
     neon_url = (
         "postgresql://u:p@ep-example-pooler.ap-southeast-1.aws.neon.tech/db"
@@ -393,9 +408,9 @@ def test_postgres_connect_kwargs_defaults_timeout_and_ssl():
     )
     assert _postgres_connect_kwargs(neon_url) == {}
     # Local non-TLS dev databases opt out explicitly via the URL.
-    assert _postgres_connect_kwargs(
-        "postgresql://host/db?sslmode=disable"
-    ) == {"connect_timeout": POSTGRES_CONNECT_TIMEOUT_SECONDS}
+    assert _postgres_connect_kwargs("postgresql://host/db?sslmode=disable") == {
+        "connect_timeout": POSTGRES_CONNECT_TIMEOUT_SECONDS
+    }
 
 
 class _FakeCursor:

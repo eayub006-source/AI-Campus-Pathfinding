@@ -404,9 +404,7 @@ from core.campus_map import CampusMap
 from analysis.comparison import ComparisonEngine
 
 campus_map = CampusMap.from_json(config.CAMPUS_MAP_PATH)
-table = ComparisonEngine(campus_map).run(
-    "main_gate", "technology_park_fitp", repeats=5
-)
+table = ComparisonEngine(campus_map).run("main_gate", "technology_park_fitp", repeats=5)
 print(table.to_string(index=False))
 ```
 

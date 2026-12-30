@@ -148,9 +148,7 @@ def _render_pagination(
     first = (page_number - 1) * page_size + 1 if total_filtered else 0
     last = min(page_number * page_size, total_filtered)
     col_prev, col_info, col_next = st.columns([1, 2, 1])
-    if col_prev.button(
-        "← Previous page", width="stretch", disabled=page_number <= 1
-    ):
+    if col_prev.button("← Previous page", width="stretch", disabled=page_number <= 1):
         st.session_state["history_page"] = page_number - 1
         st.rerun()
     col_info.caption(
@@ -221,7 +219,11 @@ def _render_detail(history: RouteHistory, records: List[RouteRecord]) -> None:
             ("Total cost", f"{record.total_cost:.2f}", "Sum of edge costs"),
             ("Edges", record.edge_count, "Connections in the route"),
             ("Explored nodes", record.explored_nodes, "Nodes expanded"),
-            ("Execution time", f"{record.execution_time_ms:.3f} ms", "Measured search time"),
+            (
+                "Execution time",
+                f"{record.execution_time_ms:.3f} ms",
+                "Measured search time",
+            ),
         ],
         per_row=3,
     )
@@ -249,9 +251,9 @@ def _find(records: List[RouteRecord], search_id: str) -> Optional[RouteRecord]:
 def _render_export_and_clear(history: RouteHistory, records: List[RouteRecord]) -> None:
     col_csv, col_json, col_clear = st.columns(3)
 
-    csv_data = pd.DataFrame(
-        [record.to_csv_row() for record in records]
-    ).to_csv(index=False)
+    csv_data = pd.DataFrame([record.to_csv_row() for record in records]).to_csv(
+        index=False
+    )
     col_csv.download_button(
         "Export CSV",
         data=csv_data,
@@ -285,6 +287,3 @@ def _render_export_and_clear(history: RouteHistory, records: List[RouteRecord]) 
             except RouteHistoryError as exc:
                 logger.warning("Route history clear failed (%s)", type(exc).__name__)
                 st.error("Could not clear history. Please try again later.")
-
-
-

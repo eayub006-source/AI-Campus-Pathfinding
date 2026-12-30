@@ -27,14 +27,17 @@ or Streamlit secrets.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sqlite3
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Any, List, Optional
+from typing import Any, List
 
 import config
 from core.route_record import RouteRecord
+
+logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -92,7 +95,7 @@ _COLUMNS = (
 
 def _row_to_record(row: Any) -> RouteRecord:
     """Build a :class:`RouteRecord` from a database row (tuple or tuple-like)."""
-    data = dict(zip(_COLUMNS, row))
+    data = dict(zip(_COLUMNS, row, strict=False))
     data["path"] = json.loads(data["path"])
     data["path_names"] = json.loads(data["path_names"])
     data["environment"] = json.loads(data["environment"])
@@ -130,6 +133,11 @@ def _validate_page_args(offset: int, limit: int | None) -> None:
         raise ValueError("limit must be at least 1 when given")
 
 
+# NOTE for security reviewers (Bandit B608): SQL text in this module is
+# assembled only from constant fragments. Identifiers come solely from
+# the module-level _COLUMNS constant, and every user-supplied value is
+# bound as a query parameter (? / %s placeholders) -- never interpolated.
+# The ``# nosec B608`` markers below document this per call site.
 def _filtered_where(
     placeholder: str,
     *,
@@ -273,6 +281,7 @@ class HistoryStore(ABC):
 
     def close(self) -> None:
         """Release resources. Optional for stateless backends."""
+        return None
 
 
 # ---------------------------------------------------------------------------
@@ -410,8 +419,7 @@ class SQLiteHistoryStore(HistoryStore):
     def all(self) -> List[RouteRecord]:
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT * FROM route_history "
-                "ORDER BY timestamp DESC, rowid DESC"
+                "SELECT * FROM route_history ORDER BY timestamp DESC, rowid DESC"
             ).fetchall()
         return [_row_to_record(row) for row in rows]
 
@@ -448,7 +456,7 @@ class SQLiteHistoryStore(HistoryStore):
             search=search,
         )
         sql = (
-            f"SELECT * FROM route_history{where} "
+            f"SELECT * FROM route_history{where} "  # nosec B608
             "ORDER BY timestamp DESC, rowid DESC LIMIT ? OFFSET ?"
         )
         with self._connect() as conn:
@@ -476,12 +484,9 @@ class SQLiteHistoryStore(HistoryStore):
             end_date=end_date,
             search=search,
         )
+        sql = f"SELECT COUNT(*) FROM route_history{where}"  # nosec B608
         with self._connect() as conn:
-            return int(
-                conn.execute(
-                    f"SELECT COUNT(*) FROM route_history{where}", params
-                ).fetchone()[0]
-            )
+            return int(conn.execute(sql, params).fetchone()[0])
 
     def facets(self) -> tuple[List[str], List[str], List[str]]:
         with self._connect() as conn:
@@ -494,7 +499,8 @@ class SQLiteHistoryStore(HistoryStore):
             sources = [
                 row[0]
                 for row in conn.execute(
-                    "SELECT DISTINCT source_name FROM route_history ORDER BY source_name"
+                    "SELECT DISTINCT source_name FROM route_history "
+                    "ORDER BY source_name"
                 ).fetchall()
             ]
             destinations = [
@@ -544,11 +550,9 @@ def _postgres_upsert_sql() -> str:
     """
     placeholders = ", ".join("%s" for _ in _COLUMNS)
     columns = ", ".join(_COLUMNS)
-    updates = ", ".join(
-        f"{column} = EXCLUDED.{column}" for column in _COLUMNS[1:]
-    )
+    updates = ", ".join(f"{column} = EXCLUDED.{column}" for column in _COLUMNS[1:])
     return (
-        f"INSERT INTO route_history ({columns}) VALUES ({placeholders}) "
+        f"INSERT INTO route_history ({columns}) VALUES ({placeholders}) "  # nosec B608
         f"ON CONFLICT (search_id) DO UPDATE SET {updates}"
     )
 
@@ -608,7 +612,8 @@ class PostgresHistoryStore(HistoryStore):
         with self._connect() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
-                    "SELECT * FROM route_history ORDER BY timestamp DESC, search_id DESC"
+                    "SELECT * FROM route_history "
+                    "ORDER BY timestamp DESC, search_id DESC"
                 )
                 rows = cursor.fetchall()
         return [_row_to_record(row) for row in rows]
@@ -650,7 +655,7 @@ class PostgresHistoryStore(HistoryStore):
             search=search,
         )
         sql = (
-            f"SELECT * FROM route_history{where} "
+            f"SELECT * FROM route_history{where} "  # nosec B608
             "ORDER BY timestamp DESC, search_id DESC LIMIT %s OFFSET %s"
         )
         with self._connect() as conn:
@@ -680,9 +685,8 @@ class PostgresHistoryStore(HistoryStore):
         )
         with self._connect() as conn:
             with conn.cursor() as cursor:
-                cursor.execute(
-                    f"SELECT COUNT(*) FROM route_history{where}", params
-                )
+                sql = f"SELECT COUNT(*) FROM route_history{where}"  # nosec B608
+                cursor.execute(sql, params)
                 return int(cursor.fetchone()[0])
 
     def facets(self) -> tuple[List[str], List[str], List[str]]:  # pragma: no cover
@@ -693,7 +697,8 @@ class PostgresHistoryStore(HistoryStore):
                 )
                 algorithms = [row[0] for row in cursor.fetchall()]
                 cursor.execute(
-                    "SELECT DISTINCT source_name FROM route_history ORDER BY source_name"
+                    "SELECT DISTINCT source_name FROM route_history "
+                    "ORDER BY source_name"
                 )
                 sources = [row[0] for row in cursor.fetchall()]
                 cursor.execute(
@@ -731,8 +736,9 @@ def resolve_database_url() -> str:
             url = history_secrets.get("database_url") or secrets.get("database_url")
             if url:
                 return str(url)
-    except Exception:
-        pass
+    except Exception as exc:
+        # Secrets are optional (env vars may provide the URL instead).
+        logger.debug("Streamlit secrets unavailable (%s)", type(exc).__name__)
 
     return ""
 
@@ -758,9 +764,7 @@ def create_history_store(
         if url.startswith("sqlite"):
             # e.g. sqlite:///path/to/history.db
             sqlite_path = url.split("///", 1)[-1] if "///" in url else None
-            return SQLiteHistoryStore(
-                sqlite_path or path or _default_sqlite_path()
-            )
+            return SQLiteHistoryStore(sqlite_path or path or _default_sqlite_path())
         return PostgresHistoryStore(url)
 
     return SQLiteHistoryStore(path or _default_sqlite_path())

@@ -32,9 +32,7 @@ def _record_block(a: str, b: str) -> None:
 
 def _record_unblock(a: str, b: str) -> None:
     st.session_state.env_blocked = [
-        pair
-        for pair in st.session_state.env_blocked
-        if sorted(pair) != sorted((a, b))
+        pair for pair in st.session_state.env_blocked if sorted(pair) != sorted((a, b))
     ]
 
 
@@ -90,9 +88,14 @@ def render_environment_simulator(
 
     connections, labels = connection_choices(campus_map)
     selected = st.selectbox(
-        "Select a connection", labels, key="env_conn", help="Connections are undirected."
+        "Select a connection",
+        labels,
+        key="env_conn",
+        help="Connections are undirected.",
     )
-    conn = next(c for c, label in zip(connections, labels) if label == selected)
+    conn = next(
+        c for c, label in zip(connections, labels, strict=False) if label == selected
+    )
     a, b = conn.source, conn.destination
     name_a = campus_map.get_location(a).name
     name_b = campus_map.get_location(b).name
@@ -107,7 +110,7 @@ def render_environment_simulator(
     )
     col_status.metric("Status", status_text)
 
-    auto_recalc = st.checkbox(
+    st.checkbox(
         "Automatically recalculate the route after each change",
         value=st.session_state.get("auto_recalc", True),
         key="auto_recalc",
@@ -125,9 +128,7 @@ def render_environment_simulator(
 
     st.markdown("**Actions**")
     col_block, col_unblock, col_congest, col_reset = st.columns(4)
-    if col_block.button(
-        "Block", width="stretch", disabled=conn.status == "blocked"
-    ):
+    if col_block.button("Block", width="stretch", disabled=conn.status == "blocked"):
         _record_block(a, b)
         simulator.block_connection(a, b)
         _after_environment_change(service)
@@ -183,9 +184,7 @@ def _render_route_impact(campus_map: CampusMap, service: RouteService) -> None:
         )
         st.session_state.last_result = outcome.result
         st.session_state.last_history_status = outcome.history_status
-        st.session_state.last_env_generation = st.session_state.get(
-            "env_generation", 0
-        )
+        st.session_state.last_env_generation = st.session_state.get("env_generation", 0)
         st.rerun()
 
     if st.session_state.get("last_history_status") == HISTORY_NOT_SAVED:
@@ -209,6 +208,4 @@ def _render_route_impact(campus_map: CampusMap, service: RouteService) -> None:
         if previous.path != last.path:
             st.success("The optimal route changed after the environment update.")
         else:
-            st.info(
-                "The optimal route stayed the same after the environment update."
-            )
+            st.info("The optimal route stayed the same after the environment update.")
