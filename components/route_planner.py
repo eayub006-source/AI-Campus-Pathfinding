@@ -9,7 +9,14 @@ from analysis.route_directions import format_directions
 from components.ui import approximate_layout_notice, metric_grid, page_header, render_map
 from core.campus_map import CampusMap
 from core.models import RouteResult
-from services.route_service import RouteService, result_needs_replan
+from services.route_service import (
+    HISTORY_NOT_RECORDED,
+    HISTORY_NOT_SAVED,
+    HISTORY_SAVED,
+    RouteOutcome,
+    RouteService,
+    result_needs_replan,
+)
 
 ALGORITHM_INFO = {
     "BFS": "Breadth-First Search — fewest edges (unweighted baseline).",
@@ -38,7 +45,7 @@ def _replan_if_stale(
     start: str,
     goal: str,
     algorithm: str,
-) -> RouteResult | None:
+) -> RouteOutcome | None:
     """Recompute ``result`` when the request or environment has moved on.
 
     Live replanning keeps the displayed route honest: changing the start,
@@ -54,7 +61,7 @@ def _replan_if_stale(
     if env_changed or result_needs_replan(
         campus_map, result, start, goal, algorithm
     ):
-        return service.compute_route(start, goal, algorithm)
+        return service.compute_route_with_outcome(start, goal, algorithm)
     return None
 
 
@@ -87,7 +94,9 @@ def render_route_planner(campus_map: CampusMap, service: RouteService) -> None:
 
     col_calc, col_swap, col_clear = st.columns([1.2, 1, 1])
     if col_calc.button("Calculate Route", type="primary", width="stretch"):
-        st.session_state.last_result = service.compute_route(start, goal, algorithm)
+        outcome = service.compute_route_with_outcome(start, goal, algorithm)
+        st.session_state.last_result = outcome.result
+        st.session_state.last_history_status = outcome.history_status
         st.session_state.last_env_generation = st.session_state.get(
             "env_generation", 0
         )
@@ -99,6 +108,7 @@ def render_route_planner(campus_map: CampusMap, service: RouteService) -> None:
     if col_clear.button("Clear route", width="stretch"):
         st.session_state.last_result = None
         st.session_state.previous_result = None
+        st.session_state.last_history_status = None
         st.session_state.last_env_generation = st.session_state.get(
             "env_generation", 0
         )
@@ -110,11 +120,12 @@ def render_route_planner(campus_map: CampusMap, service: RouteService) -> None:
         replanned = _replan_if_stale(campus_map, service, result, start, goal, algorithm)
         if replanned is not None:
             st.session_state.previous_result = result
-            st.session_state.last_result = replanned
+            st.session_state.last_result = replanned.result
+            st.session_state.last_history_status = replanned.history_status
             st.session_state.last_env_generation = st.session_state.get(
                 "env_generation", 0
             )
-            result = replanned
+            result = replanned.result
             st.info(
                 "Route recalculated automatically because the selections or "
                 "campus environment changed."
@@ -130,12 +141,37 @@ def render_route_planner(campus_map: CampusMap, service: RouteService) -> None:
         )
         return
 
-    _render_result(campus_map, result)
+    _render_result(
+        campus_map,
+        result,
+        history_status=st.session_state.get("last_history_status"),
+    )
 
 
-def _render_result(campus_map: CampusMap, result: RouteResult) -> None:
+def _render_result(
+    campus_map: CampusMap,
+    result: RouteResult,
+    history_status: str | None = None,
+) -> None:
+    history_metric = {
+        HISTORY_SAVED: ("History", "Saved", "Recorded in Route History"),
+        HISTORY_NOT_SAVED: (
+            "History",
+            "Not saved",
+            "History write failed — route still valid",
+        ),
+        HISTORY_NOT_RECORDED: (
+            "History",
+            "Not recorded",
+            "No history write attempted",
+        ),
+    }.get(history_status, ("History", "Unknown", "Save status not reported"))
     if not result.found:
         st.error(result.message)
+        if history_status == HISTORY_NOT_SAVED:
+            st.warning(
+                "This result could not be saved to route history."
+            )
         render_map(
             campus_map,
             start=result.start,
@@ -162,10 +198,16 @@ def _render_result(campus_map: CampusMap, result: RouteResult) -> None:
                 "Nodes expanded during the search",
             ),
             ("Time (ms)", f"{result.execution_time_ms:.3f}", "Measured search time"),
-            ("Recorded", "Yes", "Saved to Route History"),
+            history_metric,
         ],
         per_row=3,
     )
+
+    if history_status == HISTORY_NOT_SAVED:
+        st.warning(
+            "Route calculated, but it could not be saved to route history. "
+            "The route shown is still valid."
+        )
 
     st.markdown("**Recommended route**")
     st.markdown(RouteAnalyzer.format_path(campus_map, result.path))

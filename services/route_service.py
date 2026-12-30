@@ -12,7 +12,9 @@ input instead of raising through the interface.
 
 from __future__ import annotations
 
-from typing import List
+import logging
+from dataclasses import dataclass
+from typing import List, Sequence
 
 import config
 from algorithms import available_algorithms, create_pathfinder
@@ -21,6 +23,8 @@ from core.environment import EnvironmentSimulator
 from core.models import RouteResult
 from core.pathfinder import Pathfinder
 from services.route_history import RouteHistory
+
+logger = logging.getLogger(__name__)
 
 
 def path_is_valid(campus_map: CampusMap, path: Sequence[str]) -> bool:
@@ -65,6 +69,29 @@ def result_needs_replan(
     if not result.found:
         return False
     return not path_is_valid(campus_map, result.path)
+
+
+HISTORY_SAVED = "saved"
+HISTORY_NOT_SAVED = "not_saved"
+HISTORY_NOT_RECORDED = "not_recorded"
+
+
+@dataclass(frozen=True)
+class RouteOutcome:
+    """A route result plus the outcome of recording it to history.
+
+    ``history_status`` is ``"saved"`` (write succeeded), ``"not_saved"``
+    (a write was attempted and failed — the route itself is still valid),
+    or ``"not_recorded"`` (no write attempted: no history backend
+    configured, or validation failed before routing). ``history_error``
+    is a generic, user-safe message for the ``"not_saved"`` case;
+    technical detail is logged server-side only (exception type, never
+    credentials or connection details).
+    """
+
+    result: RouteResult
+    history_status: str = HISTORY_NOT_RECORDED
+    history_error: str | None = None
 
 
 class RouteService:
@@ -137,16 +164,35 @@ class RouteService:
     def compute_route(
         self, start: str, goal: str, algorithm: str | None = None
     ) -> RouteResult:
-        """Compute a route, converting errors into a friendly result."""
+        """Compute a route, converting errors into a friendly result.
+
+        Kept for backwards compatibility; the history-write outcome is
+        discarded. Prefer :meth:`compute_route_with_outcome` in the UI so
+        persistence success/failure is observable.
+        """
+        return self.compute_route_with_outcome(start, goal, algorithm).result
+
+    def compute_route_with_outcome(
+        self, start: str, goal: str, algorithm: str | None = None
+    ) -> RouteOutcome:
+        """Compute a route and report the history-write outcome separately.
+
+        A history failure never invalidates an otherwise successful
+        route: the result is returned with ``history_status`` set to
+        ``"not_saved"`` and a generic, credential-free error message.
+        """
         algorithm = algorithm or config.DEFAULT_ALGORITHM
         errors = self.validate_selection(start, goal)
         if errors:
-            return RouteResult(
-                algorithm=algorithm,
-                start=start or "",
-                goal=goal or "",
-                found=False,
-                message=" ".join(errors),
+            return RouteOutcome(
+                result=RouteResult(
+                    algorithm=algorithm,
+                    start=start or "",
+                    goal=goal or "",
+                    found=False,
+                    message=" ".join(errors),
+                ),
+                history_status=HISTORY_NOT_RECORDED,
             )
         try:
             finder: Pathfinder = create_pathfinder(algorithm, self.campus_map)
@@ -159,22 +205,42 @@ class RouteService:
                 found=False,
                 message=str(exc),
             )
-        self._record(result)
-        return result
+        status = self._record(result)
+        return RouteOutcome(
+            result=result,
+            history_status=status,
+            history_error=(
+                "Route history could not be saved. Your route is still shown."
+                if status == HISTORY_NOT_SAVED
+                else None
+            ),
+        )
 
-    def _record(self, result: RouteResult) -> None:
-        """Persist a result to the history service, if one is configured."""
+    def _record(self, result: RouteResult) -> str:
+        """Persist a result if a history service is configured.
+
+        Returns a ``HISTORY_*`` status string and never raises: history
+        is secondary to routing, but failures are logged (exception type
+        only — no connection details) instead of being silently hidden.
+        """
         if self.history is None:
-            return
+            return HISTORY_NOT_RECORDED
         try:
             self.history.record(
                 result,
                 campus_map=self.campus_map,
                 environment=self.simulator.describe(),
             )
-        except Exception:
-            # History is a secondary concern: never let it break routing.
-            pass
+            return HISTORY_SAVED
+        except Exception as exc:
+            logger.warning(
+                "Route history write failed for %s -> %s via %s (%s)",
+                result.start,
+                result.goal,
+                result.algorithm,
+                type(exc).__name__,
+            )
+            return HISTORY_NOT_SAVED
 
     # ------------------------------------------------------------------
     # Environment

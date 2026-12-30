@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from typing import List, Optional
 
 import pandas as pd
@@ -12,6 +13,8 @@ from components.ui import history_storage_label, metric_grid, page_header
 from core.campus_map import CampusMap
 from core.route_record import RouteRecord
 from services.route_history import RouteHistory, RouteHistoryError
+
+logger = logging.getLogger(__name__)
 
 _FILTER_KEYS = (
     "history_search",
@@ -33,7 +36,8 @@ def render_route_history(history: RouteHistory, campus_map: CampusMap) -> None:
     try:
         total = history.count()
     except RouteHistoryError as exc:
-        st.error(f"Could not read route history: {exc}")
+        logger.warning("Route history count failed (%s)", type(exc).__name__)
+        st.error("Could not read route history. Please try again later.")
         return
 
     metric_grid(
@@ -58,7 +62,8 @@ def render_route_history(history: RouteHistory, campus_map: CampusMap) -> None:
     try:
         records = _apply_filters(history)
     except RouteHistoryError as exc:
-        st.error(f"Could not load route history: {exc}")
+        logger.warning("Route history load failed (%s)", type(exc).__name__)
+        st.error("Could not load route history. Please try again later.")
         return
     _render_export_and_clear(history, records)
     _render_table(records)
@@ -224,7 +229,8 @@ def _render_export_and_clear(history: RouteHistory, records: List[RouteRecord]) 
                 st.success(f"Deleted {removed} record(s).")
                 st.rerun()
             except RouteHistoryError as exc:
-                st.error(f"Could not clear history: {exc}")
+                logger.warning("Route history clear failed (%s)", type(exc).__name__)
+                st.error("Could not clear history. Please try again later.")
 
 
 

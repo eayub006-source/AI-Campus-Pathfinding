@@ -10,7 +10,11 @@ import streamlit as st
 import config
 from analysis.analytics import HistoryAnalytics
 from components.ui import metric_grid, page_header
+import logging
+
 from services.route_history import RouteHistory, RouteHistoryError
+
+logger = logging.getLogger(__name__)
 
 
 def render_analytics(history: RouteHistory) -> None:
@@ -29,7 +33,8 @@ def render_analytics(history: RouteHistory) -> None:
             return
         records = _apply_filters(history)
     except RouteHistoryError as exc:
-        st.error(f"Could not load analytics: {exc}")
+        logger.warning("Analytics load failed (%s)", type(exc).__name__)
+        st.error("Could not load analytics. Please try again later.")
         return
     analytics = HistoryAnalytics(history)
     kpis = analytics.kpis(records)

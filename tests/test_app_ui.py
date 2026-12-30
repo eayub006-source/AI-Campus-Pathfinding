@@ -462,3 +462,47 @@ def test_algorithm_lab_shows_heuristic_experiments() -> None:
     lab_text = " ".join(m.value for m in at.markdown)
     assert "Heuristic experiments" in lab_text
     assert "Manhattan" in lab_text
+
+
+def test_planner_metric_reports_saved_history() -> None:
+    at = _new_app()
+    _plan_route(at, "main_gate", "library", "Dijkstra")
+    history_metrics = [m for m in at.metric if (m.label or "") == "History"]
+    assert history_metrics and history_metrics[0].value == "Saved"
+    assert not any(
+        "could not be saved" in (w.value or "") for w in at.warning
+    )
+
+
+def test_planner_warns_when_history_write_fails(monkeypatch) -> None:
+    """Route still displays, but the UI must not claim it was saved."""
+
+    class _FailingStore:
+        def add(self, record):
+            raise RuntimeError("database unavailable at secret-host")
+
+        def all(self):
+            raise RuntimeError("database unavailable at secret-host")
+
+        def clear(self):
+            raise RuntimeError("database unavailable at secret-host")
+
+        def count(self):
+            raise RuntimeError("database unavailable at secret-host")
+
+    monkeypatch.setattr(
+        "services.route_history.create_history_store",
+        lambda *args, **kwargs: _FailingStore(),
+    )
+    at = _new_app()
+    _plan_route(at, "main_gate", "library", "Dijkstra")
+
+    result = at.session_state["last_result"]
+    assert result.found and result.path[-1] == "library"
+    assert at.session_state["last_history_status"] == "not_saved"
+    assert any(
+        "could not be saved" in (w.value or "") for w in at.warning
+    )
+    assert not any("secret-host" in (w.value or "") for w in at.warning)
+    history_metrics = [m for m in at.metric if (m.label or "") == "History"]
+    assert history_metrics and history_metrics[0].value == "Not saved"
