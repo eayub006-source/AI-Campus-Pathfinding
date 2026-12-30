@@ -10,6 +10,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (interface redesign)
+- New light theme: off-white canvas, charcoal text, restrained blue and green
+  accents. The palette lives in `config.py` and the stylesheet in
+  `components/theme.py`.
+- Route Planner is now a search bar, a large map, and a route details panel
+  with an A-to-B itinerary. The panel stacks below the map on narrow screens.
+- An unreachable destination now explains why and links to the Environment
+  Simulator.
+- Campus map: A/B endpoint markers, a scale bar instead of axes, an HTML legend
+  that wraps, and label spacing that accounts for the map's width.
+- Analytics separates algorithm performance from route activity, and each
+  algorithm keeps one colour everywhere. The usage pie is now a bar chart.
+
+### Fixed (interface redesign)
+- The Overview page no longer shows raw database error text when route history
+  cannot be read.
+
 ### Added (production hardening)
 - Honest persistence outcomes: route searches now report Saved / Not
   saved / Not recorded instead of claiming every route was recorded.

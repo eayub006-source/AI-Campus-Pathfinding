@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from textwrap import wrap
 from typing import Optional
 
 import plotly.express as px
@@ -10,7 +11,7 @@ import streamlit as st
 
 import config
 from analysis.analytics import HistoryAnalytics
-from components.ui import metric_grid, page_header
+from components.ui import metric_grid, page_header, section_header
 from services.route_history import RouteHistory, RouteHistoryError
 
 logger = logging.getLogger(__name__)
@@ -72,8 +73,6 @@ def render_analytics(history: RouteHistory) -> None:
         per_row=3,
     )
 
-    st.divider()
-
     if records is None or not records:
         st.info("No records match the selected filters.")
         return
@@ -82,17 +81,19 @@ def render_analytics(history: RouteHistory) -> None:
 
 
 def _apply_filters(history: RouteHistory) -> Optional[list]:
-    with st.expander("Filters", expanded=False):
+    with st.container(key="card_analytics_filters"):
         algorithms = history.facets()[0]
-        algorithm = st.selectbox(
+        col_algorithm, col_start, col_end, col_reset = st.columns(
+            [1.4, 1, 1, 0.8], vertical_alignment="bottom"
+        )
+        algorithm = col_algorithm.selectbox(
             "Algorithm",
             ["All"] + algorithms,
             key="analytics_algorithm",
         )
-        col_start, col_end, col_reset = st.columns([1, 1, 1])
         start_date = col_start.date_input("From", value=None, key="analytics_start")
         end_date = col_end.date_input("To", value=None, key="analytics_end")
-        if col_reset.button("Reset filters", width="content"):
+        if col_reset.button("Reset filters", width="stretch"):
             for key in ("analytics_algorithm", "analytics_start", "analytics_end"):
                 st.session_state.pop(key, None)
 
@@ -104,106 +105,152 @@ def _apply_filters(history: RouteHistory) -> Optional[list]:
 
 
 def _render_charts(analytics: HistoryAnalytics, records: list) -> None:
-    usage = analytics.algorithm_usage(records)
-    col_a, col_b = st.columns(2)
+    section_header(
+        "Algorithm performance",
+        "Averages cover whichever routes were searched, so they are not a "
+        "like-for-like benchmark. The Algorithm Lab compares one scenario.",
+    )
+    col_a, col_b, col_c = st.columns(3)
     with col_a:
-        _chart(
-            px.pie(
-                usage,
-                names="algorithm",
-                values="count",
-                title="Algorithm usage distribution",
-                color_discrete_sequence=px.colors.qualitative.Set2,
-            ),
-            key="chart_algorithm_usage",
+        _algorithm_bar(
+            analytics.avg_time_by_algorithm(records),
+            value="avg_time_ms",
+            title="Average time (ms)",
+            text_format=".3f",
+            key="chart_avg_time",
         )
     with col_b:
-        over_time = analytics.searches_over_time(records)
-        _chart(
-            px.line(
-                over_time,
-                x="date",
-                y="count",
-                markers=True,
-                title="Searches over time",
-                labels={"date": "Date", "count": "Searches"},
-                color_discrete_sequence=[config.ACCENT_COLOR],
-            ),
-            key="chart_over_time",
+        _algorithm_bar(
+            analytics.avg_cost_by_algorithm(records),
+            value="avg_cost",
+            title="Average cost",
+            text_format=".0f",
+            key="chart_avg_cost",
+        )
+    with col_c:
+        _algorithm_bar(
+            analytics.algorithm_usage(records),
+            value="count",
+            title="Searches",
+            text_format=".0f",
+            key="chart_algorithm_usage",
         )
 
-    col_c, col_d = st.columns(2)
-    with col_c:
-        destinations = analytics.top_destinations(records)
-        _chart(
-            px.bar(
-                destinations,
-                x="count",
-                y="destination_name",
-                orientation="h",
-                title="Most popular destinations",
-                labels={"destination_name": "Destination", "count": "Searches"},
-                color_discrete_sequence=[config.ACCENT_COLOR],
-            ),
+    section_header("Route activity")
+    col_d, col_e = st.columns(2)
+    with col_d:
+        fig = px.line(
+            analytics.searches_over_time(records),
+            x="date",
+            y="count",
+            markers=True,
+            labels={"date": "Date", "count": "Searches"},
+            color_discrete_sequence=[config.ACCENT_COLOR],
+        )
+        fig.update_traces(line_width=2, marker_size=8)
+        # One tick per day: the default axis invents sub-day ticks when the
+        # history spans only a day or two.
+        fig.update_xaxes(type="category")
+        fig.update_yaxes(rangemode="tozero")
+        _chart(fig, "Searches over time", key="chart_over_time")
+    with col_e:
+        fig = px.bar(
+            analytics.search_frequency(records),
+            x="hour",
+            y="count",
+            labels={"hour": "Hour (UTC)", "count": "Searches"},
+            color_discrete_sequence=[config.ACCENT_COLOR],
+        )
+        _chart(fig, "Searches by hour of day", key="chart_frequency")
+
+    col_f, col_g = st.columns(2)
+    with col_f:
+        _ranking(
+            analytics.top_destinations(records),
+            name="destination_name",
+            title="Most popular destinations",
             key="chart_destinations",
         )
-    with col_d:
-        sources = analytics.top_sources(records)
-        _chart(
-            px.bar(
-                sources,
-                x="count",
-                y="source_name",
-                orientation="h",
-                title="Most popular starting locations",
-                labels={"source_name": "Starting location", "count": "Searches"},
-                color_discrete_sequence=[config.ACCENT_COLOR],
-            ),
+    with col_g:
+        _ranking(
+            analytics.top_sources(records),
+            name="source_name",
+            title="Most popular starting locations",
             key="chart_sources",
         )
 
-    col_e, col_f = st.columns(2)
-    with col_e:
-        avg_time = analytics.avg_time_by_algorithm(records)
-        _chart(
-            px.bar(
-                avg_time,
-                x="algorithm",
-                y="avg_time_ms",
-                title="Average execution time by algorithm",
-                labels={"algorithm": "Algorithm", "avg_time_ms": "Avg time (ms)"},
-                color_discrete_sequence=[config.ACCENT_COLOR],
-            ),
-            key="chart_avg_time",
-        )
-    with col_f:
-        avg_cost = analytics.avg_cost_by_algorithm(records)
-        _chart(
-            px.bar(
-                avg_cost,
-                x="algorithm",
-                y="avg_cost",
-                title="Average route cost by algorithm",
-                labels={"algorithm": "Algorithm", "avg_cost": "Avg cost"},
-                color_discrete_sequence=[config.ACCENT_COLOR],
-            ),
-            key="chart_avg_cost",
-        )
 
-    frequency = analytics.search_frequency(records)
-    _chart(
-        px.bar(
-            frequency,
-            x="hour",
-            y="count",
-            title="Route search frequency (hour of day)",
-            labels={"hour": "Hour (UTC)", "count": "Searches"},
-            color_discrete_sequence=[config.ACCENT_COLOR],
-        ),
-        key="chart_frequency",
+def _algorithm_bar(frame, value: str, title: str, text_format: str, key: str) -> None:
+    """One bar per algorithm, each in its fixed colour with a direct label."""
+    fig = px.bar(
+        frame,
+        x="algorithm",
+        y=value,
+        color="algorithm",
+        color_discrete_map=config.ALGORITHM_COLORS,
+        category_orders={"algorithm": list(config.ALGORITHM_COLORS)},
+        text_auto=text_format,
+        labels={"algorithm": "Algorithm", value: title},
     )
+    fig.update_traces(textposition="outside", cliponaxis=False, width=0.45)
+    fig.update_layout(showlegend=False)
+    fig.update_xaxes(title_text="")
+    fig.update_yaxes(visible=False)
+    _chart(fig, title, key=key, height=250)
 
 
-def _chart(fig, key: str) -> None:
-    fig.update_layout(margin=dict(l=10, r=10, t=50, b=10), title_x=0.5)
-    st.plotly_chart(fig, width="stretch", key=key)
+def _ranking(frame, name: str, title: str, key: str) -> None:
+    """Horizontal ranking with the most frequent entry at the top."""
+    fig = px.bar(
+        frame,
+        x="count",
+        y=name,
+        orientation="h",
+        labels={name: "Location", "count": "Searches"},
+        color_discrete_sequence=[config.ACCENT_COLOR],
+        text_auto=True,
+    )
+    fig.update_traces(textposition="outside", cliponaxis=False, width=0.55)
+    fig.update_xaxes(visible=False)
+    names = list(frame[name])
+    fig.update_yaxes(
+        autorange="reversed",
+        tickvals=names,
+        ticktext=["<br>".join(wrap(text, 24)) for text in names],
+    )
+    _chart(fig, title, key=key, height=60 + 38 * max(len(frame), 2))
+
+
+def _chart(fig, title: str, key: str, height: int = 300) -> None:
+    fig.update_traces(marker_cornerradius=4, selector={"type": "bar"})
+    fig.update_layout(
+        height=height,
+        margin={"l": 8, "r": 24, "t": 24, "b": 8},
+        paper_bgcolor=config.SURFACE_COLOR,
+        plot_bgcolor=config.SURFACE_COLOR,
+        font={"family": config.FONT_FAMILY, "color": config.MUTED_COLOR, "size": 12},
+        hoverlabel={
+            "bgcolor": config.SURFACE_COLOR,
+            "bordercolor": config.LINE_COLOR,
+            "font": {"color": config.INK_COLOR},
+        },
+        bargap=0.35,
+    )
+    axis = {
+        "gridcolor": "#F0F0EC",
+        "linecolor": config.LINE_COLOR,
+        "zeroline": False,
+        "automargin": True,
+    }
+    fig.update_xaxes(showgrid=False, **axis)
+    # Card titles already name the measure; counts only need whole-number ticks.
+    fig.update_yaxes(title_text="", tickformat="~d", nticks=6, **axis)
+    with st.container(key=f"card_{key}"):
+        section_header(title)
+        st.plotly_chart(
+            fig,
+            width="stretch",
+            key=key,
+            theme=None,
+            config={"displayModeBar": False},
+        )

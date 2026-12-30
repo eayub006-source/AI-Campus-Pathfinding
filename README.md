@@ -222,6 +222,7 @@ AI-Campus-Pathfinding/
 ├── components/
 │   ├── __init__.py
 │   ├── ui.py
+│   ├── theme.py               # shared stylesheet
 │   ├── sidebar.py
 │   ├── dashboard.py
 │   ├── route_planner.py
@@ -243,6 +244,7 @@ AI-Campus-Pathfinding/
 │   ├── test_analytics.py
 │   ├── test_result_adapter.py
 │   ├── test_paf_iast_dataset.py
+│   ├── test_ui_redesign.py
 │   └── test_app_ui.py
 │
 ├── tools/

@@ -83,8 +83,27 @@ CONFIDENCE_APPROXIMATE = "approximate"
 VALID_CONFIDENCES = (CONFIDENCE_VERIFIED, CONFIDENCE_APPROXIMATE)
 DEFAULT_CONFIDENCE = CONFIDENCE_APPROXIMATE
 
-# Accent color used across the dashboard and visualizations.
-ACCENT_COLOR = "#2563EB"
+# Interface palette, shared by the stylesheet (components/theme.py) and the
+# Plotly figures. Mirror changes in .streamlit/config.toml.
+ACCENT_COLOR = "#2A6BE0"
+POSITIVE_COLOR = "#0E9F6E"
+INK_COLOR = "#1D2530"
+MUTED_COLOR = "#626B78"
+LINE_COLOR = "#E4E4DE"
+SURFACE_COLOR = "#FFFFFF"
+CANVAS_COLOR = "#F7F7F4"
+FONT_FAMILY = (
+    "-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, 'Segoe UI', "
+    "Roboto, sans-serif"
+)
+
+# One fixed colour per algorithm, so a filter never repaints a series. The
+# trio was checked for colour-vision-deficiency separation and contrast.
+ALGORITHM_COLORS = {
+    "BFS": "#C2570C",
+    "Dijkstra": ACCENT_COLOR,
+    "A*": POSITIVE_COLOR,
+}
 
 
 # Environment variables deployment providers commonly use to expose the

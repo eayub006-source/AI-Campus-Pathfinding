@@ -9,7 +9,12 @@ from typing import List, Optional
 import pandas as pd
 import streamlit as st
 
-from components.ui import history_storage_label, metric_grid, page_header
+from components.ui import (
+    history_storage_label,
+    metric_grid,
+    page_header,
+    section_header,
+)
 from core.campus_map import CampusMap
 from core.route_record import RouteRecord
 from services.route_history import RouteHistory, RouteHistoryError
@@ -77,7 +82,11 @@ def render_route_history(history: RouteHistory, campus_map: CampusMap) -> None:
             st.session_state["history_filter_sig"] = signature
             st.session_state["history_page"] = 1
         page_size = st.selectbox(
-            "Records per page", [10, 25, 50, 100], index=1, key="history_page_size"
+            "Records per page",
+            [10, 25, 50, 100],
+            index=1,
+            key="history_page_size",
+            width=180,
         )
         page_number = int(st.session_state.get("history_page", 1))
         records, total_filtered = history.list_page(
@@ -96,10 +105,15 @@ def render_route_history(history: RouteHistory, campus_map: CampusMap) -> None:
         logger.warning("Route history load failed (%s)", type(exc).__name__)
         st.error("Could not load route history. Please try again later.")
         return
-    _render_export_and_clear(history, export_records)
-    _render_pagination(page_number, total_pages, total_filtered, page_size)
-    _render_table(records)
-    _render_detail(history, records)
+    with st.container(key="card_history_table"):
+        _render_table(records)
+        _render_pagination(page_number, total_pages, total_filtered, page_size)
+    with st.container(key="card_history_export"):
+        section_header("Export and clear", "Exports cover every filtered record.")
+        _render_export_and_clear(history, export_records)
+    if records:
+        with st.container(key="card_history_detail"):
+            _render_detail(history, records)
 
 
 # ---------------------------------------------------------------------------
@@ -109,7 +123,7 @@ def _render_filter_widgets(history: RouteHistory) -> dict:
     """Render the filter widgets and return them as ``list_page`` kwargs."""
     algorithms, sources, destinations = history.facets()
 
-    with st.expander("Search & filters", expanded=True):
+    with st.container(key="card_history_filters"):
         search = st.text_input(
             "Search",
             key="history_search",
@@ -123,10 +137,10 @@ def _render_filter_widgets(history: RouteHistory) -> dict:
         destination = col_c.selectbox(
             "Destination", ["All"] + destinations, key="history_destination"
         )
-        col_d, col_e, col_f = st.columns([1, 1, 1])
+        col_d, col_e, col_f = st.columns([1, 1, 1], vertical_alignment="bottom")
         start_date = col_d.date_input("From", value=None, key="history_start")
         end_date = col_e.date_input("To", value=None, key="history_end")
-        if col_f.button("Reset filters", width="content"):
+        if col_f.button("Reset filters", width="stretch"):
             for key in _FILTER_KEYS:
                 st.session_state.pop(key, None)
             st.session_state["history_page"] = 1
@@ -148,7 +162,12 @@ def _render_pagination(
     first = (page_number - 1) * page_size + 1 if total_filtered else 0
     last = min(page_number * page_size, total_filtered)
     col_prev, col_info, col_next = st.columns([1, 2, 1])
-    if col_prev.button("← Previous page", width="stretch", disabled=page_number <= 1):
+    if col_prev.button(
+        "Previous page",
+        icon=":material/chevron_left:",
+        width="stretch",
+        disabled=page_number <= 1,
+    ):
         st.session_state["history_page"] = page_number - 1
         st.rerun()
     col_info.caption(
@@ -156,7 +175,11 @@ def _render_pagination(
         f"· showing {first}–{last}"
     )
     if col_next.button(
-        "Next page →", width="stretch", disabled=page_number >= total_pages
+        "Next page",
+        icon=":material/chevron_right:",
+        icon_position="right",
+        width="stretch",
+        disabled=page_number >= total_pages,
     ):
         st.session_state["history_page"] = page_number + 1
         st.rerun()
@@ -166,7 +189,7 @@ def _render_pagination(
 # Table
 # ---------------------------------------------------------------------------
 def _render_table(records: List[RouteRecord]) -> None:
-    st.markdown(f"**{len(records)} record(s)**")
+    section_header("Recorded searches", f"{len(records)} record(s) on this page")
     if not records:
         st.info("No records match the selected filters.")
         return
@@ -193,8 +216,7 @@ def _render_table(records: List[RouteRecord]) -> None:
 def _render_detail(history: RouteHistory, records: List[RouteRecord]) -> None:
     if not records:
         return
-    st.divider()
-    st.subheader("Record details")
+    section_header("Record details")
 
     def _label(record: RouteRecord) -> str:
         return (
@@ -228,10 +250,10 @@ def _render_detail(history: RouteHistory, records: List[RouteRecord]) -> None:
         per_row=3,
     )
 
-    st.markdown("**Complete path**")
+    section_header("Complete path")
     st.markdown(" → ".join(record.path_names) if record.path_names else "—")
 
-    st.markdown("**Environment conditions**")
+    section_header("Environment conditions")
     st.json(record.environment)
 
     if record.message:

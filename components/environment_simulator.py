@@ -9,8 +9,11 @@ from analysis.route_analyzer import RouteAnalyzer
 from components.ui import (
     approximate_layout_notice,
     connection_choices,
+    map_and_panel,
+    metric_grid,
     page_header,
     render_map,
+    section_header,
 )
 from core.campus_map import CampusMap
 from core.environment import EnvironmentSimulator
@@ -78,14 +81,28 @@ def render_environment_simulator(
         "Block or congest approximate PAF-IAST walkways and watch the "
         "recommended route change.",
     )
-    approximate_layout_notice(campus_map)
-    st.markdown(
-        "Select a routable connection, apply a change, and the campus map "
-        "updates immediately. If a route is already calculated, it can be "
-        "recalculated automatically to show the effect. Lakeside edges incident "
-        "to Campus Lake are excluded because the lake is a non-walkable landmark."
-    )
+    col_map, col_panel = map_and_panel("simulator")
+    with col_map, st.container(key="card_simulator_map"):
+        render_map(campus_map, title="", key="env_map", height=600, display_width=680)
+    with col_panel, st.container(key="card_simulator_controls"):
+        _render_controls(campus_map, simulator, service)
 
+    with st.container(key="card_simulator_route"):
+        _render_route_impact(campus_map, service)
+    st.caption(
+        "Lakeside edges incident to Campus Lake are excluded because the lake "
+        "is a non-walkable landmark."
+    )
+    approximate_layout_notice(campus_map, compact=True)
+
+
+def _render_controls(
+    campus_map: CampusMap,
+    simulator: EnvironmentSimulator,
+    service: RouteService,
+) -> None:
+    """Connection picker and the block / congest / reset actions."""
+    section_header("Change a connection", "The map updates immediately.")
     connections, labels = connection_choices(campus_map)
     selected = st.selectbox(
         "Select a connection",
@@ -100,15 +117,19 @@ def render_environment_simulator(
     name_a = campus_map.get_location(a).name
     name_b = campus_map.get_location(b).name
 
-    col_base, col_current, col_status = st.columns(3)
-    col_base.metric("Base cost", f"{conn.base_cost:.2f}")
-    col_current.metric("Current cost", f"{conn.current_cost:.2f}")
     status_text = (
         "Blocked"
         if conn.status == "blocked"
         else ("Congested" if conn.current_cost > conn.base_cost + 1e-12 else "Open")
     )
-    col_status.metric("Status", status_text)
+    metric_grid(
+        [
+            ("Base cost", f"{conn.base_cost:.2f}", "Cost with no congestion"),
+            ("Current cost", f"{conn.current_cost:.2f}", "Cost used for routing"),
+        ],
+        per_row=2,
+    )
+    st.metric("Status", status_text)
 
     st.checkbox(
         "Automatically recalculate the route after each change",
@@ -126,8 +147,8 @@ def render_environment_simulator(
         help="Multiplies the base cost to simulate congestion.",
     )
 
-    st.markdown("**Actions**")
-    col_block, col_unblock, col_congest, col_reset = st.columns(4)
+    col_block, col_unblock = st.columns(2)
+    col_congest, col_reset = st.columns(2)
     if col_block.button("Block", width="stretch", disabled=conn.status == "blocked"):
         _record_block(a, b)
         simulator.block_connection(a, b)
@@ -158,11 +179,6 @@ def render_environment_simulator(
         + (f" · evidence: {conn.evidence}" if getattr(conn, "evidence", "") else "")
     )
 
-    st.divider()
-    render_map(campus_map, title="Campus environment", key="env_map")
-
-    _render_route_impact(campus_map, service)
-
 
 def _render_route_impact(campus_map: CampusMap, service: RouteService) -> None:
     last: RouteResult | None = st.session_state.get("last_result")
@@ -190,7 +206,7 @@ def _render_route_impact(campus_map: CampusMap, service: RouteService) -> None:
     if st.session_state.get("last_history_status") == HISTORY_NOT_SAVED:
         st.warning("The latest route could not be saved to route history.")
 
-    st.markdown("**Current route**")
+    section_header("Current route")
     if last.found:
         st.markdown(RouteAnalyzer.format_path(campus_map, last.path))
         st.caption(
@@ -201,8 +217,7 @@ def _render_route_impact(campus_map: CampusMap, service: RouteService) -> None:
         st.error(last.message)
 
     if previous is not None and previous.found and last.found:
-        st.divider()
-        st.markdown("**Effect of the last environment change**")
+        section_header("Effect of the last environment change")
         rows = RouteAnalyzer.compare([previous, last])
         st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
         if previous.path != last.path:

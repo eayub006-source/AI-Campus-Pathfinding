@@ -9,39 +9,46 @@ pages.
 
 from __future__ import annotations
 
+from html import escape
 from typing import List, Sequence, Tuple
 
 import streamlit as st
 
+from components.theme import stylesheet
 from core.campus_map import CampusMap
 from core.environment import EnvironmentSimulator
 from core.models import Connection
-from visualization.map_view import build_campus_figure
+from visualization.map_view import LEGEND_ITEMS, build_campus_figure
 
 
 def inject_styles() -> None:
-    """Inject a small amount of CSS for a cleaner, product-like layout."""
-    st.markdown(
-        """
-        <style>
-        .page-title { font-size: 1.55rem; font-weight: 700; color: #0F172A;
-                      margin: 0 0 .2rem 0; padding: 0; }
-        .page-sub { color: #475569; margin: 0 0 1.1rem 0; }
-        div[data-testid="stMetric"] { background: #F8FAFC;
-            border: 1px solid #E2E8F0; border-radius: 10px; padding: 8px 10px; }
-        div[data-testid="stMetric"] label { color: #64748B; font-size: .78rem; }
-        div[data-testid="stMetric"] div[data-testid="stMetricValue"] {
-            color: #0F172A; font-weight: 600; }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
+    """Inject the shared stylesheet (see :mod:`components.theme`)."""
+    st.html(stylesheet())
 
 
 def page_header(title: str, subtitle: str = "") -> None:
     st.markdown(f"<h1 class='page-title'>{title}</h1>", unsafe_allow_html=True)
     if subtitle:
         st.markdown(f"<p class='page-sub'>{subtitle}</p>", unsafe_allow_html=True)
+
+
+def section_header(title: str, subtitle: str = "") -> None:
+    """Heading for a card or a group of cards."""
+    sub = f"<p class='section-sub'>{escape(subtitle)}</p>" if subtitle else ""
+    st.markdown(
+        f"<h2 class='section-title'>{escape(title)}</h2>{sub}",
+        unsafe_allow_html=True,
+    )
+
+
+def map_and_panel(key: str) -> list:
+    """Two columns, map and side panel, that stack on narrower screens.
+
+    Streamlit only stacks columns on phones; the stylesheet stacks rows keyed
+    ``split_`` sooner so the panel is never squeezed beside the map.
+    """
+    with st.container(key=f"split_{key}"):
+        return st.columns([2.2, 1])
 
 
 def metric_grid(items: Sequence[Tuple[str, object, str]], per_row: int = 3) -> None:
@@ -58,7 +65,12 @@ def metric_grid(items: Sequence[Tuple[str, object, str]], per_row: int = 3) -> N
             column.metric(label, value, help=help_text)
 
 
-def navigate_button(page: str, label: str | None = None) -> None:
+def navigate_button(
+    page: str,
+    label: str | None = None,
+    icon: str | None = None,
+    primary: bool = False,
+) -> None:
     """Button that switches the sidebar navigation to ``page``.
 
     The navigation radio is backed by the ``nav`` session-state key, so the
@@ -69,7 +81,21 @@ def navigate_button(page: str, label: str | None = None) -> None:
     def _go() -> None:
         st.session_state.nav = page
 
-    st.button(label or page, on_click=_go, width="stretch")
+    st.button(
+        label or page,
+        on_click=_go,
+        icon=icon,
+        type="primary" if primary else "secondary",
+        width="stretch",
+    )
+
+
+def _map_legend_html() -> str:
+    items = "".join(
+        f"<span><i class='{symbol}' style='--c:{color}'></i>{escape(label)}</span>"
+        for label, color, symbol in LEGEND_ITEMS
+    )
+    return f"<div class='map-legend'>{items}</div>"
 
 
 def render_map(
@@ -80,13 +106,16 @@ def render_map(
     title: str = "Campus Map",
     key: str | None = None,
     compact_labels: bool | None = None,
+    height: int | None = None,
+    display_width: int | None = None,
 ) -> None:
     """Render the campus graph with Plotly.
 
     ``compact_labels=None`` (the default) follows the sidebar
     "Compact map labels" toggle in session state; pass True/False to
-    force a mode. Streamlit cannot reliably report the browser viewport
-    width to the server, so compact mode is always user-selected.
+    force a mode. ``height`` and ``display_width`` tune the figure when the
+    map shares a row with a side panel. Streamlit cannot reliably report the
+    browser viewport width to the server, so compact mode is always user-selected.
     """
     if compact_labels is None:
         compact_labels = bool(st.session_state.get("compact_map_labels", False))
@@ -97,7 +126,15 @@ def render_map(
         goal=goal,
         title=title,
         compact_labels=compact_labels,
+        display_width=display_width,
     )
+    # The legend is HTML so it wraps neatly at any width; Plotly would stack it.
+    st.markdown(_map_legend_html(), unsafe_allow_html=True)
+    fig.update_layout(
+        showlegend=False, margin={"l": 0, "r": 0, "t": 40 if title else 0, "b": 0}
+    )
+    if height is not None:
+        fig.update_layout(height=height)
     # Responsive sizing lets the Overview, Campus Map, and Route Planner
     # maps (which all render through this helper) resize cleanly from
     # desktop down to smaller screens without distorting the equal-scale
@@ -105,7 +142,12 @@ def render_map(
     st.plotly_chart(
         fig,
         width="stretch",
-        config={"responsive": True, "displaylogo": False},
+        theme=None,  # the figure carries its own palette and fonts
+        config={
+            "responsive": True,
+            "displaylogo": False,
+            "modeBarButtonsToRemove": ["select2d", "lasso2d", "autoScale2d"],
+        },
         key=key,
     )
 
@@ -160,8 +202,14 @@ def connection_choices(campus_map: CampusMap) -> Tuple[List[Connection], List[st
     return connections, labels
 
 
-def approximate_layout_notice(campus_map: CampusMap | None = None) -> None:
-    """Show the approximate-layout disclaimer used across the app."""
+def approximate_layout_notice(
+    campus_map: CampusMap | None = None, compact: bool = False
+) -> None:
+    """Show the approximate-layout disclaimer used across the app.
+
+    ``compact`` renders the same text as a caption, for pages where the map
+    and its controls should come first.
+    """
     meta = (campus_map.meta or {}) if campus_map is not None else {}
     name = str(meta.get("name", "PAF-IAST Haripur Campus (approximate)"))
     accuracy = str(
@@ -171,7 +219,8 @@ def approximate_layout_notice(campus_map: CampusMap | None = None) -> None:
             "Campus Lake is verified against an independent map source.",
         )
     )
-    st.info(
+    show = st.caption if compact else st.info
+    show(
         f"**Approximate Campus Layout — {name}.** {accuracy} "
         "Edges incident to Campus Lake are drawn for context only and are "
         "not routable."

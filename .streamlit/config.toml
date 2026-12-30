@@ -1,7 +1,8 @@
 # =============================================================================
 # Streamlit configuration for AI-Campus-Pathfinding
 # =============================================================================
-# Theme: neutral light SaaS dashboard with a single blue accent.
+# Theme: light, off-white canvas, charcoal text, restrained blue accent.
+# Keep the colours in step with the palette in config.py.
 
 [server]
 headless = true
@@ -9,13 +10,26 @@ runOnSave = false
 port = 8501
 maxUploadSize = 5
 
+[client]
+toolbarMode = "minimal"
+
 [browser]
 gatherUsageStats = false
 
 [theme]
 base = "light"
-primaryColor = "#2563EB"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F4F6F8"
-textColor = "#0F172A"
-font = "sans serif"
+primaryColor = "#2A6BE0"
+backgroundColor = "#F7F7F4"
+secondaryBackgroundColor = "#EFEFEB"
+textColor = "#1D2530"
+borderColor = "#E4E4DE"
+font = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, 'Segoe UI', Roboto, sans-serif"
+baseRadius = "10px"
+showWidgetBorder = true
+metricValueFontSize = "1.3rem"
+metricValueFontWeight = 620
+dataframeHeaderBackgroundColor = "#F7F7F4"
+
+[theme.sidebar]
+backgroundColor = "#FBFBF9"
+secondaryBackgroundColor = "#EFEFEB"
