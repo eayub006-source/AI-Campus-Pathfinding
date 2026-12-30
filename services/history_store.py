@@ -137,7 +137,7 @@ def _validate_page_args(offset: int, limit: int | None) -> None:
 # assembled only from constant fragments. Identifiers come solely from
 # the module-level _COLUMNS constant, and every user-supplied value is
 # bound as a query parameter (? / %s placeholders) -- never interpolated.
-# The ``# nosec B608`` markers below document this per call site.
+# Targeted nosec-B608 markers below document this at each call site.
 def _filtered_where(
     placeholder: str,
     *,

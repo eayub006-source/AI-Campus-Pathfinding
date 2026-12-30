@@ -1,9 +1,15 @@
 name: CI
 
-# Smoke gate for every push/PR: installs the same requirements the
-# deployment uses and runs the full test suite (which includes Streamlit
-# AppTest page-boot checks). This verifies the app boots and routes
-# correctly; it does not deploy anything.
+# Quality gate for every push/PR. Installs the exact locked dependency set
+# (requirements.lock.txt, Python 3.11) and runs, in order:
+#   1. Ruff lint          (rules configured in pyproject.toml)
+#   2. Ruff format check  (formatting verified, not rewritten)
+#   3. Bandit             (static security scan of the application code)
+#   4. pip-audit          (known-vulnerability scan of the lockfile)
+#   5. pytest + coverage  (full suite incl. Streamlit AppTest page boots;
+#                          fails below 90% coverage of the app packages)
+# This verifies the app boots and routes correctly; it does not deploy
+# anything. Tool versions are pinned to the locally verified releases.
 on:
   push:
   pull_request:
@@ -21,11 +27,33 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: requirements.lock.txt
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.lock.txt
+          pip install ruff==0.17.8 bandit==1.9.4 pip-audit==2.10.1 pytest-cov==7.1.0
 
-      - name: Run tests
-        run: python -m pytest -q
+      - name: Lint (Ruff)
+        run: ruff check .
+
+      - name: Format check (Ruff)
+        run: ruff format --check .
+
+      - name: Security scan (Bandit)
+        run: bandit -r app.py components core services algorithms analysis visualization
+
+      # CVE-2026-137940 affects Pillow's ImageMath, which this app never
+      # imports (no image upload/processing anywhere); Pillow has not yet
+      # published a fixed release. Remove this ignore once a fixed Pillow
+      # is available in the lockfile.
+      - name: Dependency audit (pip-audit)
+        run: pip-audit -r requirements.lock.txt --ignore-vuln CVE-2026-137940
+
+      - name: Run tests with coverage
+        run: >
+          python -m pytest -q
+          --cov=app --cov=components --cov=core --cov=services
+          --cov=algorithms --cov=analysis --cov=visualization
+          --cov-report=term-missing --cov-fail-under=90
