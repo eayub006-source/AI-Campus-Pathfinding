@@ -133,7 +133,7 @@ conditions.
 
 | Layer | Technology |
 | --- | --- |
-| Language | Python 3.10+ |
+| Language | Python 3.11 (pinned — see `.python-version`) |
 | Web interface | Streamlit |
 | Numerical / data | Pandas |
 | Visualization | Matplotlib, Plotly |
@@ -294,6 +294,13 @@ total cost, number of edges, explored nodes, and execution time.
   minimum cost as Dijkstra.
 - The heuristic and its assumptions are documented in
   [`docs/ALGORITHMS.md`](docs/ALGORITHMS.md).
+- **Verified guarantees:** `tools/verify_algorithms.py` checks all 756
+  ordered location pairs against independent oracles (report:
+  [`docs/ALGORITHM_VERIFICATION.md`](docs/ALGORITHM_VERIFICATION.md)).
+  Euclidean at scale 1.0 is admissible and consistent — always optimal.
+  Manhattan (28/756 suboptimal) and Euclidean ×1.5 (53/756) are labelled
+  non-guaranteed in the UI; they never return an invalid or
+  below-optimal route.
 
 | Algorithm | Optimizes | Weights | Data structure |
 | --- | --- | --- | --- |
@@ -332,6 +339,17 @@ pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
+The direct dependencies in `requirements.txt` are pinned to exact
+versions. For a byte-identical environment — the full transitive set
+the test suite and CI run — install the lockfile instead:
+
+```bash
+pip install -r requirements.lock.txt
+```
+
+Requires Python 3.11 (see `.python-version`); the lockfile was
+generated and verified on CPython 3.11.
+
 ---
 
 ## Running the application
@@ -353,12 +371,29 @@ so no additional setup is required.
 pytest -v
 ```
 
-To include coverage:
+To include coverage (the same gate CI enforces, ≥ 90%):
 
 ```bash
 pip install pytest-cov
-pytest -v --cov=algorithms --cov=core
+pytest -q --cov=app --cov=components --cov=core --cov=services \
+  --cov=algorithms --cov=analysis --cov=visualization --cov-fail-under=90
 ```
+
+The project also gates on lint, formatting, security scanning, and
+dependency auditing (see `pyproject.toml` and
+`.github/workflows/ci.yml`):
+
+```bash
+ruff check .
+ruff format --check .
+bandit -r app.py components core services algorithms analysis visualization
+pip-audit -r requirements.lock.txt --ignore-vuln CVE-2026-137940
+python tools/verify_algorithms.py   # exhaustive 756-pair algorithm verification
+```
+
+The single `--ignore-vuln` entry is documented in the CI workflow: it is
+Pillow's `ImageMath` CVE, which this app never reaches (it imports no
+image-processing code), and no fixed Pillow release exists yet.
 
 ---
 
@@ -405,8 +440,8 @@ SQLite history across container restarts. The image healthcheck polls
 ### Option C — Any Python host (Render, Railway, Fly, a VPS)
 
 - **Build/run command:** `streamlit run app.py --server.port=$PORT --server.address=0.0.0.0`
-- **Environment:** Python 3.10+ (`.python-version` pins 3.11)
-- **Dependencies:** `pip install -r requirements.txt`
+- **Environment:** Python 3.11 (pinned via `.python-version` and `requirements.lock.txt`)
+- **Dependencies:** `pip install -r requirements.lock.txt` (or `requirements.txt`)
 
 ### Identifying the deployed commit
 
@@ -432,8 +467,10 @@ After any deploy, verify:
 3. The footer commit matches the intended `main` commit (see above).
 4. For Docker: `docker ps` shows the container as healthy.
 
-CI (`.github/workflows/ci.yml`) runs the full pytest/AppTest suite on every
-push and pull request; it verifies bootability but does not deploy.
+CI (`.github/workflows/ci.yml`) runs Ruff lint/format checks, Bandit,
+`pip-audit`, and the full pytest/AppTest suite with a 90% coverage floor
+on every push and pull request; it verifies quality and bootability but
+does not deploy.
 
 ### Verification status
 
@@ -448,11 +485,12 @@ the project owner against the actual deployment (URL + footer commit).
 
 | File | Purpose |
 | --- | --- |
-| `requirements.txt` | Python dependencies |
+| `requirements.txt` | Pinned direct dependencies |
+| `requirements.lock.txt` | Full locked dependency set — install this for reproducibility |
 | `.streamlit/config.toml` | Streamlit server/theme settings |
-| `.python-version` | Recommended Python version |
+| `.python-version` | Pinned Python version (3.11) |
 | `Dockerfile` | Container image (incl. deployed-commit build arg) |
-| `.github/workflows/ci.yml` | CI smoke gate (full test suite; deploys nothing) |
+| `.github/workflows/ci.yml` | CI quality gate: Ruff, Bandit, pip-audit, tests + coverage (deploys nothing) |
 | `config.py` | Application paths, constants, and the undirected-graph rule |
 
 ---
@@ -465,6 +503,13 @@ source/destination (id + display name), full path, cost, edge count, explored
 nodes, execution time, a snapshot of the environment (blocked / congested
 connections), and a found flag.
 
+The Route Planner and Environment Simulator report the outcome honestly:
+the **History** metric shows `Saved`, `Not saved` (with a warning that
+the route was calculated but not recorded), or `Not recorded` (no
+history configured). A failed history write never breaks routing — the
+route is still shown, and database error details are never displayed
+(only generic messages; exception types are logged server-side).
+
 **Storage.** History uses a pluggable store:
 
 | Backend | When it is used | Persistence |
@@ -473,24 +518,32 @@ connections), and a found flag.
 | PostgreSQL | When `ROUTE_HISTORY_DATABASE_URL` or `DATABASE_URL` is set (env var or Streamlit secret) | Durable on platforms with an ephemeral filesystem |
 | In-memory | Automatic fallback if no persistent store can be opened | Current session only |
 
-No credentials are stored in source. To enable PostgreSQL, install the optional
-driver and set the URL:
+No credentials are stored in source. The PostgreSQL driver
+(`psycopg2-binary`) ships in the pinned dependency set; enabling
+PostgreSQL is just a matter of setting the URL. For the production Neon
+setup — including least-privilege roles, backup/recovery, and manual
+verification steps — see [`docs/NEON_SETUP.md`](docs/NEON_SETUP.md):
 
 ```bash
-pip install psycopg2-binary
-export ROUTE_HISTORY_DATABASE_URL="postgresql://user:pass@host:5432/dbname"
+export ROUTE_HISTORY_DATABASE_URL="postgresql://user:pass@host:5432/dbname?sslmode=require"
 ```
 
 **Exports.** The Route History page exports the current (filtered) records to
 **CSV** and **JSON**. `RouteHistory.export_csv()` / `export_json()` are also
-available programmatically.
+available programmatically. The history table itself is paginated **in the
+database** (selectable page size; filtering, search, and ordering are
+applied server-side on PostgreSQL, SQLite, and in-memory backends alike),
+while exports always cover *all* records matching the active filters —
+not just the visible page.
 
 **Analytics.** The dashboard derives six KPIs (total searches, most-used
 algorithm, average execution time, average route cost, most popular destination,
 most popular start) and seven charts (algorithm usage, searches over time, top
 destinations, top starts, average time by algorithm, average cost by algorithm,
 search frequency by hour) from the stored records, with algorithm and date-range
-filters. Nothing is hardcoded.
+filters. Nothing is hardcoded. Filter options (algorithms, locations) are
+derived from database facets, so opening Analytics does not need to load
+the full history.
 
 ---
 
@@ -556,9 +609,12 @@ validation rules.
   primary metric (the mean is retained for continuity); visualization/rendering
   overhead is never included. Memory usage is not measured anywhere in the
   application.
-- Single-user, with no authentication. On Streamlit Community Cloud the default
-  SQLite history is **not** durable across redeploys unless a PostgreSQL
-  `DATABASE_URL` is configured (see Deployment).
+- Single-user, with no authentication: anyone who can open the app URL can
+  view, filter, export, and clear the shared route history (there is no
+  per-user isolation), so treat history contents as public. On Streamlit
+  Community Cloud the default SQLite history is **not** durable across
+  redeploys unless a PostgreSQL `DATABASE_URL` is configured (see
+  Deployment).
 - Algorithm Lab comparison and visualization runs are ephemeral by design:
   they are not recorded in Route History or Analytics, and their median
   timings are indicative only.

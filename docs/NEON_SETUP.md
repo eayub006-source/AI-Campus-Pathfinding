@@ -6,7 +6,7 @@ SQLite file does not survive redeploys/restarts there; Neon keeps history
 durable across them.
 
 **Code status:** everything in the repository is ready — driver declared
-in `requirements.txt` (`psycopg2-binary>=2.9.9`), SSL + timeout defaults,
+in the pinned dependency set (`requirements.lock.txt`), SSL + timeout defaults,
 graceful fallbacks, and tests. **What remains is operator configuration**
 (steps 1–3 below): creating the Neon project and pasting its connection
 string into Streamlit Cloud secrets. Credentials must never be committed
@@ -94,6 +94,23 @@ is provided at `.streamlit/secrets.toml.example`.
      python -m pytest tests/test_route_history.py -k roundtrip -q
    ```
 
+6. Confirm the schema and indexes exist (SQL Editor):
+
+   ```sql
+   SELECT indexname FROM pg_indexes
+   WHERE tablename = 'route_history'
+   ORDER BY indexname;
+   ```
+
+   Expect the `search_id` unique index plus timestamp and
+   `(algorithm, timestamp)` indexes created by the app.
+
+7. Confirm TLS is enforced on your connection: the app defaults to
+   `sslmode=require`, and Neon connection strings include
+   `sslmode=require&channel_binding=require`. Neon itself rejects
+   plaintext connections, so keeping those parameters in the URL is all
+   that is required — there is no TLS setting to configure in the app.
+
 ## What the code does automatically
 
 - On first connect it creates the `route_history` table and indexes
@@ -110,6 +127,14 @@ is provided at `.streamlit/secrets.toml.example`.
   in-memory history and keeps working; if it drops later, routing is
   unaffected and the history/analytics pages show a clear error instead
   of crashing (CSV/JSON export still works from loaded records).
+- Browsing history is paginated **by the database**: page queries apply
+  the active filters/search in SQL with `LIMIT`/`OFFSET` on every backend,
+  so opening Route History never loads the whole table. CSV/JSON export
+  intentionally covers **all** filtered records, not just the page.
+- If a history write fails after a route was calculated, routing still
+  succeeds and the UI states plainly that the route was **calculated but
+  not saved**. Database error details are never shown to users; only the
+  exception type is logged server-side (without credentials).
 - SQLite and in-memory backends remain available exactly as before when
   no database URL is configured.
 
@@ -136,8 +161,67 @@ is provided at `.streamlit/secrets.toml.example`.
 - Rotate/clean-up: history rows can be cleared from the app's Route
   History page (“Clear history”, with confirmation) at any time.
 
+## Least-privilege role (recommended)
+
+The default Neon role owns the database. For the app itself, use a
+dedicated role that can only read/write the history table:
+
+1. Let the owner role create the table once — calculate any route with
+   the owner secret configured, as in §4.
+2. In the Neon SQL Editor (owner role), create the restricted role:
+
+   ```sql
+   CREATE ROLE campus_app LOGIN PASSWORD '<strong-random-password>';
+   GRANT CONNECT ON DATABASE neondb TO campus_app;
+   GRANT SELECT, INSERT, UPDATE, DELETE ON route_history TO campus_app;
+   ```
+
+3. Point the Streamlit secret at `campus_app` (same pooled host and
+   database, new user/password), reboot, and re-run §4 steps 1–3.
+4. Sanity-check the grants (SQL Editor, any role):
+
+   ```sql
+   SELECT privilege_type, grantee
+   FROM information_schema.role_table_grants
+   WHERE table_name = 'route_history'
+   ORDER BY grantee, privilege_type;
+   ```
+
+   `campus_app` should appear with only `SELECT`/`INSERT`/`UPDATE`/
+   `DELETE` — no ownership, so it cannot drop or alter the table.
+
+These are manual operator steps performed in the Neon console; they are
+not (and cannot be) verified by CI.
+
+## Backup and recovery
+
+Route history is operational data, and every row is recomputable by
+running the search again — worst-case loss is the stored history, never
+routing capability. Options, from simplest to most complete:
+
+- **In-app export:** the Route History page exports *all* records
+  matching the active filters to CSV/JSON. Periodically export an
+  unfiltered CSV as a portable backup.
+- **Neon branches:** create a branch (console → **Branches**) before
+  schema or role changes; to roll back, point the secret at the branch
+  endpoint. Branches are also the safe target for destructive tests.
+- **Point-in-time restore:** available in the console per your plan
+  (**Settings → Point-in-time restore**; check the retention window
+  there). A restore creates a *new branch* — repoint the secret at it,
+  or copy rows back with SQL.
+- **`pg_dump` (direct string):** for a file-level backup use the
+  **direct** (non-pooled) connection string:
+
+  ```bash
+  pg_dump "<direct-connection-string>" --table=route_history --file=route_history.sql
+  ```
+
+  Restore with `psql "<direct-connection-string>" -f route_history.sql`
+  against a scratch branch first, then repoint the secret.
+
 ## Rollback
 
 Remove the `history.database_url` secret and reboot: the app returns to
 SQLite locally or in-memory on Streamlit Cloud. Neon data is untouched
-and can be reattached by restoring the secret.
+and can be reattached by restoring the secret. For restoring deleted or
+corrupted data *within* Neon, see **Backup and recovery** above.
