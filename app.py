@@ -116,7 +116,7 @@ def _footer_commit_label() -> str:
 def main() -> None:
     st.set_page_config(
         page_title=config.APP_TITLE,
-        page_icon="🗺️",
+        page_icon=":material/route:",
         layout="wide",
         initial_sidebar_state="expanded",
     )
@@ -151,7 +151,7 @@ def main() -> None:
         render_about(campus_map)
 
     st.markdown(
-        "<div style='margin-top:3rem; color:#94A3B8; font-size:0.78rem;'>"
+        "<div class='app-footer'>"
         "PAF-IAST Haripur Campus (approximate layout) · building positions are "
         "indicative, not surveyed · not real GPS or live traffic data."
         f" · {_footer_commit_label()}</div>",
@@ -168,16 +168,15 @@ def _render_campus_map_page(campus_map: CampusMap) -> None:
         "connections are styled differently; Campus Lake is a non-walkable "
         "landmark.",
     )
-    approximate_layout_notice(campus_map)
-    st.markdown(
+    st.caption(
         "Hover over a node for its confidence, source, and description, or "
         "over a connection for its base cost, current cost, confidence, and "
         "status. Use the **Route Planner** to highlight a route, or the "
         "**Environment Simulator** to change the map."
     )
-    render_map(
-        campus_map, title="PAF-IAST Campus Map (approximate)", key="campus_map_page"
-    )
+    with st.container(key="card_campus_map"):
+        render_map(campus_map, title="", key="campus_map_page")
+    approximate_layout_notice(campus_map, compact=True)
 
 
 main()

@@ -138,7 +138,8 @@ Each extends `Pathfinder`, is fully independent of the UI, and uses the
 Streamlit UI panels, one per navigation section:
 `sidebar.py`, `dashboard.py`, `route_planner.py`, `route_history.py`,
 `analytics.py`, `environment_simulator.py`, `algorithm_lab.py`, `about.py`, and
-shared helpers in `ui.py`.
+shared helpers in `ui.py`. `theme.py` holds the one stylesheet; its colours come
+from the palette in `config.py`, which `.streamlit/config.toml` must match.
 
 ### `app.py`
 Thin entry point: builds session state, renders navigation, and dispatches to

@@ -212,14 +212,18 @@ def render_algorithm_lab(campus_map) -> None:
     for tab, name in zip(tabs, ["BFS", "Dijkstra", "A*"], strict=False):
         with tab:
             info = EXPLANATIONS[name]
-            st.markdown(info["summary"])
-            st.markdown(f"**Objective:** {info['objective']}")
-            st.markdown(f"**Weights:** {info['weights']}")
-            st.markdown(f"**Optimality:** {info['optimal']}")
-            st.markdown(f"**Complexity:** {info['complexity']}")
-            st.markdown(f"**Notes:** {info['notes']}")
-            st.markdown("**Pseudocode**")
-            st.markdown(PSEUDOCODE[name])
+            with st.container(key=f"split_lab_{name.replace('*', 'star')}"):
+                col_facts, col_code = st.columns([1, 1.25], gap="large")
+            with col_facts:
+                st.markdown(info["summary"])
+                st.markdown(f"**Objective:** {info['objective']}")
+                st.markdown(f"**Weights:** {info['weights']}")
+                st.markdown(f"**Optimality:** {info['optimal']}")
+                st.markdown(f"**Complexity:** {info['complexity']}")
+                st.markdown(f"**Notes:** {info['notes']}")
+            with col_code:
+                st.markdown("**Pseudocode**")
+                st.markdown(PSEUDOCODE[name])
 
     with tabs[3]:
         st.markdown("**Side-by-side**")

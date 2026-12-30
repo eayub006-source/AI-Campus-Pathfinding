@@ -164,3 +164,21 @@ def test_dataset_coordinates_unchanged_by_rendering(real_map):
     assert before == after
     assert real_map.location_count == 29
     assert real_map.connection_count == 43
+
+
+def test_labels_do_not_overlap_beside_a_side_panel(real_map):
+    """A narrower plot needs more label room; none may collide at panel width."""
+    fig = build_campus_figure(real_map)
+    bounds = (*fig.layout.xaxis.range, *fig.layout.yaxis.range)
+    anchors = _compute_label_anchors(
+        real_map, bounds, start="main_gate", goal="library", display_width=680
+    )
+    boxes = [placement[3] for placement in anchors.values()]
+    for index, box in enumerate(boxes):
+        assert all(_overlap_area(box, other) == 0 for other in boxes[index + 1 :])
+
+
+def test_endpoints_are_marked_by_letter_not_only_colour(real_map):
+    fig = build_campus_figure(real_map, path=ROUTE, start=ROUTE[0], goal=ROUTE[-1])
+    letters = _traces_named(fig, "Endpoint letters")[0]
+    assert sorted(letters.text) == ["<b>A</b>", "<b>B</b>"]

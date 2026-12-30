@@ -75,9 +75,12 @@ def render_visualizer(campus_map):
     def label(node):
         return f"{numbers[node]}. {campus_map.get_location(node).name}"
 
-    name = st.selectbox("Algorithm", available_algorithms(), key="vis_algo")
-    start = st.selectbox("Start", ids, format_func=label, key="vis_start")
-    goal = st.selectbox("Destination", ids, index=1, format_func=label, key="vis_goal")
+    col_algo, col_start, col_goal = st.columns([1, 2, 2])
+    name = col_algo.selectbox("Algorithm", available_algorithms(), key="vis_algo")
+    start = col_start.selectbox("Start", ids, format_func=label, key="vis_start")
+    goal = col_goal.selectbox(
+        "Destination", ids, index=1, format_func=label, key="vis_goal"
+    )
 
     if start == goal:
         st.info("Start and destination are the same, so there is nothing to search.")

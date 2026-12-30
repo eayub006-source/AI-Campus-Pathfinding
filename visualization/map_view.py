@@ -38,24 +38,29 @@ from core.campus_map import CampusMap
 # ---------------------------------------------------------------------------
 # Styling constants
 # ---------------------------------------------------------------------------
-COLOR_NODE_DEFAULT = "#64748B"  # slate
-COLOR_NODE_PATH = "#F59E0B"  # amber
-COLOR_NODE_START = "#16A34A"  # green
-COLOR_NODE_GOAL = "#DC2626"  # red
-COLOR_NODE_LANDMARK = "#0284C7"  # sky blue, non-walkable landmark (e.g. lake)
-COLOR_EDGE_DEFAULT = "#CBD5E1"  # light slate
-COLOR_EDGE_DIMMED = "#D9E2EE"  # paler slate for non-route edges when a route is shown
-COLOR_EDGE_CONGESTED = "#F59E0B"  # orange
+COLOR_NODE_DEFAULT = "#8A94A3"  # slate ring around a white marker
+COLOR_NODE_PATH = config.ACCENT_COLOR
+COLOR_NODE_START = config.POSITIVE_COLOR
+COLOR_NODE_GOAL = config.INK_COLOR
+COLOR_NODE_LANDMARK = "#4BA3C7"  # sky blue, non-walkable landmark (e.g. lake)
+COLOR_EDGE_DEFAULT = "#C3CAD4"  # light slate
+COLOR_EDGE_DIMMED = "#DDE1E6"  # paler slate for non-route edges when a route is shown
+COLOR_EDGE_CONGESTED = "#D97706"  # amber
 COLOR_EDGE_BLOCKED = "#DC2626"  # red
 COLOR_EDGE_ROUTE = config.ACCENT_COLOR
-COLOR_EDGE_LAKESIDE = "#7DD3FC"  # pale blue, drawn but not routable
-COLOR_EDGE_ROUTE_HALO = "rgba(37, 99, 235, 0.16)"
+COLOR_EDGE_LAKESIDE = "#A9D3E4"  # pale blue, drawn but not routable
+COLOR_EDGE_ROUTE_HALO = "rgba(42, 107, 224, 0.16)"
+COLOR_HALO_START = "rgba(14, 159, 110, 0.18)"
+COLOR_HALO_GOAL = "rgba(29, 37, 48, 0.14)"
+COLOR_HALO_LANDMARK = "rgba(75, 163, 199, 0.16)"
+COLOR_PLOT_BACKGROUND = "#FAFAF8"
 COLOR_LEADER = "rgba(100, 116, 139, 0.35)"
 
 SIZE_NODE_DEFAULT = 13
 SIZE_NODE_PATH = 17
 SIZE_NODE_ENDPOINT = 22
-SIZE_NODE_LANDMARK = 20
+SIZE_NODE_LANDMARK = 16
+SIZE_HALO = 42
 
 WIDTH_EDGE_DEFAULT = 2.0
 WIDTH_EDGE_DIMMED = 1.7
@@ -67,12 +72,15 @@ WIDTH_LEADER = 1.0
 
 LABEL_FONT_SIZE = 9
 LABEL_MAX_CHARS = 17
+LABEL_CHAR_PX = 4.7
+LABEL_LINE_PX = 11.7
+SCALE_BAR_METRES = 200
 LABEL_COLORS = {
-    "normal": "#334155",
-    "path": "#92400E",
-    "start": "#166534",
-    "goal": "#991B1B",
-    "landmark": "#075985",
+    "normal": "#4A5361",
+    "path": "#1F4FA8",
+    "start": "#0A6B4A",
+    "goal": config.INK_COLOR,
+    "landmark": "#24698A",
 }
 
 # A label box is (x_min, x_max, y_min, y_max) in data coordinates.
@@ -175,6 +183,7 @@ def _compute_label_anchors(
     start: Optional[str] = None,
     goal: Optional[str] = None,
     path: Optional[Sequence[str]] = None,
+    display_width: Optional[int] = None,
 ) -> Dict[str, _LabelPlacement]:
     """Choose a label anchor for every location without moving any node.
 
@@ -183,6 +192,9 @@ def _compute_label_anchors(
     placed labels, covering other node markers, crossing edges, leaving the
     plot bounds, distance from its node, and a mild preference for placing
     labels away from the campus centroid. Fully deterministic.
+
+    ``display_width`` is the expected plot width in pixels. Label text has a
+    fixed pixel size, so a narrower plot needs larger boxes in data units.
     """
     locations = campus_map.sorted_locations()
     if not locations:
@@ -194,6 +206,10 @@ def _compute_label_anchors(
     scale = max(x_range, y_range)
     char_w = x_range / 160.0
     line_h = y_range / 50.0
+    if display_width is not None:
+        units_per_px = x_range / max(display_width, 1)
+        char_w = LABEL_CHAR_PX * units_per_px
+        line_h = LABEL_LINE_PX * units_per_px
     gap_x = x_range * 0.018
     gap_y = y_range * 0.028
 
@@ -300,6 +316,18 @@ def _compute_label_anchors(
     return anchors
 
 
+#: ``(label, colour, symbol)`` rows for a legend drawn outside the figure.
+LEGEND_ITEMS = (
+    ("Location", COLOR_NODE_DEFAULT, "ring"),
+    ("Landmark, not walkable", COLOR_NODE_LANDMARK, "diamond"),
+    ("Open", COLOR_EDGE_DEFAULT, "line"),
+    ("Congested", COLOR_EDGE_CONGESTED, "line"),
+    ("Blocked", COLOR_EDGE_BLOCKED, "dash"),
+    ("Route", COLOR_EDGE_ROUTE, "line"),
+    ("Lakeside link", COLOR_EDGE_LAKESIDE, "dash"),
+)
+
+
 def build_campus_figure(
     campus_map: CampusMap,
     path: Optional[Sequence[str]] = None,
@@ -307,6 +335,7 @@ def build_campus_figure(
     goal: Optional[str] = None,
     title: str = "Campus Map",
     compact_labels: bool = False,
+    display_width: Optional[int] = None,
 ) -> go.Figure:
     """Build an interactive Plotly figure of the campus graph.
 
@@ -329,17 +358,21 @@ def build_campus_figure(
         screens — Streamlit exposes no reliable viewport width to the
         server, so density is never switched automatically. The default
         (False) preserves the full desktop labelling.
+    display_width:
+        Expected plot width in pixels, used only to space labels when the
+        map shares a row with a side panel.
     """
     highlighted = path_edges(path)
     locations = campus_map.sorted_locations()
 
-    # Axis titles come from the dataset metadata so the map stays honest about
+    # Axis labelling comes from the dataset metadata so the map stays honest about
     # what x/y mean (metres in the local tangent plane for PAF-IAST, arbitrary
     # units for older/test datasets).
     coordinate_units = str((campus_map.meta or {}).get("coordinate_units", ""))
-    if "metre" in coordinate_units or "meter" in coordinate_units:
-        x_title = "East (m) — local tangent plane, approximate"
-        y_title = "North (m) — local tangent plane, approximate"
+    in_metres = "metre" in coordinate_units or "meter" in coordinate_units
+    if in_metres:
+        # A scale bar replaces the axes: easier to read, same information.
+        x_title = y_title = ""
     else:
         x_title = "X (arbitrary units)"
         y_title = "Y (arbitrary units)"
@@ -356,13 +389,18 @@ def build_campus_figure(
         data_max_x = data_max_y = 1.0
     data_x_range = max(data_max_x - data_min_x, 1.0)
     data_y_range = max(data_max_y - data_min_y, 1.0)
-    x_pad = data_x_range * 0.07
+    x_pad = data_x_range * 0.10
     y_pad = data_y_range * 0.10
     plot_min_x, plot_max_x = data_min_x - x_pad, data_max_x + x_pad
     plot_min_y, plot_max_y = data_min_y - y_pad, data_max_y + y_pad
     bounds = (plot_min_x, plot_max_x, plot_min_y, plot_max_y)
     anchors = _compute_label_anchors(
-        campus_map, bounds, start=start, goal=goal, path=path
+        campus_map,
+        bounds,
+        start=start,
+        goal=goal,
+        path=path,
+        display_width=display_width,
     )
 
     def _hover_for(loc) -> str:
@@ -379,7 +417,10 @@ def build_campus_figure(
     xs: List[float] = []
     ys: List[float] = []
     colors: List[str] = []
+    outlines: List[str] = []
     sizes: List[float] = []
+    halo: List[Tuple[float, float, str]] = []
+    letters: List[Tuple[float, float, str]] = []
     hover: List[str] = []
 
     lx: List[float] = []
@@ -391,21 +432,30 @@ def build_campus_figure(
             lx.append(loc.x)
             ly.append(loc.y)
             lhover.append(_hover_for(loc))
+            halo.append((loc.x, loc.y, COLOR_HALO_LANDMARK))
             continue
         role = _node_role(loc.id, start, goal, path)
         xs.append(loc.x)
         ys.append(loc.y)
         if role == "start":
             colors.append(COLOR_NODE_START)
+            outlines.append("white")
+            halo.append((loc.x, loc.y, COLOR_HALO_START))
+            letters.append((loc.x, loc.y, "A"))
             sizes.append(SIZE_NODE_ENDPOINT)
         elif role == "goal":
             colors.append(COLOR_NODE_GOAL)
+            outlines.append("white")
+            halo.append((loc.x, loc.y, COLOR_HALO_GOAL))
+            letters.append((loc.x, loc.y, "B"))
             sizes.append(SIZE_NODE_ENDPOINT)
         elif role == "path":
-            colors.append(COLOR_NODE_PATH)
+            colors.append("white")
+            outlines.append(COLOR_NODE_PATH)
             sizes.append(SIZE_NODE_PATH)
         else:
-            colors.append(COLOR_NODE_DEFAULT)
+            colors.append("white")
+            outlines.append(COLOR_NODE_DEFAULT)
             sizes.append(SIZE_NODE_DEFAULT)
         hover.append(_hover_for(loc))
 
@@ -416,12 +466,34 @@ def build_campus_figure(
         marker=dict(
             color=colors,
             size=sizes,
-            line=dict(width=1.2, color="white"),
+            line=dict(width=2.0, color=outlines),
         ),
         customdata=hover,
         hovertemplate="%{customdata}<extra></extra>",
         name="Locations",
         showlegend=True,
+    )
+
+    # Soft rings and A/B letters mark the endpoints without relying on colour.
+    halo_trace = go.Scatter(
+        x=[item[0] for item in halo],
+        y=[item[1] for item in halo],
+        mode="markers",
+        marker=dict(size=SIZE_HALO, color=[item[2] for item in halo]),
+        hoverinfo="skip",
+        showlegend=False,
+        name="Marker halo",
+    )
+    letter_trace = go.Scatter(
+        x=[item[0] for item in letters],
+        y=[item[1] for item in letters],
+        mode="text",
+        text=[f"<b>{item[2]}</b>" for item in letters],
+        textposition="middle center",
+        textfont=dict(size=11, color="white"),
+        hoverinfo="skip",
+        showlegend=False,
+        name="Endpoint letters",
     )
 
     landmark_trace = go.Scatter(
@@ -472,6 +544,7 @@ def build_campus_figure(
                 textposition="middle center",
                 textfont=dict(size=LABEL_FONT_SIZE, color=LABEL_COLORS[colour_key]),
                 hoverinfo="skip",
+                cliponaxis=False,
                 showlegend=False,
                 name=f"label:{loc.id}",
             )
@@ -665,7 +738,9 @@ def build_campus_figure(
             *route_halo_traces,
             *route_core_traces,
             leader_trace,
+            halo_trace,
             node_trace,
+            letter_trace,
             landmark_trace,
             *label_traces,
             *legend_traces,
@@ -676,44 +751,84 @@ def build_campus_figure(
     fig.update_layout(
         # Left-aligned title + top-right legend share the header band without
         # overlapping on desktop widths.
-        title=dict(text=title, x=0.02, xanchor="left", font=dict(size=16)),
+        title=dict(
+            text=title,
+            x=0.02,
+            xanchor="left",
+            font=dict(size=15, color=config.INK_COLOR),
+        ),
+        font=dict(family=config.FONT_FAMILY, color=config.MUTED_COLOR),
+        dragmode="pan",
+        hoverlabel=dict(
+            bgcolor="white",
+            bordercolor=config.LINE_COLOR,
+            font=dict(color=config.INK_COLOR, size=12),
+            align="left",
+        ),
         autosize=True,
         width=fig_width,
         height=fig_height,
-        plot_bgcolor="white",
-        paper_bgcolor="white",
+        plot_bgcolor=COLOR_PLOT_BACKGROUND,
+        paper_bgcolor=COLOR_PLOT_BACKGROUND if in_metres else "white",
         xaxis=dict(
             title=dict(text=x_title, font=axis_font),
             range=[plot_min_x, plot_max_x],
+            constrain="domain",  # keep the campus fitted when resized
             tickfont=tick_font,
             showgrid=True,
-            gridcolor="#EEF2F6",
+            gridcolor="#F0F0EC",
             zeroline=False,
         ),
         yaxis=dict(
             title=dict(text=y_title, font=axis_font),
             range=[plot_min_y, plot_max_y],
+            constrain="domain",
             tickfont=tick_font,
             showgrid=True,
-            gridcolor="#EEF2F6",
+            gridcolor="#F0F0EC",
             zeroline=False,
             scaleanchor="x",
             scaleratio=1,
         ),
-        margin=dict(l=30, r=16, t=92, b=38),
+        margin=dict(l=30, r=16, t=92 if title else 48, b=38),
         showlegend=True,
         legend=dict(
             orientation="h",
             yanchor="bottom",
             y=1.02,
-            xanchor="right",
-            x=1,
-            bgcolor="rgba(255,255,255,0.85)",
+            xanchor="left",
+            x=0,
+            bgcolor="rgba(255,255,255,0)",
             font=dict(size=10),
         ),
         hovermode="closest",
     )
+    if in_metres:
+        fig.update_xaxes(showticklabels=False)
+        fig.update_yaxes(showticklabels=False)
+        _add_scale_bar(fig, plot_min_x + x_pad * 0.4, plot_min_y + y_pad * 0.35)
     return fig
+
+
+def _add_scale_bar(fig: go.Figure, x: float, y: float) -> None:
+    """Draw a scale bar in data units, so it stays correct when zooming."""
+    fig.add_shape(
+        type="line",
+        x0=x,
+        x1=x + SCALE_BAR_METRES,
+        y0=y,
+        y1=y,
+        line=dict(color=config.MUTED_COLOR, width=2),
+    )
+    fig.add_annotation(
+        x=x,
+        y=y,
+        text=f"≈ {SCALE_BAR_METRES} m",
+        showarrow=False,
+        xanchor="left",
+        yanchor="bottom",
+        font=dict(size=10, color=config.MUTED_COLOR),
+    )
 
 
 def render_campus_map(**kwargs) -> go.Figure:
