@@ -98,7 +98,7 @@ distance for every edge.
 - `CampusMap.neighbors()` returns no lake edges, and `edge_cost()` returns
   `None` for them, so BFS/Dijkstra/A\* can neither route through nor end on
   the lake. The pathfinders also reject lake endpoints explicitly.
-- The Route Planner never offers the lake as start/destination
+- Plan a Route never offers the lake as start/destination
   (`RouteService.location_names()` is walkable-only) and
   `validate_selection()` rejects it with a friendly message.
 - The Environment Simulator does not offer lake edges for blocking/congestion.

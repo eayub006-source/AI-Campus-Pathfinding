@@ -13,8 +13,8 @@ Coverage, in three layers:
    identical-endpoint and unreachable handling, and stale-slider safety
    when the environment changes.
 
-Visualizer/Lab runs are educational and ephemeral by design (nothing is
-written to Route History); these tests pin that the visualization itself
+Visualizer runs are educational and ephemeral by design (nothing is
+written to Recent Routes); these tests pin that the visualization itself
 works, not any history side-effects.
 """
 
@@ -309,7 +309,7 @@ def test_draw_graph_final_path_overlay(sample_graph):
 
 
 # ---------------------------------------------------------------------------
-# 3. render_visualizer via AppTest (real app, Algorithm Lab page)
+# 3. render_visualizer via AppTest (real app, About & Documentation page)
 # ---------------------------------------------------------------------------
 def _new_app() -> AppTest:
     at = AppTest.from_file(APP, default_timeout=60)
@@ -319,9 +319,9 @@ def _new_app() -> AppTest:
 
 
 def _open_visualizer(at: AppTest, algo=None, start=None, goal=None, env_blocked=None):
-    at.radio[0].set_value("Algorithm Lab")
+    at.radio[0].set_value("About & Documentation")
     at.run()
-    assert not at.exception, "error after navigating to Algorithm Lab"
+    assert not at.exception, "error after navigating to the documentation"
     if env_blocked is not None:
         at.session_state["env_blocked"] = env_blocked
     if algo is not None:

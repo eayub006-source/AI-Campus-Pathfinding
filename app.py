@@ -2,7 +2,7 @@
 app.py
 ======
 
-Streamlit entry point for the AI Campus Pathfinding & Dynamic Route Optimizer.
+Streamlit entry point for the AI Campus Pathfinding.
 
 This module contains **only** startup, session-state initialisation, and page
 dispatch. All application logic lives in ``core``, ``algorithms``,
@@ -15,14 +15,14 @@ import streamlit as st
 
 import config
 from components.about import render_about
-from components.algorithm_lab import render_algorithm_lab
 from components.analytics import render_analytics
 from components.dashboard import render_dashboard
 from components.environment_simulator import render_environment_simulator
+from components.explore_campus import render_explore_campus
 from components.route_history import render_route_history
 from components.route_planner import render_route_planner
 from components.sidebar import render_sidebar
-from components.ui import history_storage_label, inject_styles, walkable_location_ids
+from components.ui import inject_styles, walkable_location_ids
 from core.campus_map import CampusMap, CampusMapError
 from core.environment import EnvironmentSimulator
 from services.history_store import InMemoryHistoryStore
@@ -67,12 +67,21 @@ def _init_state() -> None:
     # available (for example a read-only filesystem), so the app never breaks.
     try:
         history = RouteHistory()
-        label = history_storage_label(history)
     except Exception:
         history = RouteHistory(store=InMemoryHistoryStore())
-        label = "In-memory (session only)"
     st.session_state.history = history
-    st.session_state.history_storage_label = label
+
+
+def _keep_route_selection() -> None:
+    """Keep the planner's choices while other pages are open.
+
+    Streamlit drops a widget's state once the widget is not drawn. Without
+    this, leaving the planner reset the start, destination, and algorithm, so
+    the simulator recalculated a different route from the one on screen.
+    """
+    for key in ("start", "goal", "algorithm"):
+        if key in st.session_state:
+            st.session_state[key] = st.session_state[key]
 
 
 def _build_campus_map() -> CampusMap:
@@ -122,6 +131,7 @@ def main() -> None:
     )
     inject_styles()
     _init_state()
+    _keep_route_selection()
 
     # Rebuild the graph from the data file plus recorded environment changes.
     # The simulator and service are lightweight wrappers built fresh each run.
@@ -135,18 +145,16 @@ def main() -> None:
 
     if page == "Overview":
         render_dashboard(campus_map, simulator, service, history)
-    elif page == "Campus Map":
-        _render_campus_map_page(campus_map)
-    elif page == "Route Planner":
+    elif page == "Explore Campus":
+        render_explore_campus(campus_map)
+    elif page == "Plan a Route":
         render_route_planner(campus_map, service)
-    elif page == "Route History":
+    elif page == "Recent Routes":
         render_route_history(history, campus_map)
-    elif page == "Analytics Dashboard":
-        render_analytics(history)
     elif page == "Environment Simulator":
         render_environment_simulator(campus_map, simulator, service)
-    elif page == "Algorithm Lab":
-        render_algorithm_lab(campus_map)
+    elif page == "Analytics":
+        render_analytics(history, campus_map)
     elif page == "About & Documentation":
         render_about(campus_map)
 
@@ -157,26 +165,6 @@ def main() -> None:
         f" · {_footer_commit_label()}</div>",
         unsafe_allow_html=True,
     )
-
-
-def _render_campus_map_page(campus_map: CampusMap) -> None:
-    from components.ui import approximate_layout_notice, page_header, render_map
-
-    page_header(
-        "Campus Map",
-        "PAF-IAST Haripur — approximate layout. Blocked and congested "
-        "connections are styled differently; Campus Lake is a non-walkable "
-        "landmark.",
-    )
-    st.caption(
-        "Hover over a node for its confidence, source, and description, or "
-        "over a connection for its base cost, current cost, confidence, and "
-        "status. Use the **Route Planner** to highlight a route, or the "
-        "**Environment Simulator** to change the map."
-    )
-    with st.container(key="card_campus_map"):
-        render_map(campus_map, title="", key="campus_map_page")
-    approximate_layout_notice(campus_map, compact=True)
 
 
 main()

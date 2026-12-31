@@ -138,5 +138,5 @@ def render_visualizer(campus_map):
     st.caption(
         "Blue: current. Orange: explored. Grey: not explored. Green: final route. "
         "Dashed red: blocked. Dotted amber: congested. "
-        "Lab runs are educational and are not saved to Route History."
+        "Walkthroughs are educational and are not saved to Recent Routes."
     )

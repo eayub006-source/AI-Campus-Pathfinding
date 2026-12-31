@@ -53,7 +53,7 @@ def _record_reset() -> None:
 def _after_environment_change(service: RouteService) -> None:
     """Optionally recompute an existing route after an environment change."""
     state = st.session_state
-    # Bump the environment generation so other pages (Route Planner) can
+    # Bump the environment generation so other pages (Plan a Route) can
     # tell their cached route predates this change and replan themselves
     # when this page's auto-recalculate option is off.
     state.env_generation = state.get("env_generation", 0) + 1
@@ -186,7 +186,7 @@ def _render_route_impact(campus_map: CampusMap, service: RouteService) -> None:
 
     if last is None:
         st.info(
-            "No route calculated yet. Use the **Route Planner** first, then "
+            "No route calculated yet. Use **Plan a Route** first, then "
             "change the environment to see the route adapt."
         )
         return

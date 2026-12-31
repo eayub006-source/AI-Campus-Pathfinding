@@ -5,20 +5,21 @@ from __future__ import annotations
 import streamlit as st
 
 import config
-from components.ui import environment_status, walkable_location_ids
+from components.ui import environment_status
 from core.campus_map import CampusMap
 from core.environment import EnvironmentSimulator
 
+#: Navigation entries in display order, with their Material icon.
 PAGE_ICONS = {
     "Overview": "space_dashboard",
-    "Campus Map": "map",
-    "Route Planner": "route",
-    "Route History": "history",
-    "Analytics Dashboard": "monitoring",
+    "Explore Campus": "map",
+    "Plan a Route": "route",
+    "Recent Routes": "history",
     "Environment Simulator": "tune",
-    "Algorithm Lab": "science",
+    "Analytics": "monitoring",
     "About & Documentation": "info",
 }
+PAGES = list(PAGE_ICONS)
 
 _BRAND = f"""
 <div class="brand">
@@ -29,21 +30,9 @@ _BRAND = f"""
 <circle cx="11" cy="27" r="3.6" fill="{config.POSITIVE_COLOR}"/>
 <circle cx="27" cy="11" r="3.6" fill="#7FA9F5"/>
 </svg>
-<div><div class="brand-name">PAF-IAST Campus Pathfinding</div>
-<div class="brand-sub">COMP-212L · Haripur</div></div>
+<div class="brand-name">{config.APP_TITLE}</div>
 </div>
 """
-
-PAGES = [
-    "Overview",
-    "Campus Map",
-    "Route Planner",
-    "Route History",
-    "Analytics Dashboard",
-    "Environment Simulator",
-    "Algorithm Lab",
-    "About & Documentation",
-]
 
 
 def render_sidebar(campus_map: CampusMap, simulator: EnvironmentSimulator) -> str:
@@ -64,22 +53,6 @@ def render_sidebar(campus_map: CampusMap, simulator: EnvironmentSimulator) -> st
             st.warning(message)
         else:
             st.success(message)
-        walkable_count = len(walkable_location_ids(campus_map))
-        landmark_count = campus_map.location_count - walkable_count
-        routable = sum(
-            1
-            for c in campus_map.connections
-            if campus_map.get_location(c.source).walkable
-            and campus_map.get_location(c.destination).walkable
-        )
-        st.caption(
-            f"{walkable_count} walkable locations · {landmark_count} landmark · "
-            f"{routable} routable connections"
-        )
-        st.caption(
-            f"History storage: {st.session_state.get('history_storage_label', '—')}"
-        )
-
         st.checkbox(
             "Compact map labels",
             key="compact_map_labels",
@@ -88,10 +61,5 @@ def render_sidebar(campus_map: CampusMap, simulator: EnvironmentSimulator) -> st
                 "(recommended on small screens). All other locations remain "
                 "visible as markers with hover details. Off = full labels."
             ),
-        )
-
-        st.caption(
-            "PAF-IAST layout is approximate and not surveyed. No real GPS, "
-            "live pedestrian tracking, or officially surveyed navigation data."
         )
     return page

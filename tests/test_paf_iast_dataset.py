@@ -152,7 +152,7 @@ def test_edge_costs_cover_straight_line_distance(real_map):
     """Admissibility invariant: every edge cost >= straight-line distance.
 
     This is what makes the Euclidean A* heuristic admissible (hence
-    optimal) on this dataset — the guarantee the Algorithm Lab's heuristic
+    optimal) on this dataset — the guarantee the app's heuristic
     comparison labels rely on. The builder enforces it at generation time
     (`tools/build_campus_map.py --check`); this guards the shipped JSON.
     """

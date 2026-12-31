@@ -35,7 +35,7 @@ def _plan_route(
     goal: str,
     algorithm: str = "Dijkstra",
 ) -> None:
-    _go_to(at, "Route Planner")
+    _go_to(at, "Plan a Route")
     at.selectbox[0].set_value(start)
     at.selectbox[1].set_value(goal)
     at.selectbox[2].set_value(algorithm)
@@ -106,7 +106,7 @@ def test_identical_start_and_destination() -> None:
 
 def test_swap_button() -> None:
     at = _new_app()
-    _go_to(at, "Route Planner")
+    _go_to(at, "Plan a Route")
     at.selectbox[0].set_value("main_gate")
     at.selectbox[1].set_value("library")
     at.run()
@@ -147,32 +147,30 @@ def test_environment_reset() -> None:
 
 def test_campus_map_page_loads() -> None:
     at = _new_app()
-    _go_to(at, "Campus Map")
-    assert "Campus Map" in " ".join(m.value for m in at.markdown)
+    _go_to(at, "Explore Campus")
+    assert "Explore Campus" in " ".join(m.value for m in at.markdown)
 
 
-def test_algorithm_lab_and_about_load() -> None:
+def test_about_page_holds_the_technical_reference() -> None:
     at = _new_app()
-    _go_to(at, "Algorithm Lab")
+    _go_to(at, "About & Documentation")
     lab_text = " ".join(m.value for m in at.markdown)
     assert "Pseudocode" in lab_text
     # The worked example uses the PAF-IAST dataset, not the old sample map.
     assert "Business Incubation Center" in lab_text
     assert "Research Block" not in lab_text
-    _go_to(at, "About & Documentation")
-    assert not at.exception
 
 
 def test_analytics_empty_state() -> None:
     at = _new_app()
-    _go_to(at, "Analytics Dashboard")
+    _go_to(at, "Analytics")
     assert any("No route history" in (info.value or "") for info in at.info)
 
 
 def test_analytics_shows_kpis_after_search() -> None:
     at = _new_app()
     _plan_route(at, "main_gate", "library", "Dijkstra")
-    _go_to(at, "Analytics Dashboard")
+    _go_to(at, "Analytics")
     values = {metric.label: metric.value for metric in at.metric}
     assert values["Total searches"] == "1"
     assert values["Most used algorithm"] == "Dijkstra"
@@ -181,7 +179,7 @@ def test_analytics_shows_kpis_after_search() -> None:
 
 def test_route_history_empty_state() -> None:
     at = _new_app()
-    _go_to(at, "Route History")
+    _go_to(at, "Recent Routes")
     assert any("No route searches recorded" in (info.value or "") for info in at.info)
 
 
@@ -209,7 +207,7 @@ def test_route_history_shows_records_and_exports(monkeypatch) -> None:
         return False
 
     monkeypatch.setattr(DeltaGenerator, "download_button", _capture_download_button)
-    _go_to(at, "Route History")
+    _go_to(at, "Recent Routes")
     assert not at.exception
 
     assert len(at.dataframe) >= 1
@@ -244,7 +242,7 @@ def test_route_history_shows_records_and_exports(monkeypatch) -> None:
 def test_route_history_clear_requires_confirmation() -> None:
     at = _new_app()
     _plan_route(at, "main_gate", "technology_park_fitp", "Dijkstra")
-    _go_to(at, "Route History")
+    _go_to(at, "Recent Routes")
 
     clear_buttons = [b for b in at.button if b.label == "Clear history"]
     assert clear_buttons and clear_buttons[0].disabled
@@ -266,7 +264,7 @@ def test_overview_quick_navigation() -> None:
     assert plan_buttons
     plan_buttons[0].click()
     at.run()
-    assert at.radio[0].value == "Route Planner"
+    assert at.radio[0].value == "Plan a Route"
 
 
 def test_route_calculation_creates_history_record() -> None:
@@ -295,10 +293,10 @@ def test_compact_map_labels_toggle_loads_all_map_pages() -> None:
 
     # Every page that renders a map (or the visualizer) still loads.
     for page in (
-        "Campus Map",
-        "Route Planner",
+        "Explore Campus",
+        "Plan a Route",
         "Environment Simulator",
-        "Algorithm Lab",
+        "About & Documentation",
     ):
         _go_to(at, page)
     assert at.session_state["compact_map_labels"] is True
@@ -334,10 +332,10 @@ def test_history_pages_degrade_when_store_unavailable(monkeypatch) -> None:
     _plan_route(at, "main_gate", "library", "Dijkstra")
     assert at.session_state["last_result"].found
 
-    _go_to(at, "Route History")
+    _go_to(at, "Recent Routes")
     assert any("Could not read route history" in (e.value or "") for e in at.error)
 
-    _go_to(at, "Analytics Dashboard")
+    _go_to(at, "Analytics")
     assert any("Could not load analytics" in (e.value or "") for e in at.error)
 
 
@@ -424,7 +422,7 @@ def test_blocked_leg_replans_when_returning_to_planner() -> None:
     at.run()
     assert not at.exception, "error after blocking a connection"
 
-    _go_to(at, "Route Planner")
+    _go_to(at, "Plan a Route")
     result = at.session_state["last_result"]
     travelled = {
         frozenset(pair) for pair in zip(result.path, result.path[1:], strict=False)
@@ -433,9 +431,9 @@ def test_blocked_leg_replans_when_returning_to_planner() -> None:
     assert any("recalculated automatically" in (info.value or "") for info in at.info)
 
 
-def test_algorithm_lab_shows_heuristic_experiments() -> None:
+def test_analytics_shows_heuristic_experiments() -> None:
     at = _new_app()
-    _go_to(at, "Algorithm Lab")
+    _go_to(at, "Analytics")
     lab_text = " ".join(m.value for m in at.markdown)
     assert "Heuristic experiments" in lab_text
     assert "Manhattan" in lab_text
@@ -505,7 +503,7 @@ def test_history_page_pagination() -> None:
             timestamp=f"2026-12-27T10:{i:02d}:00+00:00",
         )
 
-    _go_to(at, "Route History")
+    _go_to(at, "Recent Routes")
     # Default page size is 25, so 26 records span exactly two pages.
     captions = " ".join(c.value or "" for c in at.caption)
     assert "Page 1 of 2" in captions

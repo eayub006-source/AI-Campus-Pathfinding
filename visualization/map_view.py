@@ -40,6 +40,7 @@ from core.campus_map import CampusMap
 # ---------------------------------------------------------------------------
 COLOR_NODE_DEFAULT = "#8A94A3"  # slate ring around a white marker
 COLOR_NODE_PATH = config.ACCENT_COLOR
+COLOR_NODE_CHECKED = "#CFE0FB"  # pale accent: visited during a search
 COLOR_NODE_START = config.POSITIVE_COLOR
 COLOR_NODE_GOAL = config.INK_COLOR
 COLOR_NODE_LANDMARK = "#4BA3C7"  # sky blue, non-walkable landmark (e.g. lake)
@@ -51,6 +52,7 @@ COLOR_EDGE_ROUTE = config.ACCENT_COLOR
 COLOR_EDGE_LAKESIDE = "#A9D3E4"  # pale blue, drawn but not routable
 COLOR_EDGE_ROUTE_HALO = "rgba(42, 107, 224, 0.16)"
 COLOR_HALO_START = "rgba(14, 159, 110, 0.18)"
+COLOR_HALO_CURRENT = "rgba(42, 107, 224, 0.20)"
 COLOR_HALO_GOAL = "rgba(29, 37, 48, 0.14)"
 COLOR_HALO_LANDMARK = "rgba(75, 163, 199, 0.16)"
 COLOR_PLOT_BACKGROUND = "#FAFAF8"
@@ -328,6 +330,13 @@ LEGEND_ITEMS = (
 )
 
 
+#: Extra legend rows while replaying a search.
+SEARCH_LEGEND_ITEMS = (
+    ("Checked", COLOR_NODE_PATH, "ring checked"),
+    ("Checking now", COLOR_NODE_PATH, "ring now"),
+)
+
+
 def build_campus_figure(
     campus_map: CampusMap,
     path: Optional[Sequence[str]] = None,
@@ -336,6 +345,8 @@ def build_campus_figure(
     title: str = "Campus Map",
     compact_labels: bool = False,
     display_width: Optional[int] = None,
+    explored: Optional[Sequence[str]] = None,
+    current: Optional[str] = None,
 ) -> go.Figure:
     """Build an interactive Plotly figure of the campus graph.
 
@@ -361,7 +372,11 @@ def build_campus_figure(
     display_width:
         Expected plot width in pixels, used only to space labels when the
         map shares a row with a side panel.
+    explored, current:
+        Optional search progress: places already checked, and the place
+        being checked now. ``current`` alone also highlights one place.
     """
+    checked = set(explored or [])
     highlighted = path_edges(path)
     locations = campus_map.sorted_locations()
 
@@ -402,6 +417,9 @@ def build_campus_figure(
         path=path,
         display_width=display_width,
     )
+    # Rendered text runs slightly wider than the estimate used for placement,
+    # so leave room for labels at the right edge without moving any label.
+    plot_max_x += data_x_range * 0.025
 
     def _hover_for(loc) -> str:
         description = f"<br>{loc.description}" if loc.description else ""
@@ -428,6 +446,8 @@ def build_campus_figure(
     lhover: List[str] = []
 
     for loc in locations:
+        if loc.id == current:
+            halo.append((loc.x, loc.y, COLOR_HALO_CURRENT))
         if not loc.walkable:
             lx.append(loc.x)
             ly.append(loc.y)
@@ -449,6 +469,14 @@ def build_campus_figure(
             halo.append((loc.x, loc.y, COLOR_HALO_GOAL))
             letters.append((loc.x, loc.y, "B"))
             sizes.append(SIZE_NODE_ENDPOINT)
+        elif loc.id == current:
+            colors.append(COLOR_NODE_PATH)
+            outlines.append("white")
+            sizes.append(SIZE_NODE_ENDPOINT)
+        elif loc.id in checked:
+            colors.append(COLOR_NODE_CHECKED)
+            outlines.append(COLOR_NODE_PATH)
+            sizes.append(SIZE_NODE_PATH)
         elif role == "path":
             colors.append("white")
             outlines.append(COLOR_NODE_PATH)
@@ -523,6 +551,8 @@ def build_campus_figure(
             labeled_ids.add(start)
         if goal is not None:
             labeled_ids.add(goal)
+        if current is not None:
+            labeled_ids.add(current)
 
     # ---- labels (collision-placed, small consistent type) -----------------
     label_traces: List[go.Scatter] = []

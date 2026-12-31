@@ -1,4 +1,4 @@
-# AI Campus Pathfinding & Dynamic Route Optimizer
+# AI Campus Pathfinding
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Framework](https://img.shields.io/badge/UI-Streamlit-FF4B4B.svg)](https://streamlit.io/)
@@ -11,7 +11,7 @@ Mang, Khanpur Road) as a **weighted graph** and finds, visualizes, and
 compares routes using **BFS**, **Dijkstra's algorithm**, and **A\* search**.
 Users can simulate blocked corridors and congestion, then watch the
 recommended route change in real time. Every route calculation is stored in a
-persistent **Route History**, and an **Analytics Dashboard** turns that
+persistent route history (**Recent Routes**), and **Analytics** turns that
 history into KPIs and charts.
 
 > **Academic project.** Course: **COMP-212L — Programming for AI Lab**
@@ -93,31 +93,34 @@ conditions.
   density on small screens (Streamlit cannot reliably report viewport width,
   so this is user-selected, never automatic): only start, destination, route
   and landmark labels are drawn, while all markers and hover details remain.
-- **Route Planner** with start/destination/algorithm selection and a full
+- **Explore Campus** — find a place, see its description, position
+  confidence, and direct walkways, and start a route to or from it.
+- **Plan a Route** with start/destination/algorithm selection and a full
   results panel (route, cost, edges, explored nodes, execution time). The
   route replans live: changing start, destination, or algorithm — or
   blocking/congesting a connection in the Environment Simulator — refreshes
   the cached route (or reports no route) instead of showing stale results.
-- **Route History** — every valid calculation is recorded with a unique ID,
+- **How it was found** — replay, on the campus map, how the chosen algorithm
+  found the planned route, with a plain explanation of each step.
+- **Recent Routes** — every valid calculation is recorded with a unique ID,
   timestamp, environment snapshot, and metrics. Search, filter (algorithm,
   source, destination, date), inspect full paths, export CSV/JSON, and clear
   with confirmation.
-- **Analytics Dashboard** — six KPI cards and seven charts computed from real
+- **Analytics** — six KPI cards and seven charts computed from real
   history records, with algorithm and date-range filters and empty states.
 - **Environment Simulator** — block/unblock connections, apply congestion,
   reset the environment, and recompute an existing route.
-- **Algorithm Lab** — an educational view explaining how each algorithm
-  explores the graph, with pseudocode and complexity notes for the viva,
-  plus A* heuristic experiments (Euclidean / Manhattan / scaled / zero)
-  labelled with their optimality guarantees.
-- **Algorithm Comparison & Visualization** — the Algorithm Lab runs BFS,
-  Dijkstra, and A* side-by-side on the same scenario (path cost, path length,
-  explored nodes, median execution time after a warm-up run) and can replay a search
-  step-by-step with a highlighted graph animation (explored/current/final
-  path; blocked connections dashed red, congested connections dotted amber).
-  Lab comparison and visualization runs are educational and ephemeral: they
-  are **not** recorded in Route History or Analytics. The shared result
-  interface is defined in `docs/INTERFACES.md`.
+- **Route Intelligence** (in Analytics) — BFS, Dijkstra, and A* side by side on
+  the same scenario (path cost, path length, explored nodes, median execution
+  time after a warm-up run), plus A* heuristic experiments (Euclidean /
+  Manhattan / scaled / zero) labelled with their optimality guarantees.
+- **Technical documentation** (in About & Documentation) — how each algorithm
+  explores the graph, with pseudocode, complexity notes, and a step-by-step
+  walkthrough (explored/current/final path; blocked connections dashed red,
+  congested connections dotted amber), plus architecture, persistence, and
+  simulation notes. Comparisons and replays are educational and ephemeral: they
+  are **not** recorded in Recent Routes or the history charts. The shared
+  result interface is defined in `docs/INTERFACES.md`.
 - **Route directions** — each planned route comes with step-by-step
   directions (per-leg approximate distance, cumulative distance, compass
   direction, and turn cues) derived purely from graph data, plus a
@@ -164,7 +167,7 @@ UI (Streamlit components)  →  services  →  core graph + algorithms  →  dat
   dashboard data.
 - **`visualization/`** — Plotly rendering of the campus graph.
 - **`components/`** — Streamlit UI panels (sidebar, dashboard, planner,
-  history, analytics, simulator, lab, about).
+  history, analytics, simulator, documentation).
 - **`data/`** — editable campus map and persisted route history.
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for module responsibilities
@@ -224,12 +227,14 @@ AI-Campus-Pathfinding/
 │   ├── ui.py
 │   ├── theme.py               # shared stylesheet
 │   ├── sidebar.py
-│   ├── dashboard.py
+│   ├── dashboard.py           # Overview
+│   ├── explore_campus.py
 │   ├── route_planner.py
 │   ├── route_history.py
 │   ├── analytics.py
 │   ├── environment_simulator.py
-│   ├── algorithm_lab.py
+│   ├── route_intelligence.py  # comparison section of Analytics
+│   ├── technical_docs.py      # reference section of About
 │   └── about.py
 │
 ├── tests/
@@ -463,7 +468,7 @@ After any deploy, verify:
 
 1. The app boots with no exception and shows the **Approximate Campus
    Layout** notice.
-2. Route Planner: Main Gate → Faculty Innovation & Technology Park (FITP)
+2. Plan a Route: Main Gate → Faculty Innovation & Technology Park (FITP)
    with Dijkstra reports cost **1189.30** over **6** edges, and Campus Lake
    is not offered as an endpoint.
 3. The footer commit matches the intended `main` commit (see above).
@@ -505,7 +510,7 @@ source/destination (id + display name), full path, cost, edge count, explored
 nodes, execution time, a snapshot of the environment (blocked / congested
 connections), and a found flag.
 
-The Route Planner and Environment Simulator report the outcome honestly:
+Plan a Route and the Environment Simulator report the outcome honestly:
 the **History** metric shows `Saved`, `Not saved` (with a warning that
 the route was calculated but not recorded), or `Not recorded` (no
 history configured). A failed history write never breaks routing — the
@@ -530,7 +535,7 @@ verification steps — see [`docs/NEON_SETUP.md`](docs/NEON_SETUP.md):
 export ROUTE_HISTORY_DATABASE_URL="postgresql://user:pass@host:5432/dbname?sslmode=require"
 ```
 
-**Exports.** The Route History page exports the current (filtered) records to
+**Exports.** The Recent Routes page exports the current (filtered) records to
 **CSV** and **JSON**. `RouteHistory.export_csv()` / `export_json()` are also
 available programmatically. The history table itself is paginated **in the
 database** (selectable page size; filtering, search, and ordering are
@@ -617,8 +622,8 @@ validation rules.
   Community Cloud the default SQLite history is **not** durable across
   redeploys unless a PostgreSQL `DATABASE_URL` is configured (see
   Deployment).
-- Algorithm Lab comparison and visualization runs are ephemeral by design:
-  they are not recorded in Route History or Analytics, and their median
+- Algorithm comparisons and search replays are ephemeral by design:
+  they are not recorded in Recent Routes or the history charts, and their median
   timings are indicative only.
 
 ---

@@ -1,4 +1,4 @@
-"""Route Planner page: select locations + algorithm, compute and show a route."""
+"""Plan a Route page: select locations + algorithm, compute and show a route."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from html import escape
 
 import streamlit as st
 
+from algorithms import create_pathfinder
 from analysis.route_directions import format_directions
 from components.ui import (
     approximate_layout_notice,
@@ -29,6 +30,8 @@ from services.route_service import (
 
 MAP_HEIGHT = 600
 MAP_DISPLAY_WIDTH = 680
+ROUTE_VIEW = "Route"
+SEARCH_VIEW = "How it was found"
 
 ALGORITHM_INFO = {
     "BFS": "Breadth-First Search — fewest edges (unweighted baseline).",
@@ -84,7 +87,7 @@ def _store_outcome(outcome: RouteOutcome) -> None:
 
 def render_route_planner(campus_map: CampusMap, service: RouteService) -> None:
     page_header(
-        "Route Planner",
+        "Plan a Route",
         "Choose two places and an algorithm to see the recommended route. "
         "Costs are approximate metres.",
     )
@@ -141,7 +144,19 @@ def render_route_planner(campus_map: CampusMap, service: RouteService) -> None:
 
     col_map, col_panel = map_and_panel("planner")
     with col_map, st.container(key="card_planner_map"):
-        _render_planner_map(campus_map, result, start, goal)
+        view = ROUTE_VIEW
+        if result is not None:
+            view = st.segmented_control(
+                "Map view",
+                [ROUTE_VIEW, SEARCH_VIEW],
+                default=ROUTE_VIEW,
+                key="planner_view",
+                label_visibility="collapsed",
+            )
+        if result is not None and view == SEARCH_VIEW:
+            _render_search_replay(campus_map, result)
+        else:
+            _render_planner_map(campus_map, result, start, goal)
     with col_panel, st.container(key="card_planner_details"):
         if result is None:
             section_header("Route details")
@@ -195,6 +210,69 @@ def _render_planner_map(
         )
 
 
+def _render_search_replay(campus_map: CampusMap, result: RouteResult) -> None:
+    """Replay, on the campus map, how the algorithm found ``result``.
+
+    The search is deterministic, so running it again on the same map gives
+    the same steps. The replay is display only and is never saved.
+    """
+    finder = create_pathfinder(result.algorithm, campus_map)
+    finder.find_path(result.start, result.goal)
+    order = finder.explored_order
+    total = len(order)
+    if total == 0:
+        st.info("Start and destination are the same, so there is nothing to search.")
+        _render_planner_map(campus_map, result, result.start, result.goal)
+        return
+
+    step = total
+    if total > 1:
+        # Keyed by search, and clamped because blocking a walkway can shorten it.
+        step = st.slider(
+            "Search step",
+            1,
+            total,
+            total,
+            key=f"replay_{result.algorithm}_{result.start}_{result.goal}_{total}",
+        )
+    current = order[step - 1]
+    finished = step == total
+
+    name = campus_map.get_location(current).name
+    if result.algorithm == "BFS":
+        reason = (
+            "It is the place that has waited longest, so BFS spreads level by level."
+        )
+    elif result.algorithm == "Dijkstra":
+        reason = (
+            "It has the lowest cost so far among the places still waiting: "
+            f"{finder.best_cost[current]:.1f}."
+        )
+    else:
+        so_far = finder.best_cost[current]
+        remaining = finder.heuristic(current, result.goal)
+        reason = (
+            f"It has the lowest total: {so_far:.1f} so far + {remaining:.1f} "
+            f"estimated to go = {so_far + remaining:.1f}."
+        )
+    st.markdown(f"**Step {step} of {total}: checking {name}.** {reason}")
+
+    render_map(
+        campus_map,
+        path=result.path if finished and result.found else None,
+        start=result.start,
+        goal=result.goal,
+        title="",
+        key="planner_map_replay",
+        height=MAP_HEIGHT,
+        display_width=MAP_DISPLAY_WIDTH,
+        explored=order[:step],
+        current=current,
+    )
+    if finished and not result.found:
+        st.caption("Every reachable place was checked without finding the destination.")
+
+
 def _render_no_route(result: RouteResult, history_status: str | None) -> None:
     """Explain an unreachable destination and offer the way out."""
     section_header("No route available")
@@ -241,7 +319,7 @@ def _render_details(
         return
 
     history_metric = {
-        HISTORY_SAVED: ("History", "Saved", "Recorded in Route History"),
+        HISTORY_SAVED: ("History", "Saved", "Recorded in Recent Routes"),
         HISTORY_NOT_SAVED: (
             "History",
             "Not saved",

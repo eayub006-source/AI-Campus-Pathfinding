@@ -1,6 +1,6 @@
 """Tests for live-replanning staleness detection.
 
-The Route Planner caches the last computed route in session state; these
+Plan a Route caches the last computed route in session state; these
 helpers decide when that cached route no longer matches the user's current
 selections or the campus environment and must be recomputed.
 """

@@ -1,4 +1,4 @@
-"""Route History page: search, filter, inspect, export, and clear records."""
+"""Recent Routes page: search, filter, inspect, export, and clear records."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ _FILTER_KEYS = (
 
 def render_route_history(history: RouteHistory, campus_map: CampusMap) -> None:
     page_header(
-        "Route History",
+        "Recent Routes",
         "Every route calculation is recorded here with its environment and metrics.",
     )
 
@@ -59,7 +59,7 @@ def render_route_history(history: RouteHistory, campus_map: CampusMap) -> None:
 
     if total == 0:
         st.info(
-            "No route searches recorded yet. Use the **Route Planner** to "
+            "No route searches recorded yet. Use **Plan a Route** to "
             "calculate a route — it will be saved here automatically."
         )
         return
