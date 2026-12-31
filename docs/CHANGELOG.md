@@ -10,6 +10,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (navigation and branding)
+- The app is now named "AI Campus Pathfinding" throughout the interface.
+- New navigation: Overview, Explore Campus, Plan a Route, Recent Routes,
+  Environment Simulator, Analytics, About & Documentation.
+- The Algorithm Lab page is gone, its content is not: explanations, pseudocode,
+  and the step-by-step walkthrough are in About & Documentation; comparisons and
+  heuristic experiments are in Analytics under Route Intelligence.
+- About & Documentation is rebuilt around cards and tabs. All disclaimers stay.
+- The sidebar holds only navigation, environment status, and the map label
+  toggle. Storage status is on Recent Routes.
+
+### Added (navigation and branding)
+- Explore Campus: look up a place and start a route to or from it.
+- Plan a Route can replay on the map how the route was found.
+
+### Fixed (navigation and branding)
+- Leaving the planner no longer resets the chosen start, destination, and
+  algorithm. Before, the Environment Simulator could recalculate Main Gate to
+  Library instead of the route on screen.
+
 ### Changed (interface redesign)
 - New light theme: off-white canvas, charcoal text, restrained blue and green
   accents. The palette lives in `config.py` and the stylesheet in

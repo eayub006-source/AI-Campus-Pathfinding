@@ -2,7 +2,7 @@
 config.py
 =========
 
-Central configuration for the AI Campus Pathfinding & Dynamic Route Optimizer.
+Central configuration for the AI Campus Pathfinding.
 
 Keeping paths, constants, and tunable values here (instead of scattering them
 across modules) makes the application easy to configure and extend.
@@ -68,8 +68,7 @@ HEURISTIC_SCALE = 1.0
 # ---------------------------------------------------------------------------
 # UI defaults
 # ---------------------------------------------------------------------------
-APP_TITLE = "PAF-IAST Campus Pathfinding & Dynamic Route Optimizer"
-APP_SUBTITLE = "COMP-212L · Programming for AI Lab · PAF-IAST Haripur"
+APP_TITLE = "AI Campus Pathfinding"
 
 # ---------------------------------------------------------------------------
 # Campus dataset provenance

@@ -1,4 +1,4 @@
-"""Analytics Dashboard page — KPIs and charts from real route history."""
+"""Analytics page: route activity from history, plus Route Intelligence."""
 
 from __future__ import annotations
 
@@ -11,31 +11,48 @@ import streamlit as st
 
 import config
 from analysis.analytics import HistoryAnalytics
+from components.route_intelligence import render_route_comparison
 from components.ui import metric_grid, page_header, section_header
+from core.campus_map import CampusMap
 from services.route_history import RouteHistory, RouteHistoryError
 
 logger = logging.getLogger(__name__)
 
 
-def render_analytics(history: RouteHistory) -> None:
+def render_analytics(history: RouteHistory, campus_map: CampusMap) -> None:
     page_header(
-        "Analytics Dashboard",
-        "KPIs and trends computed from the recorded route searches.",
+        "Analytics",
+        "Trends from the recorded route searches, and how the algorithms compare.",
     )
+    loaded = _render_history_overview(history)
 
+    st.markdown(
+        "<h2 class='group-title'>Route Intelligence</h2>", unsafe_allow_html=True
+    )
+    # Independent of saved history, so it works before the first search and
+    # when the history database is unavailable.
+    render_route_comparison(campus_map)
+    if loaded is not None:
+        _render_performance(*loaded)
+
+
+def _render_history_overview(
+    history: RouteHistory,
+) -> tuple[HistoryAnalytics, list] | None:
+    """KPIs and activity charts; returns the loaded records when there are any."""
     try:
         frame_empty = history.count() == 0
         if frame_empty:
             st.info(
-                "No route history yet. Calculate a route in the **Route Planner** "
+                "No route history yet. Calculate a route in **Plan a Route** "
                 "and it will appear here automatically."
             )
-            return
+            return None
         records = _apply_filters(history)
     except RouteHistoryError as exc:
         logger.warning("Analytics load failed (%s)", type(exc).__name__)
         st.error("Could not load analytics. Please try again later.")
-        return
+        return None
     analytics = HistoryAnalytics(history)
     kpis = analytics.kpis(records)
 
@@ -75,9 +92,10 @@ def render_analytics(history: RouteHistory) -> None:
 
     if records is None or not records:
         st.info("No records match the selected filters.")
-        return
+        return None
 
-    _render_charts(analytics, records)
+    _render_activity(analytics, records)
+    return analytics, records
 
 
 def _apply_filters(history: RouteHistory) -> Optional[list]:
@@ -104,11 +122,11 @@ def _apply_filters(history: RouteHistory) -> Optional[list]:
     )
 
 
-def _render_charts(analytics: HistoryAnalytics, records: list) -> None:
+def _render_performance(analytics: HistoryAnalytics, records: list) -> None:
     section_header(
-        "Algorithm performance",
+        "Performance across your searches",
         "Averages cover whichever routes were searched, so they are not a "
-        "like-for-like benchmark. The Algorithm Lab compares one scenario.",
+        "like-for-like benchmark. Use the comparison above for that.",
     )
     col_a, col_b, col_c = st.columns(3)
     with col_a:
@@ -136,6 +154,8 @@ def _render_charts(analytics: HistoryAnalytics, records: list) -> None:
             key="chart_algorithm_usage",
         )
 
+
+def _render_activity(analytics: HistoryAnalytics, records: list) -> None:
     section_header("Route activity")
     col_d, col_e = st.columns(2)
     with col_d:

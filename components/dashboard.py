@@ -7,7 +7,6 @@ from html import escape
 
 import streamlit as st
 
-import config
 from analysis.route_analyzer import RouteAnalyzer
 from components.ui import (
     approximate_layout_notice,
@@ -28,12 +27,6 @@ from services.route_service import RouteService
 
 logger = logging.getLogger(__name__)
 
-ALGORITHM_CARDS = [
-    ("BFS", "Fewest edges", "Queue. Ignores edge weights, so it is the baseline."),
-    ("Dijkstra", "Minimum total cost", "Priority queue. Needs non-negative weights."),
-    ("A*", "Minimum total cost", "Priority queue guided by a Euclidean heuristic."),
-]
-
 
 def render_dashboard(
     campus_map: CampusMap,
@@ -41,32 +34,21 @@ def render_dashboard(
     service: RouteService,
     history: RouteHistory,
 ) -> None:
+    walkable_ids = walkable_location_ids(campus_map)
     page_header(
-        "Overview",
-        "Find and compare walking routes across the PAF-IAST Haripur campus "
-        "with BFS, Dijkstra, and A*.",
+        "Find your way around campus",
+        f"Plan routes between {len(walkable_ids)} places and see how blocked or "
+        "busy walkways change them.",
     )
 
-    col_a, col_b, col_c, col_d = st.columns(4)
-    with col_a:
+    with st.container(horizontal=True):
         navigate_button(
-            "Route Planner", "Plan a route", icon=":material/route:", primary=True
+            "Plan a Route", "Plan a route", icon=":material/route:", primary=True
         )
-    with col_b:
-        navigate_button("Route History", "View history", icon=":material/history:")
-    with col_c:
-        navigate_button(
-            "Analytics Dashboard", "View analytics", icon=":material/monitoring:"
-        )
-    with col_d:
-        navigate_button(
-            "Environment Simulator", "Simulate changes", icon=":material/tune:"
-        )
+        navigate_button("Explore Campus", "Explore campus", icon=":material/map:")
 
     modified, status_message = environment_status(simulator)
 
-    walkable_ids = walkable_location_ids(campus_map)
-    landmark_count = campus_map.location_count - len(walkable_ids)
     routable_connections = [
         c
         for c in campus_map.connections
@@ -77,18 +59,20 @@ def render_dashboard(
 
     metric_grid(
         [
-            ("Walkable locations", len(walkable_ids), "Routable nodes on the map"),
-            ("Landmarks", landmark_count, "Drawn but not routable (e.g. Campus Lake)"),
-            ("Connections", len(routable_connections), "Walkable edges (approximate)"),
-            ("Available", routable_open, "Currently open walkable edges"),
+            ("Places", len(walkable_ids), "Places you can route between"),
+            (
+                "Open walkways",
+                f"{routable_open} of {len(routable_connections)}",
+                "Walkable connections that are not blocked",
+            ),
             ("Environment", "Modified" if modified else "Normal", status_message),
         ],
-        per_row=5,
+        per_row=3,
     )
 
     col_map, col_side = map_and_panel("overview")
     with col_map, st.container(key="card_overview_map"):
-        section_header("Campus network", "Approximate layout, distances in metres")
+        section_header("Campus map", "Approximate layout")
         render_map(
             campus_map, title="", key="overview_map", height=600, display_width=680
         )
@@ -96,25 +80,13 @@ def render_dashboard(
         last_result: RouteResult | None = st.session_state.get("last_result")
         if last_result is not None:
             with st.container(key="card_overview_result"):
-                section_header("Current session result")
+                section_header("Your current route")
                 _render_result_summary(campus_map, last_result)
         with st.container(key="card_overview_recent"):
-            section_header("Recent route searches")
+            section_header("Recent routes")
             _render_recent_searches(history)
 
-    section_header("Available algorithms")
-    st.markdown(_algorithm_cards_html(), unsafe_allow_html=True)
-
     approximate_layout_notice(campus_map)
-
-
-def _algorithm_cards_html() -> str:
-    cards = "".join(
-        f"<div><b><i style='background:{config.ALGORITHM_COLORS[name]}'></i>"
-        f"{name}</b><p>{goal}. {detail}</p></div>"
-        for name, goal, detail in ALGORITHM_CARDS
-    )
-    return f"<div class='algo'>{cards}</div>"
 
 
 def _render_recent_searches(history: RouteHistory) -> None:
@@ -149,20 +121,10 @@ def _render_result_summary(campus_map: CampusMap, result: RouteResult) -> None:
         return
     metric_grid(
         [
-            ("Algorithm", result.algorithm, "Search method used"),
-            (
-                "Total cost",
-                f"{result.total_cost:.2f}",
-                "Sum of edge costs (m, approximate)",
-            ),
+            ("Cost", f"{result.total_cost:.0f}", "Approximate metres"),
             ("Edges", result.edge_count, "Number of connections"),
-            (
-                "Explored nodes",
-                result.explored_nodes,
-                "Nodes expanded during the search",
-            ),
-            ("Time (ms)", f"{result.execution_time_ms:.3f}", "Measured search time"),
         ],
         per_row=2,
     )
     st.markdown(f"**Route:** {RouteAnalyzer.format_path(campus_map, result.path)}")
+    navigate_button("Plan a Route", "Open route")

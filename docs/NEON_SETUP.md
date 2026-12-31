@@ -69,11 +69,11 @@ is provided at `.streamlit/secrets.toml.example`.
 
 ## 4. Verify production persistence
 
-1. Open the app: the sidebar footer / Route History page **Storage**
+1. Open the app: the Recent Routes page **Storage**
    indicator should read **“PostgreSQL (persistent)”**.
-2. In **Route Planner**, calculate any route, then open **Route History**
+2. In **Plan a Route**, calculate any route, then open **Recent Routes**
    — the record appears.
-3. **Reboot the app** (Manage app → Reboot) and reopen Route History —
+3. **Reboot the app** (Manage app → Reboot) and reopen Recent Routes —
    the record is still there. (This is the step SQLite on an ephemeral
    filesystem fails.)
 4. Cross-check in the Neon console (SQL Editor):
@@ -129,7 +129,7 @@ is provided at `.streamlit/secrets.toml.example`.
   of crashing (CSV/JSON export still works from loaded records).
 - Browsing history is paginated **by the database**: page queries apply
   the active filters/search in SQL with `LIMIT`/`OFFSET` on every backend,
-  so opening Route History never loads the whole table. CSV/JSON export
+  so opening Recent Routes never loads the whole table. CSV/JSON export
   intentionally covers **all** filtered records, not just the page.
 - If a history write fails after a route was calculated, routing still
   succeeds and the UI states plainly that the route was **calculated but
@@ -199,7 +199,7 @@ Route history is operational data, and every row is recomputable by
 running the search again — worst-case loss is the stored history, never
 routing capability. Options, from simplest to most complete:
 
-- **In-app export:** the Route History page exports *all* records
+- **In-app export:** the Recent Routes page exports *all* records
   matching the active filters to CSV/JSON. Periodically export an
   unfiltered CSV as a portable backup.
 - **Neon branches:** create a branch (console → **Branches**) before

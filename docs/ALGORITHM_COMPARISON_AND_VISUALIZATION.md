@@ -4,8 +4,9 @@ This document describes the Algorithm Comparison and Visualization features
 of AI Campus Pathfinding **as implemented on the current `main` branch**:
 the comparison engine (`analysis/comparison.py`), the three pathfinders
 (`algorithms/`), the step-by-step visualizer
-(`components/algorithm_visualizer.py`), and the Algorithm Lab page
-(`components/algorithm_lab.py`).
+(`components/algorithm_visualizer.py`), Route Intelligence in Analytics
+(`components/route_intelligence.py`), and the technical reference in
+About & Documentation (`components/technical_docs.py`).
 
 It is complementary to [ALGORITHMS.md](ALGORITHMS.md), which covers the
 algorithms themselves (shared result contract, per-algorithm detail, fair
@@ -31,20 +32,24 @@ shared interface (`core/pathfinder.py::Pathfinder`, returning
 | Dijkstra | `algorithms.dijkstra.DijkstraPathfinder` | Minimum total weighted cost |
 | A* | `algorithms.astar.AStarPathfinder` | Minimum total weighted cost, heuristic-guided |
 
-The **Algorithm Lab** page exposes these finders in two ways:
+The interface exposes these finders in three places:
 
-1. **Comparison** — all three algorithms run side-by-side on the same
+1. **Analytics → Route Intelligence** — all three algorithms run side-by-side on the same
    scenario and their cost, path length, explored-node count and execution
    time are tabulated (`ComparisonEngine`).
-2. **Visualization** — one algorithm's search is replayed step by step on
+2. **About & Documentation → Step-by-step walkthrough** — one algorithm's search is replayed step by step on
    the campus graph, showing which nodes it expands, in which order, and
    (for Dijkstra/A*) the accumulated cost `g(n)` / `f(n) = g(n) + h(n)` at
    each step (the Matplotlib visualizer in `components/algorithm_visualizer.py`).
 
-Both Lab features are **educational and ephemeral by design**: they call
+3. **Plan a Route → How it was found** — the planned route's search is
+   replayed on the Plotly campus map (`_render_search_replay` in
+   `components/route_planner.py`).
+
+All three are **educational and ephemeral by design**: they call
 `ComparisonEngine` / `create_pathfinder` directly and are intentionally
-*not* recorded in Route History or Analytics (which record Route Planner
-runs made through `services/route_service.py`). The in-app captions state
+*not* recorded in Recent Routes or the history charts (which record planned
+routes made through `services/route_service.py`). The in-app captions state
 this explicitly.
 
 Campus Lake (`campus_lake`) is a non-walkable landmark in the dataset: it
@@ -140,7 +145,7 @@ methodology: Dijkstra baseline, A* with Euclidean (scale 1.0), zero,
 Manhattan, and scaled-Euclidean (×1.5) heuristics. Rows add `Heuristic` and
 `Optimal guarantee` columns, which state honestly per configuration whether
 minimum cost is guaranteed (Euclidean scale 1.0 and zero yes; Manhattan and
-scaled > 1 **no** — see §C.3). The Algorithm Lab renders this table for the
+scaled > 1 **no** — see §C.3). Route Intelligence renders this table for the
 live-comparison endpoints (§E).
 
 ---
@@ -169,7 +174,7 @@ read before the first search (empty list/dict) — `core/pathfinder.py`.
   optimal — and not intended to be — for weighted route cost.
 - **Complexity (theoretical):** time O(V + E), space O(V).
 - **Implementation notes:** `best_cost` stays `{}` for BFS (there is no
-  `g(n)`); the Lab visualizer therefore does not show a cost for BFS
+  `g(n)`); the visualizer therefore does not show a cost for BFS
   steps. Message on success: *"Found the route with the fewest edges
   (unweighted)."*
 
@@ -213,7 +218,7 @@ read before the first search (empty list/dict) — `core/pathfinder.py`.
   `heuristic_scale <= 1.0`; it does not validate the dataset's edge
   costs. If a caller uses a scale above 1.0 or a dataset contains an
   edge cheaper than its straight-line distance, the optimality
-  guarantee no longer holds. No UI control exposes the scale; the Lab
+  guarantee no longer holds. No UI control exposes the scale; the app
   and comparison engine always use the default.
 - **Complexity (theoretical):** time O((V + E) log V), auxiliary
   space O(V + E) — the lazy heap can contain duplicate entries after
@@ -249,11 +254,10 @@ all three algorithms 6 edges / 1189.3, differing only in explored nodes
 
 Source: `components/algorithm_visualizer.py` — `draw_graph(...)` (drawing)
 and `render_visualizer(campus_map)` (Streamlit page section). This is the
-Matplotlib step-through used in the Algorithm Lab's **Visualize** tab.
-(The interactive Plotly campus map used by Overview/Campus Map/Route
-Planner/Environment Simulator is a separate renderer,
-`visualization/map_view.py::build_campus_figure`, and is not the
-step-by-step search replay documented here.)
+Matplotlib step-through used in the documentation page's **Step-by-step
+walkthrough** tab. (The interactive Plotly campus map used by the other
+pages is a separate renderer, `visualization/map_view.py::build_campus_figure`.
+Its `explored` and `current` arguments draw the replay in Plan a Route.)
 
 ### D.1 How a step is represented
 
@@ -287,7 +291,7 @@ Edges incident to Campus Lake are never drawn in the visualizer (the
 loop skips any edge whose endpoints are not both walkable), and the lake
 is never numbered or selectable: endpoint dropdowns are built from
 `components/ui.walkable_location_ids(campus_map)`, the shared
-compatibility helper also used by the sidebar, dashboard, Lab and app
+compatibility helper also used by the dashboard, planner, documentation and app
 startup.
 
 Below the figure, the page prints `Step k of N: exploring <node>` plus an
@@ -322,27 +326,29 @@ lists the route (`Route: A → B → …`) or warns that no route exists.
 
 ---
 
-## E. Algorithm Lab
+## E. Where it appears in the app
 
-Source: `components/algorithm_lab.py::render_algorithm_lab(campus_map)`.
-The page header states its purpose — *"Understand how each search
-explores the campus graph, and when to use it"* — and contains five tabs:
+**Technical reference** (`components/technical_docs.py::render_technical_docs`,
+in About & Documentation, Pathfinding Algorithms):
 
 | Tab | Content |
 | --- | --- |
-| BFS / Dijkstra / A* | Explanation card from `EXPLANATIONS[name]`: summary, **Objective**, **Weights**, **Optimality**, **Complexity**, notes — followed by the `PSEUDOCODE[name]` block |
-| Comparison | Static side-by-side table derived from `EXPLANATIONS` (optimizes / edge weights / theoretical time), a worked dataset example (§C.4), a heuristic-optimality note — then the live comparison (§E.1) |
-| Visualize | `render_visualizer(campus_map)` (§D) |
+| BFS / Dijkstra / A* | Summary, **Optimality**, and notes from `EXPLANATIONS[name]`, with `PSEUDOCODE[name]` in an expander. A table above the tabs lists objective, weights, and complexity |
+| Step-by-step walkthrough | `render_visualizer(campus_map)` (§D) |
+
+The worked dataset example (§C.4) and a heuristic-optimality note follow.
 
 ### E.1 Live comparison
 
-`_render_live_comparison(campus_map)` offers Start/Destination selectboxes
-(walkable locations only, display names via `format_func`), then calls
+`render_route_comparison(campus_map)` in `components/route_intelligence.py`
+offers Start/Destination selectboxes (walkable locations only, defaulting to
+the planner's current choice), then calls
 `ComparisonEngine(campus_map).run(start, goal)` with the default
-`repeats=5` and shows the resulting table. If any algorithm reports
+`repeats=5` and shows one card per algorithm, with the
+resulting table in an expander. If any algorithm reports
 `Found == False` it warns *"No route: the connections needed are blocked."*
 The caption under the table documents the timing methodology (warm-up +
-5 timed repeats, median primary) and that Lab runs are not saved.
+5 timed repeats, median primary) and that comparisons are not saved.
 
 ### E.2 Pseudocode fidelity
 
@@ -361,7 +367,7 @@ optimality:
   closed-set implementation).
 
 BFS pseudocode matches `BFSPathfinder` exactly (visited-at-enqueue,
-goal-on-dequeue). BFS complexity text in the Lab — O(V + E) time, O(V) auxiliary
+goal-on-dequeue). BFS complexity text in the app — O(V + E) time, O(V) auxiliary
 space — and the Dijkstra/A* O((V + E) log V) time, O(V + E) auxiliary
 space figures are the theoretical bounds also listed in
 `docs/ALGORITHMS.md`; the latter account for lazy priority queues that
@@ -370,11 +376,11 @@ millisecond values measured in §F.
 
 ### E.3 Interaction with map and environment
 
-The Lab receives the same per-rerun rebuilt `CampusMap` as every other
+These sections receive the same per-rerun rebuilt `CampusMap` as every other
 page, so simulator changes (blocked/congested edges) are immediately
 visible to the live comparison and visualizer, and edge styling in the
-visualizer reflects the current environment (§D.2). Lab runs bypass
-`RouteService` entirely: nothing is written to Route History/Analytics,
+visualizer reflects the current environment (§D.2). These runs bypass
+`RouteService` entirely: nothing is written to route history,
 and the page says so.
 
 ---
@@ -393,7 +399,7 @@ This section is sufficient to reproduce the comparison experiment.
 - **Scenario:** one `(start, goal)` pair; all algorithms receive the
   identical pair and the identical map/environment (§B.2).
 - **Code path:** `ComparisonEngine(map).run(start, goal, repeats=N)`
-  (default `N = 5`), or equivalently the Lab's live comparison
+  (default `N = 5`), or equivalently the app's live comparison
   (which uses the default).
 
 Minimal reproducible snippet:
@@ -510,8 +516,8 @@ on wall-clock values.
   Plotly maps elsewhere; and on `main` the slider step is clamped —
   not reset — when an environment change alters the order for the
   same algorithm/start/goal (§D.2).
-- **Lab ephemerality:** comparison/visualization runs are not recorded
-  in Route History or Analytics and their timings are not persisted;
+- **Ephemeral runs:** comparison/visualization runs are not recorded
+  in Recent Routes or the history charts and their timings are not persisted;
   reproducible benchmark records must be captured by the user (§F.1).
 - **Scale:** the implementation targets a campus-scale graph
   (tens of nodes). Neighbour lists are sorted on every query for
@@ -534,7 +540,9 @@ on wall-clock values.
 | `core/models.py` | `RouteResult`, `Location`, `Connection` | Shared result/data structures |
 | `core/campus_map.py` | `neighbors`, `is_blocked`, `edge_cost`, `walkable_location_ids`, `is_walkable` | Undirected graph; open/walkable sorted adjacency; endpoint & landmark rules |
 | `components/algorithm_visualizer.py` | `draw_graph`, `render_visualizer` | Matplotlib step replay; slider; faithful blocked/congested styling |
-| `components/algorithm_lab.py` | `render_algorithm_lab`, `_render_live_comparison`, `EXPLANATIONS`, `PSEUDOCODE` | Lab tabs, teaching content, live comparison |
+| `components/technical_docs.py` | `render_technical_docs`, `EXPLANATIONS`, `PSEUDOCODE` | Technical reference and teaching content |
+| `components/route_intelligence.py` | `render_route_comparison` | Live comparison and heuristic experiments |
+| `components/route_planner.py` | `_render_search_replay` | Search replay on the Plotly campus map |
 | `components/ui.py` | `walkable_location_ids`, `render_map` | Compatibility helper for walkable ids; Plotly map rendering (compact-label toggle via session state) |
 | `components/sidebar.py` | `compact_map_labels` checkbox | User-selected compact map labels; consumed by Plotly map and visualizer |
 | `visualization/map_view.py` | `build_campus_figure` | Interactive Plotly campus map (not the step replay; honours the same compact-label toggle) |
@@ -547,7 +555,7 @@ on wall-clock values.
 | `tests/test_comparison.py` | Engine contract/columns; BFS-edge vs weighted-cost optima; blocked/congested behaviour (incl. path-level absence); lake/unknown endpoints; unreachable & identical endpoints; no-mutation; repeats-invariance; warm-up exclusion and median arithmetic with a fake finder |
 | `tests/test_algorithm_visualizer.py` | Instrumentation (`explored_order`/`best_cost` invariants, reset, real-map totals); `draw_graph` structure/styles/colours/compact numbering; AppTest rendering per algorithm, slider behaviour incl. environment-change shrink safety, lake exclusion from options |
 | `tests/test_bfs.py`, `tests/test_dijkstra.py`, `tests/test_astar.py` | Per-finder correctness on controlled graphs (with `tests/conftest.py` fixtures `sample_graph`, `disconnected_graph`, `real_map`) |
-| `tests/test_app_ui.py` | End-to-end AppTest: Lab loads, route planning for all algorithms, simulator changes, compact-toggle wiring |
+| `tests/test_app_ui.py` | End-to-end AppTest: documentation loads, route planning for all algorithms, simulator changes, compact-toggle wiring |
 | `tests/test_map_view.py` | Plotly map labels/layout invariants and compact-label mode |
 
 ### H.3 Extending the system
@@ -558,14 +566,14 @@ on wall-clock values.
 populate them during search, measure with `time.perf_counter()`), then
 register it in `ALGORITHM_REGISTRY` (`algorithms/__init__.py`). It then
 automatically appears in `available_algorithms()`, the comparison
-engine, the Route Planner selector, and the visualizer dropdowns. Add
-Lab teaching content (`EXPLANATIONS`/`PSEUDOCODE`) if it should be
-explained in the Lab, and finder tests modelled on
+engine, the Plan a Route selector, and the visualizer dropdowns. Add
+Teaching content (`EXPLANATIONS`/`PSEUDOCODE`) if it should be
+explained in the app, and finder tests modelled on
 `tests/test_bfs.py`.
 
 **Add a comparison metric:** extend the row dict in
 `ComparisonEngine.run` (keep `Median time (ms)` as the primary timing
-column and existing columns stable for consumers), update the Lab
+column and existing columns stable for consumers), update the comparison
 caption if interpretation changes, and pin the new behaviour with a
 fake-finder test as in `test_warmup_run_is_excluded_and_median_is_primary`.
 

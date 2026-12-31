@@ -18,7 +18,11 @@ from components.theme import stylesheet
 from core.campus_map import CampusMap
 from core.environment import EnvironmentSimulator
 from core.models import Connection
-from visualization.map_view import LEGEND_ITEMS, build_campus_figure
+from visualization.map_view import (
+    LEGEND_ITEMS,
+    SEARCH_LEGEND_ITEMS,
+    build_campus_figure,
+)
 
 
 def inject_styles() -> None:
@@ -38,6 +42,18 @@ def section_header(title: str, subtitle: str = "") -> None:
     st.markdown(
         f"<h2 class='section-title'>{escape(title)}</h2>{sub}",
         unsafe_allow_html=True,
+    )
+
+
+def info_cards(items: Sequence[Tuple[str, str, str]], per_row: int = 3) -> None:
+    """Grid of ``(icon, title, text)`` cards, 3 or 4 per row on wide screens."""
+    cards = "".join(
+        f"<div><b><span class='ms' aria-hidden='true'>{escape(icon)}</span>"
+        f"{escape(title)}</b><p>{escape(text)}</p></div>"
+        for icon, title, text in items
+    )
+    st.markdown(
+        f"<div class='algo cols-{per_row}'>{cards}</div>", unsafe_allow_html=True
     )
 
 
@@ -90,10 +106,11 @@ def navigate_button(
     )
 
 
-def _map_legend_html() -> str:
+def _map_legend_html(searching: bool = False) -> str:
+    rows = LEGEND_ITEMS + (SEARCH_LEGEND_ITEMS if searching else ())
     items = "".join(
         f"<span><i class='{symbol}' style='--c:{color}'></i>{escape(label)}</span>"
-        for label, color, symbol in LEGEND_ITEMS
+        for label, color, symbol in rows
     )
     return f"<div class='map-legend'>{items}</div>"
 
@@ -108,13 +125,16 @@ def render_map(
     compact_labels: bool | None = None,
     height: int | None = None,
     display_width: int | None = None,
+    explored: Sequence[str] | None = None,
+    current: str | None = None,
 ) -> None:
     """Render the campus graph with Plotly.
 
     ``compact_labels=None`` (the default) follows the sidebar
     "Compact map labels" toggle in session state; pass True/False to
     force a mode. ``height`` and ``display_width`` tune the figure when the
-    map shares a row with a side panel. Streamlit cannot reliably report the
+    map shares a row with a side panel. ``explored`` and ``current`` show
+    search progress or highlight one place. Streamlit cannot reliably report the
     browser viewport width to the server, so compact mode is always user-selected.
     """
     if compact_labels is None:
@@ -127,15 +147,17 @@ def render_map(
         title=title,
         compact_labels=compact_labels,
         display_width=display_width,
+        explored=explored,
+        current=current,
     )
     # The legend is HTML so it wraps neatly at any width; Plotly would stack it.
-    st.markdown(_map_legend_html(), unsafe_allow_html=True)
+    st.markdown(_map_legend_html(explored is not None), unsafe_allow_html=True)
     fig.update_layout(
         showlegend=False, margin={"l": 0, "r": 0, "t": 40 if title else 0, "b": 0}
     )
     if height is not None:
         fig.update_layout(height=height)
-    # Responsive sizing lets the Overview, Campus Map, and Route Planner
+    # Responsive sizing lets the Overview, Explore Campus, and Plan a Route
     # maps (which all render through this helper) resize cleanly from
     # desktop down to smaller screens without distorting the equal-scale
     # axes. The figure's own height follows the data aspect ratio.
@@ -252,8 +274,7 @@ def environment_status(simulator: EnvironmentSimulator) -> Tuple[bool, str]:
 def history_storage_label(history) -> str:
     """One-line label for the active route-history backend.
 
-    Shared by ``app.py`` (sidebar/session label) and the Route History
-    page so the wording cannot drift between the two.
+    Shown on the Recent Routes page.
     """
     return {
         "SQLiteHistoryStore": "SQLite (persistent)",

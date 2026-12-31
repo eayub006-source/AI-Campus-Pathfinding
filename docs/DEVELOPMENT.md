@@ -1,6 +1,6 @@
 # Development Guide
 
-**Project:** PAF-IAST Campus Pathfinding & Dynamic Route Optimizer
+**Project:** AI Campus Pathfinding
 
 Setup, development workflow, data schema, and testing.
 
@@ -271,7 +271,7 @@ use the pooled connection string in production — see
 `docs/NEON_SETUP.md`). If a configured database is
 unavailable, startup falls back to in-memory storage, route calculation keeps
 working (recording failures are swallowed by the routing service), and the
-Route History / Analytics pages show a clear error instead of crashing.
+Recent Routes / Analytics pages show a clear error instead of crashing.
 
 No credentials are stored in source. The PostgreSQL driver
 (`psycopg2-binary`) is a declared dependency in `requirements.txt`; the

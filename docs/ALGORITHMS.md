@@ -1,6 +1,6 @@
 # Algorithms
 
-**Project:** PAF-IAST Campus Pathfinding & Dynamic Route Optimizer
+**Project:** AI Campus Pathfinding
 **Last updated:** PAF-IAST dataset branch — heuristic admissibility re-verified on the 29-location dataset
 
 This document is the reference for the viva. It describes each algorithm,
@@ -229,5 +229,5 @@ cost (optimality guarantee); it is *consistent* if estimates change by at
 most the step cost (additionally guarantees first-expansion optimality).
 Non-guaranteed configurations often still return the optimum on a given
 scenario — the label describes the guarantee, not the outcome — and their
-result messages say optimality is not guaranteed. The Algorithm Lab's
-Comparison tab renders this table live.
+result messages say optimality is not guaranteed. The Route
+Intelligence section of Analytics renders this table live.

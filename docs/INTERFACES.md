@@ -1,6 +1,6 @@
 # Shared Interfaces
 
-**Project:** PAF-IAST Campus Pathfinding & Dynamic Route Optimizer
+**Project:** AI Campus Pathfinding
 **Last updated:** PAF-IAST dataset branch (contract unchanged; endpoints are walkable locations only)
 
 This document defines the result contract shared between the algorithm
@@ -118,7 +118,7 @@ Both calls produce the same stored record. Invalid input raises `TypeError`.
   right / around). Congested legs are annotated with the base → current
   cost. A location missing from the map degrades to its ID string.
 - `format_directions(campus_map, result) -> str` — the same content as a
-  plain-text block (used for the Route Planner's download; no-route and
+  plain-text block (used for the Plan a Route download; no-route and
   same-location cases produce an explanatory message and no steps).
 
 Bearings and turn words are approximations of the same approximate campus

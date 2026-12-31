@@ -1,6 +1,6 @@
 # Architecture
 
-**Project:** PAF-IAST Campus Pathfinding & Dynamic Route Optimizer
+**Project:** AI Campus Pathfinding
 **Last updated:** PAF-IAST dataset branch (`feature/paf-iast-campus`)
 
 This document explains the modules, their responsibilities, and how they
@@ -136,9 +136,12 @@ Each extends `Pathfinder`, is fully independent of the UI, and uses the
 
 ### `components/`
 Streamlit UI panels, one per navigation section:
-`sidebar.py`, `dashboard.py`, `route_planner.py`, `route_history.py`,
-`analytics.py`, `environment_simulator.py`, `algorithm_lab.py`, `about.py`, and
-shared helpers in `ui.py`. `theme.py` holds the one stylesheet; its colours come
+`sidebar.py`, `dashboard.py` (Overview), `explore_campus.py`, `route_planner.py`
+(Plan a Route, including the search replay), `route_history.py` (Recent Routes),
+`environment_simulator.py`, `analytics.py`, and `about.py`. Two modules fill
+sections of those pages: `route_intelligence.py` (algorithm comparison, in
+Analytics) and `technical_docs.py` (algorithm reference, in About). Shared
+helpers are in `ui.py`. `theme.py` holds the one stylesheet; its colours come
 from the palette in `config.py`, which `.streamlit/config.toml` must match.
 
 ### `app.py`
