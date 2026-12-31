@@ -16,7 +16,7 @@ history into KPIs and charts.
 
 ---
 
-## ⚠️ Simulation disclaimer
+## Simulation disclaimer
 
 This application uses an **approximate** campus layout. No public
 source publishes building-level coordinates or a walkable-path map for the
@@ -588,17 +588,17 @@ validation rules.
 
 | Milestone | Scope | Status |
 | --- | --- | --- |
-| 1 | GitHub repository & project scaffolding | ✅ Complete |
-| 2 | Campus graph data model & OOP architecture | ✅ Complete |
-| 3 | BFS, Dijkstra, A\* implementations | ✅ Complete |
-| 4 | Algorithm unit tests & validation | ✅ Complete (50 tests) |
-| 5 | Interactive campus graph visualization | ✅ Complete |
-| 6 | Route Planner interface | ✅ Complete |
-| 7 | Environment Simulator | ✅ Complete |
-| 8 | Algorithm Comparison & Visualization | ✅ Complete (comparison merged via PR #5; visualization integrated into `main` via PR #6, including hardening and tests) |
-| 9 | Analytics & Route History | ✅ Complete (history + analytics + shared interface) |
-| 10 | UI refinement, documentation & final testing | ✅ Complete |
-| 11 | Real-campus dataset (approximate, confidence-flagged) | ✅ Complete (merged via PR #2) |
+| 1 | GitHub repository & project scaffolding | Complete |
+| 2 | Campus graph data model & OOP architecture | Complete |
+| 3 | BFS, Dijkstra, A\* implementations | Complete |
+| 4 | Algorithm unit tests & validation | Complete (50 tests) |
+| 5 | Interactive campus graph visualization | Complete |
+| 6 | Route Planner interface | Complete |
+| 7 | Environment Simulator | Complete |
+| 8 | Algorithm Comparison & Visualization | Complete (comparison merged via PR #5; visualization integrated into `main` via PR #6, including hardening and tests) |
+| 9 | Analytics & Route History | Complete (history + analytics + shared interface) |
+| 10 | UI refinement, documentation & final testing | Complete |
+| 11 | Real-campus dataset (approximate, confidence-flagged) | Complete (merged via PR #2) |
 
 ---
 
