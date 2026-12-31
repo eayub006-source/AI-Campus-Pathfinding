@@ -182,7 +182,7 @@ def walkable_location_ids(campus_map: CampusMap) -> List[str]:
     ``core.campus_map`` module) may lack that convenience method, so fall back
     to ``is_walkable()`` and finally to each location's ``walkable`` attribute.
     This keeps application startup from crashing with ``AttributeError`` while
-    preserving the PAF-IAST rule that non-walkable landmarks such as Campus
+    preserving the rule that non-walkable landmarks such as Campus
     Lake are never offered as route endpoints.
     """
     method = getattr(campus_map, "walkable_location_ids", None)
@@ -224,43 +224,6 @@ def connection_choices(campus_map: CampusMap) -> Tuple[List[Connection], List[st
     return connections, labels
 
 
-def approximate_layout_notice(
-    campus_map: CampusMap | None = None, compact: bool = False
-) -> None:
-    """Show the approximate-layout disclaimer used across the app.
-
-    ``compact`` renders the same text as a caption, for pages where the map
-    and its controls should come first.
-    """
-    meta = (campus_map.meta or {}) if campus_map is not None else {}
-    name = str(meta.get("name", "PAF-IAST Haripur Campus (approximate)"))
-    accuracy = str(
-        meta.get(
-            "accuracy",
-            "Building positions are approximate and not surveyed; only "
-            "Campus Lake is verified against an independent map source.",
-        )
-    )
-    show = st.caption if compact else st.info
-    show(
-        f"**Approximate Campus Layout — {name}.** {accuracy} "
-        "Edges incident to Campus Lake are drawn for context only and are "
-        "not routable."
-    )
-
-
-def confidence_summary(campus_map: CampusMap) -> str:
-    """One-line confidence census for a dataset, e.g. for the About page."""
-    locations = campus_map.sorted_locations()
-    verified = sum(1 for loc in locations if loc.confidence == "verified")
-    approximate = sum(1 for loc in locations if loc.confidence == "approximate")
-    landmarks = sum(1 for loc in locations if not loc.walkable)
-    return (
-        f"{len(locations)} locations: {verified} verified, "
-        f"{approximate} approximate, {landmarks} non-walkable landmark(s)."
-    )
-
-
 def environment_status(simulator: EnvironmentSimulator) -> Tuple[bool, str]:
     """Return ``(is_modified, message)`` describing the environment."""
     summary = simulator.summary()
@@ -268,7 +231,7 @@ def environment_status(simulator: EnvironmentSimulator) -> Tuple[bool, str]:
     congested = summary["congested_connections"]
     if blocked or congested:
         return True, f"Modified — {blocked} blocked, {congested} congested"
-    return False, "Normal — all connections open at base cost"
+    return False, "No blocked or congested connections"
 
 
 def history_storage_label(history) -> str:

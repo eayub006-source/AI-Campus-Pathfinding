@@ -122,8 +122,6 @@ div[data-testid="stAlertContainer"] { border-radius: 12px; font-size: .88rem; }
 .group-title { font-size: 1.25rem !important; font-weight: 640 !important;
   letter-spacing: -.015em; color: var(--ink); margin: 1.4rem 0 .9rem !important;
   padding: 0 !important; }
-.app-footer { margin-top: 2rem; padding-top: 1rem; font-size: .78rem;
-  color: var(--muted); border-top: 1px solid var(--line); }
 @media (max-width: 1360px) {
   [class*="st-key-split_"] > [data-testid="stLayoutWrapper"]
     > [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }

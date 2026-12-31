@@ -46,8 +46,34 @@ def test_sidebar_holds_only_brand_navigation_and_environment() -> None:
     assert "AI Campus Pathfinding" in text
     for removed in ("PAF-IAST", "COMP-212L", "History storage", "walkable locations"):
         assert removed not in text
-    assert at.sidebar.success  # environment status
+    assert not at.sidebar.success and not at.sidebar.warning
     assert at.sidebar.checkbox[0].label == "Compact map labels"
+
+
+def test_sidebar_reports_a_changed_environment() -> None:
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    at.session_state["env_blocked"] = [["main_gate", "transport_office"]]
+    at.run()
+    assert "1 blocked" in at.sidebar.warning[0].value
+
+
+def test_institution_name_and_removed_notices_are_not_shown() -> None:
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    for page in PAGES:
+        at.radio[0].set_value(page).run()
+        assert not at.exception
+        groups = (at.main.markdown, at.main.caption, at.main.info, at.sidebar.markdown)
+        text = " ".join(item.value for group in groups for item in group)
+        charts = " ".join(c.proto.spec for c in at.get("plotly_chart"))
+        for removed in (
+            "paf-iast",
+            "approximate campus layout",
+            "commit:",
+            "mit license",
+            "lakeside edges",
+            "all connections open",
+        ):
+            assert removed not in (text + charts).lower(), (page, removed)
 
 
 def test_route_selection_survives_visiting_other_pages() -> None:

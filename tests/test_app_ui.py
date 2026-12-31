@@ -48,7 +48,6 @@ def _plan_route(
 def test_app_boots() -> None:
     at = _new_app()
     assert at.metric  # overview metrics rendered
-    assert any("Approximate Campus Layout" in (info.value or "") for info in at.info)
 
 
 def test_app_boots_with_legacy_campus_map_api(monkeypatch) -> None:
@@ -67,7 +66,6 @@ def test_app_boots_with_legacy_campus_map_api(monkeypatch) -> None:
     assert at.metric  # overview rendered after sidebar/dashboard fallbacks
     assert at.session_state["start"] != "campus_lake"
     assert at.session_state["goal"] != "campus_lake"
-    assert any("Approximate Campus Layout" in (info.value or "") for info in at.info)
 
 
 def test_route_planner_computes_route() -> None:
@@ -300,11 +298,6 @@ def test_compact_map_labels_toggle_loads_all_map_pages() -> None:
     ):
         _go_to(at, page)
     assert at.session_state["compact_map_labels"] is True
-
-
-def test_footer_shows_runtime_commit_label() -> None:
-    at = _new_app()
-    assert any("Commit:" in (m.value or "") for m in at.markdown)
 
 
 def test_history_pages_degrade_when_store_unavailable(monkeypatch) -> None:

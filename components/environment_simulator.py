@@ -7,7 +7,6 @@ import streamlit as st
 
 from analysis.route_analyzer import RouteAnalyzer
 from components.ui import (
-    approximate_layout_notice,
     connection_choices,
     map_and_panel,
     metric_grid,
@@ -78,8 +77,7 @@ def render_environment_simulator(
 ) -> None:
     page_header(
         "Environment Simulator",
-        "Block or congest approximate PAF-IAST walkways and watch the "
-        "recommended route change.",
+        "Block or congest walkways and watch the recommended route change.",
     )
     col_map, col_panel = map_and_panel("simulator")
     with col_map, st.container(key="card_simulator_map"):
@@ -89,11 +87,6 @@ def render_environment_simulator(
 
     with st.container(key="card_simulator_route"):
         _render_route_impact(campus_map, service)
-    st.caption(
-        "Lakeside edges incident to Campus Lake are excluded because the lake "
-        "is a non-walkable landmark."
-    )
-    approximate_layout_notice(campus_map, compact=True)
 
 
 def _render_controls(

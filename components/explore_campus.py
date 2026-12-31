@@ -7,7 +7,6 @@ from html import escape
 import streamlit as st
 
 from components.ui import (
-    approximate_layout_notice,
     map_and_panel,
     page_header,
     render_map,
@@ -57,7 +56,6 @@ def render_explore_campus(campus_map: CampusMap) -> None:
         "Hover over a place or a walkway on the map for its details. Drag to "
         "move the map and use the toolbar to zoom."
     )
-    approximate_layout_notice(campus_map, compact=True)
 
 
 def _render_place(campus_map: CampusMap, location_id: str) -> None:
@@ -99,4 +97,4 @@ def _render_place(campus_map: CampusMap, location_id: str) -> None:
     else:
         st.info("A landmark only. Routes never start, end, or pass through here.")
 
-    st.caption(f"Position: {location.confidence}. Source: {location.source or '—'}")
+    st.caption(f"Position: {location.confidence}")

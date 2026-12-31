@@ -9,7 +9,6 @@ import streamlit as st
 
 from analysis.route_analyzer import RouteAnalyzer
 from components.ui import (
-    approximate_layout_notice,
     environment_status,
     map_and_panel,
     metric_grid,
@@ -85,8 +84,6 @@ def render_dashboard(
         with st.container(key="card_overview_recent"):
             section_header("Recent routes")
             _render_recent_searches(history)
-
-    approximate_layout_notice(campus_map)
 
 
 def _render_recent_searches(history: RouteHistory) -> None:

@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The sidebar holds only navigation, environment status, and the map label
   toggle. Storage status is on Recent Routes.
 
+- The interface no longer shows the institution name, the approximate-layout
+  notice under each map, the footer, or the "Normal" status. Accuracy limits are
+  in About & Documentation; sources stay in the dataset and
+  `docs/CAMPUS_DATA.md`.
+
 ### Added (navigation and branding)
 - Explore Campus: look up a place and start a route to or from it.
 - Plan a Route can replay on the map how the route was found.

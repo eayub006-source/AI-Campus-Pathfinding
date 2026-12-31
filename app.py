@@ -107,21 +107,6 @@ def _build_campus_map() -> CampusMap:
     return campus_map
 
 
-def _footer_commit_label() -> str:
-    """Deployed-commit label for the footer (see ``config.runtime_commit_label``).
-
-    A Streamlit secret named ``APP_GIT_SHA`` takes precedence when set;
-    otherwise provider env vars / a local ``.git`` are consulted and the
-    label honestly falls back to "unknown".
-    """
-    override = ""
-    try:
-        override = str(st.secrets.get("APP_GIT_SHA", "") or "")
-    except Exception:
-        override = ""
-    return config.runtime_commit_label(override=override)
-
-
 def main() -> None:
     st.set_page_config(
         page_title=config.APP_TITLE,
@@ -157,14 +142,6 @@ def main() -> None:
         render_analytics(history, campus_map)
     elif page == "About & Documentation":
         render_about(campus_map)
-
-    st.markdown(
-        "<div class='app-footer'>"
-        "PAF-IAST Haripur Campus (approximate layout) · building positions are "
-        "indicative, not surveyed · not real GPS or live traffic data."
-        f" · {_footer_commit_label()}</div>",
-        unsafe_allow_html=True,
-    )
 
 
 main()

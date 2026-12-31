@@ -452,26 +452,26 @@ SQLite history across container restarts. The image healthcheck polls
 
 ### Identifying the deployed commit
 
-The app footer shows `Commit: <short-sha>` (or `Commit: unknown`). The value
+`python -c "import config; print(config.runtime_commit_label())"` prints the
+commit of a build (or `Commit: unknown`). It is not shown in the app. The value
 is resolved, in order, from: a Streamlit secret / environment variable
 `APP_GIT_SHA` (set this on Streamlit Community Cloud to the deployed commit),
 common provider variables (`GIT_SHA`, `COMMIT_SHA`, `GITHUB_SHA`,
 `RENDER_GIT_COMMIT`, `VERCEL_GIT_COMMIT_SHA`), then a local `.git/HEAD`.
 Container images exclude `.git`, so Docker deployments should pass
-`--build-arg APP_GIT_SHA=...` as shown above. If none is available the footer
-honestly displays `unknown` — compare it with `main` before assuming the live
+`--build-arg APP_GIT_SHA=...` as shown above. If none is available it
+honestly prints `unknown` — compare it with `main` before assuming the live
 app is up to date.
 
 ### Post-deployment smoke checks
 
 After any deploy, verify:
 
-1. The app boots with no exception and shows the **Approximate Campus
-   Layout** notice.
+1. The app boots with no exception and shows the Overview map.
 2. Plan a Route: Main Gate → Faculty Innovation & Technology Park (FITP)
    with Dijkstra reports cost **1189.30** over **6** edges, and Campus Lake
    is not offered as an endpoint.
-3. The footer commit matches the intended `main` commit (see above).
+3. The build commit matches the intended `main` commit (see above).
 4. For Docker: `docker ps` shows the container as healthy.
 
 CI (`.github/workflows/ci.yml`) runs Ruff lint/format checks, Bandit,
@@ -486,7 +486,7 @@ the app is smoke-tested locally (Streamlit starts; `/_stcore/health` returns
 `ok`). **No live deployment is claimed by this repository:** there is no
 deployment URL or provider configuration committed here, so the health of any
 hosted instance — and whether it runs the latest `main` — must be verified by
-the project owner against the actual deployment (URL + footer commit).
+the project owner against the actual deployment (URL + build commit).
 
 ### Configuration files
 

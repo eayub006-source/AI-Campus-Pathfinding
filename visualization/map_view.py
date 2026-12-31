@@ -381,7 +381,7 @@ def build_campus_figure(
     locations = campus_map.sorted_locations()
 
     # Axis labelling comes from the dataset metadata so the map stays honest about
-    # what x/y mean (metres in the local tangent plane for PAF-IAST, arbitrary
+    # what x/y mean (metres in the local tangent plane for this campus, arbitrary
     # units for older/test datasets).
     coordinate_units = str((campus_map.meta or {}).get("coordinate_units", ""))
     in_metres = "metre" in coordinate_units or "meter" in coordinate_units
@@ -423,12 +423,11 @@ def build_campus_figure(
 
     def _hover_for(loc) -> str:
         description = f"<br>{loc.description}" if loc.description else ""
-        source = f"<br>Source: {loc.source}" if getattr(loc, "source", "") else ""
         walkable_text = "Yes" if loc.walkable else "No — landmark only (not routable)"
         return (
             f"<b>{loc.name}</b><br>ID: {loc.id}<br>Category: {loc.category}"
             f"<br>Confidence: {loc.confidence}<br>Walkable: {walkable_text}"
-            f"{source}{description}"
+            f"{description}"
         )
 
     # ---- node markers (separate from labels so anchors can move) ----------

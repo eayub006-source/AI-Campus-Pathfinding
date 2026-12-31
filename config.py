@@ -156,7 +156,7 @@ def runtime_commit_sha(
 def runtime_commit_label(
     repo_root: Path | None = None, override: str | None = None
 ) -> str:
-    """Short ``Commit: <sha>`` label for UI footers (``unknown`` if unset)."""
+    """Short ``Commit: <sha>`` label for the running build (``unknown`` if unset)."""
     sha = runtime_commit_sha(repo_root=repo_root, override=override)
     return f"Commit: {sha[:12]}" if sha else "Commit: unknown"
 

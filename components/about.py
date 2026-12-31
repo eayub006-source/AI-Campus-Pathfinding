@@ -78,14 +78,13 @@ def _render_overview() -> None:
     with st.container(key="card_about_overview"):
         st.markdown(
             f"**{config.APP_TITLE}** finds, shows, and compares walking routes "
-            "across the PAF-IAST campus in Haripur, and recalculates them when "
+            "across the campus in Haripur, and recalculates them when "
             "walkways are blocked or congested."
         )
         st.caption(
-            "A semester project for COMP-212L, Programming for AI Lab, at the "
-            "Pak-Austria Fachhochschule: Institute of Applied Sciences and "
-            "Technology (PAF-IAST), School of Computing Sciences. The dataset "
-            "models the Mang, Khanpur Road campus in Haripur, Khyber Pakhtunkhwa."
+            "A semester project for COMP-212L, Programming for AI Lab, School of "
+            "Computing Sciences. The dataset models the Mang, Khanpur Road campus "
+            "in Haripur, Khyber Pakhtunkhwa."
         )
     info_cards(OBJECTIVES)
 
@@ -190,8 +189,3 @@ def _render_limitations() -> None:
                 "- With the default SQLite storage, history can be lost when a "
                 "hosted app is redeployed."
             )
-    st.caption(
-        "Released under the MIT License (see `LICENSE`). The repository is intended "
-        "to be private for academic use. Overview and setup: `README.md`. Change "
-        "history: `docs/CHANGELOG.md`."
-    )

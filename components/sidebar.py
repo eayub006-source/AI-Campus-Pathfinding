@@ -47,12 +47,11 @@ def render_sidebar(campus_map: CampusMap, simulator: EnvironmentSimulator) -> st
             label_visibility="collapsed",
         )
 
-        st.markdown("<p class='side-label'>Environment</p>", unsafe_allow_html=True)
+        # Shown only when something is blocked or congested.
         modified, message = environment_status(simulator)
         if modified:
+            st.markdown("<p class='side-label'>Environment</p>", unsafe_allow_html=True)
             st.warning(message)
-        else:
-            st.success(message)
         st.checkbox(
             "Compact map labels",
             key="compact_map_labels",

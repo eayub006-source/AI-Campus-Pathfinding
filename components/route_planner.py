@@ -9,7 +9,6 @@ import streamlit as st
 from algorithms import create_pathfinder
 from analysis.route_directions import format_directions
 from components.ui import (
-    approximate_layout_notice,
     map_and_panel,
     metric_grid,
     navigate_button,
@@ -170,7 +169,6 @@ def render_route_planner(campus_map: CampusMap, service: RouteService) -> None:
         "Campus Lake is a non-walkable landmark, so it is not offered as a "
         "start or destination and routes never pass through it."
     )
-    approximate_layout_notice(campus_map, compact=True)
 
 
 def _render_planner_map(

@@ -236,12 +236,12 @@ streamlit run app.py --server.port=$PORT --server.address=0.0.0.0
 
 ### Deployed-commit identification & verification
 
-The footer shows `Commit: <short-sha>` resolved from the `APP_GIT_SHA`
+The build commit is resolved from the `APP_GIT_SHA`
 secret/environment variable (or Docker build arg), common provider
-variables, or a local `.git/HEAD`; otherwise it displays `unknown`
+variables, or a local `.git/HEAD`; otherwise it is `unknown`
 (`config.runtime_commit_label`). After deploying, run the smoke checks in
-the README **Deployment** section (boot + Approximate notice, Main
-Gate → FITP Dijkstra = 1189.30 / 6 edges, footer commit matches `main`).
+the README **Deployment** section (boot + Overview map, Main
+Gate → FITP Dijkstra = 1189.30 / 6 edges, build commit matches `main`).
 CI (`.github/workflows/ci.yml`) runs the full test suite on push/PR but
 deploys nothing. No live deployment URL is committed in this repository,
 so hosted health/up-to-dateness must be verified by the project owner

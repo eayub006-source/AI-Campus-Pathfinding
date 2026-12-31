@@ -183,7 +183,7 @@ def _render_algorithms(campus_map: CampusMap) -> None:
 
     section_header("Why weighted search matters")
     st.markdown(
-        "On the approximate PAF-IAST campus, BFS and Dijkstra can choose "
+        "On this campus map, BFS and Dijkstra can choose "
         "different paths. From **Business Incubation Center (BIC)** to "
         "**Boys Hostel**, BFS takes 6 edges at an approximate cost of "
         "1532.8 m, while Dijkstra takes 7 edges at 1516.3 m."
