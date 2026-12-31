@@ -139,8 +139,13 @@ def test_environment_reset() -> None:
     at.run()
     at.button[3].click()  # Reset environment
     at.run()
-    assert not at.exception, "error after resetting the environment"
-    assert not at.warning  # status returns to normal
+
+    assert not at.exception
+    assert at.session_state["env_blocked"] == []
+    assert at.session_state["env_costs"] == {}
+
+    at.run()
+    assert not at.warning
 
 
 def test_campus_map_page_loads() -> None:
