@@ -20,7 +20,7 @@ are documented in [ARCHITECTURE.md](ARCHITECTURE.md) and
 
 ## A. Overview
 
-AI Campus Pathfinding models the PAF-IAST campus as a weighted, undirected
+AI Campus Pathfinding models the campus as a weighted, undirected
 graph (29 locations, 43 connections in `data/campus_map.json`). Three
 search algorithms are implemented as interchangeable finders behind one
 shared interface (`core/pathfinder.py::Pathfinder`, returning
@@ -392,7 +392,7 @@ This section is sufficient to reproduce the comparison experiment.
 ### F.1 Test setup
 
 - **Graph:** `CampusMap.from_json(config.CAMPUS_MAP_PATH)` — the shipped
-  PAF-IAST dataset (29 locations, 43 connections; 28 walkable locations
+  campus dataset (29 locations, 43 connections; 28 walkable locations
   participate in routing). Use a *freshly loaded* map per experiment
   session if you mutate it (e.g. with `EnvironmentSimulator`), so runs
   are comparable.

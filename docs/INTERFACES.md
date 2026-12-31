@@ -1,7 +1,7 @@
 # Shared Interfaces
 
 **Project:** AI Campus Pathfinding
-**Last updated:** PAF-IAST dataset branch (contract unchanged; endpoints are walkable locations only)
+**Last updated:** campus dataset branch (contract unchanged; endpoints are walkable locations only)
 
 This document defines the result contract shared between the algorithm
 workstream (BFS, Dijkstra, A\*, comparison) and the history/analytics

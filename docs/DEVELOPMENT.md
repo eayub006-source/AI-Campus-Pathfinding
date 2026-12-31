@@ -87,7 +87,7 @@ regenerate. Schema (abbreviated):
 ```json
 {
   "meta": {
-    "name": "PAF-IAST Haripur Campus (approximate)",
+    "name": "University Campus (approximate)",
     "directed": false,
     "version": "2.0",
     "coordinate_units": "metres_local_tangent_plane"
@@ -99,11 +99,11 @@ regenerate. Schema (abbreviated):
       "category": "entrance",
       "x": -390.0,
       "y": -120.0,
-      "description": "Primary entrance from Khanpur Road.",
+      "description": "Primary entrance from the main road.",
       "latitude": 33.9076204,
       "longitude": 72.9133509,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk address (Khanpur Road, Mang)",
+      "source": "official university website address (Khanpur Road, Mang)",
       "walkable": true
     }
   ],

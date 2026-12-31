@@ -78,13 +78,8 @@ def _render_overview() -> None:
     with st.container(key="card_about_overview"):
         st.markdown(
             f"**{config.APP_TITLE}** finds, shows, and compares walking routes "
-            "across the campus in Haripur, and recalculates them when "
+            "across the campus, and recalculates them when "
             "walkways are blocked or congested."
-        )
-        st.caption(
-            "A semester project for COMP-212L, Programming for AI Lab, School of "
-            "Computing Sciences. The dataset models the Mang, Khanpur Road campus "
-            "in Haripur, Khyber Pakhtunkhwa."
         )
     info_cards(OBJECTIVES)
 
@@ -125,7 +120,7 @@ def _render_campus_data(campus_map: CampusMap) -> None:
                 "Approximate",
                 "The place exists, but its position and "
                 "paths are inferred from official facility descriptions, anchored to "
-                "the campus coordinate and Mang Lake.",
+                "the campus coordinate and the lake.",
             ),
             (
                 "water",
@@ -163,29 +158,24 @@ def _render_limitations() -> None:
         with col_data:
             section_header("Campus data")
             st.markdown(
-                "- The layout is **approximate**, not surveyed. No public source "
-                "publishes building-level coordinates or a walkable-path map for "
-                "the campus.\n"
-                "- Expect tens of metres of error for individual buildings.\n"
-                "- Paths are inferred pedestrian links, not a surveyed network.\n"
+                "- The map is **approximate**, not surveyed. Buildings can be off by "
+                "tens of metres, and walkways are inferred.\n"
+                "- No public source gives building-level coordinates or a walking "
+                "map for the campus.\n"
                 "- There is **no** real GPS positioning, live pedestrian tracking, "
                 "real-time campus traffic, or officially surveyed navigation data.\n"
-                "- There is no indoor or multi-floor routing, and no opening hours "
-                "or accessibility information."
+                "- Indoor routes, opening hours, and accessibility are not covered."
             )
         with col_app:
             section_header("Application")
             st.markdown(
                 "- Congestion is simulated by raising a connection's cost. Blocked "
-                "connections are excluded from routing.\n"
-                "- Execution times are small and noisy. They are indicative, not "
+                "connections are left out of routing.\n"
+                "- Search times are small and vary between runs. They are not "
                 "rigorous benchmarks.\n"
-                "- Algorithm comparisons and step-by-step replays are educational "
-                "only. They are not recorded in Recent Routes or in the history "
-                "charts.\n"
+                "- Comparisons and replays are educational and are not recorded in "
+                "Recent Routes.\n"
                 "- There are no user accounts. Anyone who can open the app can view, "
-                "filter, export, and clear the shared route history, so treat it as "
-                "public.\n"
-                "- With the default SQLite storage, history can be lost when a "
-                "hosted app is redeployed."
+                "export, and clear the route history, so treat it as public.\n"
+                "- With the default SQLite storage, a redeploy can erase the history."
             )

@@ -3,7 +3,7 @@
 Coverage, in three layers:
 
 1. Finder instrumentation (``explored_order`` / ``best_cost``) on the
-   controlled graphs from ``conftest.py`` and the real PAF-IAST map.
+   controlled graphs from ``conftest.py`` and the real campus map.
 2. ``draw_graph`` Matplotlib rendering: walkable-only edges (Campus Lake
    excluded), blocked/congested styling, node colour states, node
    numbering, and the final-path overlay. Assertions are structural

@@ -2,7 +2,7 @@
 
 > **Status: architecture and feasibility only — neither feature is
 > implemented.** The shipped dataset (`data/campus_map.json`) is a single
-> outdoor, planar approximation of the PAF-IAST campus: 29 locations
+> outdoor, planar approximation of the campus: 29 locations
 > (28 walkable + Campus Lake as a non-walkable landmark) and 43 connections
 > (39 routable walkable–walkable). This document records what the current
 > model supports, what each feature would require, and why neither was
@@ -23,7 +23,7 @@
 - Each `Connection` carries `source`, `destination`, `base_cost`, and a
   runtime `status` (`open`/`blocked`), plus provenance metadata.
 - Invariants enforced by `tools/build_campus_map.py --check` at generation
-  time and by `tests/test_paf_iast_dataset.py` against the shipped JSON:
+  time and by `tests/test_campus_dataset.py` against the shipped JSON:
   unique IDs, existing endpoints, no self-loops or duplicate edges, edge
   cost ≥ straight-line distance (A* admissibility), edges clear of
   buildings/lake, and a connected walkable graph.
@@ -164,7 +164,7 @@ the starting point), when nodes would sit on the right buildings.
    to `verified` only for measured data.
 2. Regenerate: `python tools/build_campus_map.py --check` must pass
    (structure, clearance, admissibility, connectivity).
-3. Run the dataset tests: `python -m pytest tests/test_paf_iast_dataset.py`.
+3. Run the dataset tests: `python -m pytest tests/test_campus_dataset.py`.
 
 ---
 

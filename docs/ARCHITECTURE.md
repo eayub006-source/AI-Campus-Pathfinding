@@ -1,7 +1,7 @@
 # Architecture
 
 **Project:** AI Campus Pathfinding
-**Last updated:** PAF-IAST dataset branch (`feature/paf-iast-campus`)
+**Last updated:** campus dataset branch
 
 This document explains the modules, their responsibilities, and how they
 interact. The design goal is a strict separation of concerns so the project

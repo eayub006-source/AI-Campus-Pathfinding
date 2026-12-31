@@ -67,6 +67,9 @@ def test_institution_name_and_removed_notices_are_not_shown() -> None:
         charts = " ".join(c.proto.spec for c in at.get("plotly_chart"))
         for removed in (
             "paf-iast",
+            "haripur",
+            "khanpur",
+            "comp-212l",
             "approximate campus layout",
             "commit:",
             "mit license",

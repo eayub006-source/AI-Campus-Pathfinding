@@ -154,7 +154,7 @@ def test_about_page_holds_the_technical_reference() -> None:
     _go_to(at, "About & Documentation")
     lab_text = " ".join(m.value for m in at.markdown)
     assert "Pseudocode" in lab_text
-    # The worked example uses the PAF-IAST dataset, not the old sample map.
+    # The worked example uses the campus dataset, not the old sample map.
     assert "Business Incubation Center" in lab_text
     assert "Research Block" not in lab_text
 

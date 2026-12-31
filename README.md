@@ -5,24 +5,20 @@
 [![Tests](https://img.shields.io/badge/tests-pytest-green.svg)](https://docs.pytest.org/)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey.svg)](LICENSE)
 
-An interactive web application that models the **PAF-IAST Haripur campus**
-(Pak-Austria Fachhochschule: Institute of Applied Sciences and Technology,
-Mang, Khanpur Road) as a **weighted graph** and finds, visualizes, and
-compares routes using **BFS**, **Dijkstra's algorithm**, and **A\* search**.
+An interactive web application that models a **university campus** as
+a **weighted graph** and finds, visualizes, and compares routes using **BFS**, **Dijkstra's algorithm**, and **A\* search**.
 Users can simulate blocked corridors and congestion, then watch the
 recommended route change in real time. Every route calculation is stored in a
 persistent route history (**Recent Routes**), and **Analytics** turns that
 history into KPIs and charts.
 
 > **Academic project.** Course: **COMP-212L — Programming for AI Lab**
-> Institution: **Pak-Austria Fachhochschule: Institute of Applied Sciences and
-> Technology**, School of Computing Sciences.
 
 ---
 
 ## ⚠️ Simulation disclaimer
 
-This application uses an **approximate** PAF-IAST campus layout. No public
+This application uses an **approximate** campus layout. No public
 source publishes building-level coordinates or a walkable-path map for the
 campus, so building positions and pedestrian paths are inferred from official
 facility descriptions and anchored to the campus coordinate and Mang Lake
@@ -72,7 +68,7 @@ conditions.
 
 ## Objectives
 
-1. Model the PAF-IAST Haripur campus as a graph with named locations and
+1. Model the university campus as a graph with named locations and
    walkable connections stored in a structured, confidence-flagged data file.
 2. Implement **BFS**, **Dijkstra**, and **A\*** as independent, testable modules.
 3. Let users select a start location, destination, and algorithm, then display
@@ -248,7 +244,7 @@ AI-Campus-Pathfinding/
 │   ├── test_route_history.py
 │   ├── test_analytics.py
 │   ├── test_result_adapter.py
-│   ├── test_paf_iast_dataset.py
+│   ├── test_campus_dataset.py
 │   ├── test_ui_redesign.py
 │   └── test_app_ui.py
 │
@@ -565,7 +561,7 @@ python tools/build_campus_map.py            # regenerate data/campus_map.json
 python tools/build_campus_map.py --check    # validate only
 ```
 
-The shipped PAF-IAST dataset contains **29 locations** and **43 connections**:
+The shipped campus dataset contains **29 locations** and **43 connections**:
 28 walkable locations plus Campus Lake as a non-walkable landmark (39 routable
 connections; 4 lakeside edges are drawn for context only). The walkable graph
 is connected, edge costs are approximate metres (straight-line × detour
@@ -602,13 +598,13 @@ validation rules.
 | 8 | Algorithm Comparison & Visualization | ✅ Complete (comparison merged via PR #5; visualization integrated into `main` via PR #6, including hardening and tests) |
 | 9 | Analytics & Route History | ✅ Complete (history + analytics + shared interface) |
 | 10 | UI refinement, documentation & final testing | ✅ Complete |
-| 11 | PAF-IAST real-campus dataset (approximate, confidence-flagged) | ✅ Complete (merged via PR #2) |
+| 11 | Real-campus dataset (approximate, confidence-flagged) | ✅ Complete (merged via PR #2) |
 
 ---
 
 ## Known limitations
 
-- Approximate PAF-IAST layout only — building positions/paths are inferred, not surveyed; no real GPS or live traffic data.
+- Approximate campus layout only — building positions/paths are inferred, not surveyed; no real GPS or live traffic data.
 - Congestion is a configurable cost multiplier, not a live sensor feed.
 - Execution times are small and noisy; they are measured and reported but not
   treated as rigorous benchmarks. Comparison timing uses one discarded

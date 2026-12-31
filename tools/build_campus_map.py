@@ -3,7 +3,7 @@
 tools/build_campus_map.py
 =========================
 
-Regenerate ``data/campus_map.json`` — the PAF-IAST Haripur campus dataset —
+Regenerate ``data/campus_map.json`` — the university campus dataset —
 from a single source of truth, and validate it.
 
 Run from the project root:
@@ -15,7 +15,7 @@ Why this script exists
 ----------------------
 The campus positions are **approximate** (see ``docs/CAMPUS_DATA.md``): no
 public source publishes building-level coordinates or a walkable-path map for
-PAF-IAST. Editing the JSON by hand is error-prone, so the dataset is generated
+the campus. Editing the JSON by hand is error-prone, so the dataset is generated
 and checked here. The checks encode the two realism rules the dataset must
 satisfy:
 
@@ -65,20 +65,19 @@ BUILDING_CLEARANCE_M = 30.0
 
 #: Named sources, cited in docs/CAMPUS_DATA.md and in the dataset meta.
 SOURCES = [
-    "paf-iast.edu.pk (About, Faculties, Research Centers, BIC, ORIC, admissions, news)",
-    "stza.gov.pk/paf-iast/ (Special Technology Zone profile)",
+    "official university website (About, Faculties, Research Centers, BIC, "
+    "ORIC, admissions, news)",
+    "stza.gov.pk (Special Technology Zone profile)",
     "Wikipedia / HEC institution profile (campus coordinate)",
     "OpenStreetMap via Overpass API (Mang Lake, Mang Road, Khanpur Road)",
     "educatly.com institutional profile (facility list)",
 ]
 
 META = {
-    "name": "PAF-IAST Haripur Campus (approximate)",
+    "name": "University Campus (approximate)",
     "description": (
-        "Approximate layout of the Pak-Austria Fachhochschule: Institute of "
-        "Applied Sciences and Technology (PAF-IAST) campus at Mang, Khanpur "
-        "Road, Haripur, Khyber Pakhtunkhwa. Positions are indicative, not "
-        "surveyed."
+        "Approximate layout of the university campus. Positions are "
+        "indicative, not surveyed."
     ),
     "directed": False,
     "version": "2.0",
@@ -111,8 +110,8 @@ NODES: List[Tuple] = [
         -390,
         -120,
         "approximate",
-        "paf-iast.edu.pk address (Khanpur Road, Mang)",
-        "Primary entrance from Khanpur Road.",
+        "official university website address (Khanpur Road, Mang)",
+        "Primary entrance from the main road.",
     ),
     (
         "parking_area",
@@ -121,7 +120,7 @@ NODES: List[Tuple] = [
         -330,
         -230,
         "approximate",
-        "STZA PAF-IAST zone page (parking facilities)",
+        "STZA zone page (parking facilities)",
         "Visitor and staff parking.",
     ),
     (
@@ -131,7 +130,7 @@ NODES: List[Tuple] = [
         -350,
         -30,
         "approximate",
-        "paf-iast.edu.pk admissions page (transport contact)",
+        "official university website admissions page (transport contact)",
         "Campus transport desk.",
     ),
     (
@@ -141,7 +140,7 @@ NODES: List[Tuple] = [
         -260,
         -110,
         "approximate",
-        "paf-iast.edu.pk BIC contact (Admin Block, Mang Haripur)",
+        "official university website BIC contact (Admin Block, Mang Haripur)",
         "University administration offices.",
     ),
     (
@@ -151,7 +150,7 @@ NODES: List[Tuple] = [
         -280,
         20,
         "approximate",
-        "paf-iast.edu.pk admissions office",
+        "official university website admissions office",
         "Admissions and student records.",
     ),
     (
@@ -161,7 +160,7 @@ NODES: List[Tuple] = [
         -180,
         -140,
         "approximate",
-        "paf-iast.edu.pk (smart classrooms)",
+        "official university website (smart classrooms)",
         "Interactive smart classrooms.",
     ),
     (
@@ -171,7 +170,7 @@ NODES: List[Tuple] = [
         -140,
         -260,
         "approximate",
-        "paf-iast.edu.pk faculties",
+        "official university website faculties",
         "Computing and design faculty.",
     ),
     (
@@ -181,7 +180,7 @@ NODES: List[Tuple] = [
         -120,
         -40,
         "approximate",
-        "paf-iast.edu.pk faculties",
+        "official university website faculties",
         "Engineering and sciences faculty.",
     ),
     (
@@ -191,7 +190,7 @@ NODES: List[Tuple] = [
         -170,
         110,
         "approximate",
-        "paf-iast.edu.pk faculties",
+        "official university website faculties",
         "Life sciences faculty.",
     ),
     (
@@ -201,7 +200,7 @@ NODES: List[Tuple] = [
         -30,
         60,
         "approximate",
-        "paf-iast.edu.pk faculties",
+        "official university website faculties",
         "Management and social sciences.",
     ),
     (
@@ -211,7 +210,7 @@ NODES: List[Tuple] = [
         -60,
         -120,
         "approximate",
-        "paf-iast.edu.pk / Wikipedia (library with group cubicles)",
+        "official university website / Wikipedia (library with group cubicles)",
         "Central library and reading rooms.",
     ),
     (
@@ -221,7 +220,7 @@ NODES: List[Tuple] = [
         40,
         -350,
         "approximate",
-        "paf-iast.edu.pk / Wikipedia (auditoriums)",
+        "official university website / Wikipedia (auditoriums)",
         "Large events and presentations.",
     ),
     (
@@ -231,7 +230,7 @@ NODES: List[Tuple] = [
         60,
         240,
         "approximate",
-        "paf-iast.edu.pk news (Data Center and HPC facility)",
+        "official university website news (Data Center and HPC facility)",
         "Data center and high-performance computing.",
     ),
     (
@@ -241,8 +240,8 @@ NODES: List[Tuple] = [
         127,
         -172,
         "verified",
-        "OSM 'Mang Lake' 33.90715, 72.91894; paf-iast.edu.pk ('natural lake in "
-        "the middle of the campus')",
+        "OSM 'Mang Lake' 33.90715, 72.91894; official university website "
+        "('natural lake in the middle of the campus')",
         "Natural spring-fed lake at the centre of campus. Landmark only: not a "
         "traversable route node.",
     ),
@@ -253,7 +252,7 @@ NODES: List[Tuple] = [
         240,
         40,
         "approximate",
-        "paf-iast.edu.pk research centers",
+        "official university website research centers",
         "Artificial intelligence research centre.",
     ),
     (
@@ -263,7 +262,7 @@ NODES: List[Tuple] = [
         300,
         -80,
         "approximate",
-        "paf-iast.edu.pk ORIC",
+        "official university website ORIC",
         "Research commercialisation office.",
     ),
     (
@@ -273,7 +272,7 @@ NODES: List[Tuple] = [
         400,
         60,
         "approximate",
-        "paf-iast.edu.pk COETRE",
+        "official university website COETRE",
         "Transportation and railway engineering centre.",
     ),
     (
@@ -283,7 +282,7 @@ NODES: List[Tuple] = [
         420,
         200,
         "approximate",
-        "paf-iast.edu.pk research centers",
+        "official university website research centers",
         "Mineral resource engineering research.",
     ),
     (
@@ -293,7 +292,7 @@ NODES: List[Tuple] = [
         280,
         240,
         "approximate",
-        "paf-iast.edu.pk research centers",
+        "official university website research centers",
         "Agriculture and food technologies research.",
     ),
     (
@@ -303,7 +302,7 @@ NODES: List[Tuple] = [
         560,
         -80,
         "approximate",
-        "paf-iast.edu.pk / STZA",
+        "official university website / STZA",
         "Technology park and special technology zone.",
     ),
     (
@@ -313,7 +312,7 @@ NODES: List[Tuple] = [
         480,
         -240,
         "approximate",
-        "paf-iast.edu.pk BIC",
+        "official university website BIC",
         "Startup incubation centre.",
     ),
     (
@@ -323,7 +322,7 @@ NODES: List[Tuple] = [
         -120,
         -350,
         "approximate",
-        "Wikipedia / paf-iast.edu.pk campus life",
+        "Wikipedia / official university website campus life",
         "Badminton and volleyball courts.",
     ),
     (
@@ -333,7 +332,7 @@ NODES: List[Tuple] = [
         200,
         -390,
         "approximate",
-        "Wikipedia / paf-iast.edu.pk campus life",
+        "Wikipedia / official university website campus life",
         "Cricket ground.",
     ),
     (
@@ -343,7 +342,7 @@ NODES: List[Tuple] = [
         380,
         -390,
         "approximate",
-        "Wikipedia / paf-iast.edu.pk campus life",
+        "Wikipedia / official university website campus life",
         "Football ground.",
     ),
     (
@@ -353,7 +352,7 @@ NODES: List[Tuple] = [
         520,
         -390,
         "approximate",
-        "Wikipedia / paf-iast.edu.pk campus life",
+        "Wikipedia / official university website campus life",
         "Running track spur in the sports zone.",
     ),
     (
@@ -363,7 +362,7 @@ NODES: List[Tuple] = [
         -70,
         240,
         "approximate",
-        "paf-iast.edu.pk (dining halls)",
+        "official university website (dining halls)",
         "Student dining facility.",
     ),
     (
@@ -373,7 +372,7 @@ NODES: List[Tuple] = [
         140,
         320,
         "approximate",
-        "paf-iast.edu.pk / Wikipedia (hostels)",
+        "official university website / Wikipedia (hostels)",
         "Male student residence.",
     ),
     (
@@ -383,7 +382,7 @@ NODES: List[Tuple] = [
         -140,
         320,
         "approximate",
-        "paf-iast.edu.pk / Wikipedia (hostels)",
+        "official university website / Wikipedia (hostels)",
         "Female student residence.",
     ),
     (
@@ -393,7 +392,7 @@ NODES: List[Tuple] = [
         -240,
         -290,
         "approximate",
-        "STZA PAF-IAST (cafeteria / dining)",
+        "STZA (cafeteria / dining)",
         "Food and beverage outlet.",
     ),
 ]

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "name": "PAF-IAST Haripur Campus (approximate)",
-    "description": "Approximate layout of the Pak-Austria Fachhochschule: Institute of Applied Sciences and Technology (PAF-IAST) campus at Mang, Khanpur Road, Haripur, Khyber Pakhtunkhwa. Positions are indicative, not surveyed.",
+    "name": "University Campus (approximate)",
+    "description": "Approximate layout of the university campus. Positions are indicative, not surveyed.",
     "directed": false,
     "version": "2.0",
     "coordinate_units": "metres_local_tangent_plane",
@@ -10,8 +10,8 @@
     "projection": "x = easting (m), y = northing (m) from the reference point; latitude/longitude derived with a local tangent plane (110574 m/deg latitude, 92388 m/deg longitude).",
     "accuracy": "Campus-level anchor verified against an independent map source. Building positions are approximate; see each location's 'confidence'.",
     "sources": [
-      "paf-iast.edu.pk (About, Faculties, Research Centers, BIC, ORIC, admissions, news)",
-      "stza.gov.pk/paf-iast/ (Special Technology Zone profile)",
+      "official university website (About, Faculties, Research Centers, BIC, ORIC, admissions, news)",
+      "stza.gov.pk (Special Technology Zone profile)",
       "Wikipedia / HEC institution profile (campus coordinate)",
       "OpenStreetMap via Overpass API (Mang Lake, Mang Road, Khanpur Road)",
       "educatly.com institutional profile (facility list)"
@@ -25,11 +25,11 @@
       "category": "entrance",
       "x": -390.0,
       "y": -120.0,
-      "description": "Primary entrance from Khanpur Road.",
+      "description": "Primary entrance from the main road.",
       "latitude": 33.9076204,
       "longitude": 72.9133509,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk address (Khanpur Road, Mang)",
+      "source": "official university website address (Khanpur Road, Mang)",
       "walkable": true
     },
     {
@@ -42,7 +42,7 @@
       "latitude": 33.9066255,
       "longitude": 72.9140003,
       "confidence": "approximate",
-      "source": "STZA PAF-IAST zone page (parking facilities)",
+      "source": "STZA zone page (parking facilities)",
       "walkable": true
     },
     {
@@ -55,7 +55,7 @@
       "latitude": 33.9084343,
       "longitude": 72.9137838,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk admissions page (transport contact)",
+      "source": "official university website admissions page (transport contact)",
       "walkable": true
     },
     {
@@ -68,7 +68,7 @@
       "latitude": 33.9077108,
       "longitude": 72.914758,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk BIC contact (Admin Block, Mang Haripur)",
+      "source": "official university website BIC contact (Admin Block, Mang Haripur)",
       "walkable": true
     },
     {
@@ -81,7 +81,7 @@
       "latitude": 33.9088865,
       "longitude": 72.9145415,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk admissions office",
+      "source": "official university website admissions office",
       "walkable": true
     },
     {
@@ -94,7 +94,7 @@
       "latitude": 33.9074395,
       "longitude": 72.9156239,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk (smart classrooms)",
+      "source": "official university website (smart classrooms)",
       "walkable": true
     },
     {
@@ -107,7 +107,7 @@
       "latitude": 33.9063542,
       "longitude": 72.9160568,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk faculties",
+      "source": "official university website faculties",
       "walkable": true
     },
     {
@@ -120,7 +120,7 @@
       "latitude": 33.9083439,
       "longitude": 72.9162733,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk faculties",
+      "source": "official university website faculties",
       "walkable": true
     },
     {
@@ -133,7 +133,7 @@
       "latitude": 33.9097004,
       "longitude": 72.9157321,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk faculties",
+      "source": "official university website faculties",
       "walkable": true
     },
     {
@@ -146,7 +146,7 @@
       "latitude": 33.9092482,
       "longitude": 72.9172475,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk faculties",
+      "source": "official university website faculties",
       "walkable": true
     },
     {
@@ -159,7 +159,7 @@
       "latitude": 33.9076204,
       "longitude": 72.9169228,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk / Wikipedia (library with group cubicles)",
+      "source": "official university website / Wikipedia (library with group cubicles)",
       "walkable": true
     },
     {
@@ -172,7 +172,7 @@
       "latitude": 33.9055403,
       "longitude": 72.9180052,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk / Wikipedia (auditoriums)",
+      "source": "official university website / Wikipedia (auditoriums)",
       "walkable": true
     },
     {
@@ -185,7 +185,7 @@
       "latitude": 33.9108761,
       "longitude": 72.9182216,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk news (Data Center and HPC facility)",
+      "source": "official university website news (Data Center and HPC facility)",
       "walkable": true
     },
     {
@@ -198,7 +198,7 @@
       "latitude": 33.9071501,
       "longitude": 72.9189468,
       "confidence": "verified",
-      "source": "OSM 'Mang Lake' 33.90715, 72.91894; paf-iast.edu.pk ('natural lake in the middle of the campus')",
+      "source": "OSM 'Mang Lake' 33.90715, 72.91894; official university website ('natural lake in the middle of the campus')",
       "walkable": false
     },
     {
@@ -211,7 +211,7 @@
       "latitude": 33.9090673,
       "longitude": 72.92017,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk research centers",
+      "source": "official university website research centers",
       "walkable": true
     },
     {
@@ -224,7 +224,7 @@
       "latitude": 33.9079821,
       "longitude": 72.9208194,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk ORIC",
+      "source": "official university website ORIC",
       "walkable": true
     },
     {
@@ -237,7 +237,7 @@
       "latitude": 33.9092482,
       "longitude": 72.9219018,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk COETRE",
+      "source": "official university website COETRE",
       "walkable": true
     },
     {
@@ -250,7 +250,7 @@
       "latitude": 33.9105143,
       "longitude": 72.9221183,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk research centers",
+      "source": "official university website research centers",
       "walkable": true
     },
     {
@@ -263,7 +263,7 @@
       "latitude": 33.9108761,
       "longitude": 72.9206029,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk research centers",
+      "source": "official university website research centers",
       "walkable": true
     },
     {
@@ -276,7 +276,7 @@
       "latitude": 33.9079821,
       "longitude": 72.9236336,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk / STZA",
+      "source": "official university website / STZA",
       "walkable": true
     },
     {
@@ -289,7 +289,7 @@
       "latitude": 33.9065351,
       "longitude": 72.9227677,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk BIC",
+      "source": "official university website BIC",
       "walkable": true
     },
     {
@@ -302,7 +302,7 @@
       "latitude": 33.9055403,
       "longitude": 72.9162733,
       "confidence": "approximate",
-      "source": "Wikipedia / paf-iast.edu.pk campus life",
+      "source": "Wikipedia / official university website campus life",
       "walkable": true
     },
     {
@@ -315,7 +315,7 @@
       "latitude": 33.9051786,
       "longitude": 72.919737,
       "confidence": "approximate",
-      "source": "Wikipedia / paf-iast.edu.pk campus life",
+      "source": "Wikipedia / official university website campus life",
       "walkable": true
     },
     {
@@ -328,7 +328,7 @@
       "latitude": 33.9051786,
       "longitude": 72.9216853,
       "confidence": "approximate",
-      "source": "Wikipedia / paf-iast.edu.pk campus life",
+      "source": "Wikipedia / official university website campus life",
       "walkable": true
     },
     {
@@ -341,7 +341,7 @@
       "latitude": 33.9051786,
       "longitude": 72.9232007,
       "confidence": "approximate",
-      "source": "Wikipedia / paf-iast.edu.pk campus life",
+      "source": "Wikipedia / official university website campus life",
       "walkable": true
     },
     {
@@ -354,7 +354,7 @@
       "latitude": 33.9108761,
       "longitude": 72.9168145,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk (dining halls)",
+      "source": "official university website (dining halls)",
       "walkable": true
     },
     {
@@ -367,7 +367,7 @@
       "latitude": 33.9115996,
       "longitude": 72.9190876,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk / Wikipedia (hostels)",
+      "source": "official university website / Wikipedia (hostels)",
       "walkable": true
     },
     {
@@ -380,7 +380,7 @@
       "latitude": 33.9115996,
       "longitude": 72.9160568,
       "confidence": "approximate",
-      "source": "paf-iast.edu.pk / Wikipedia (hostels)",
+      "source": "official university website / Wikipedia (hostels)",
       "walkable": true
     },
     {
@@ -393,7 +393,7 @@
       "latitude": 33.9060829,
       "longitude": 72.9149744,
       "confidence": "approximate",
-      "source": "STZA PAF-IAST (cafeteria / dining)",
+      "source": "STZA (cafeteria / dining)",
       "walkable": true
     }
   ],

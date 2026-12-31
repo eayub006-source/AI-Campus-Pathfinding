@@ -1,4 +1,4 @@
-"""PAF-IAST dataset tests: provenance, landmark handling, and routing.
+"""campus dataset tests: provenance, landmark handling, and routing.
 
 These tests pin the approved dataset contract:
 
@@ -26,7 +26,7 @@ def test_dataset_counts_and_meta(real_map):
     assert real_map.location_count == 29
     assert real_map.connection_count == 43
     assert len(real_map.walkable_location_ids()) == 28
-    assert "PAF-IAST" in real_map.meta["name"]
+    assert "Campus" in real_map.meta["name"]
     assert "approximate" in real_map.meta["name"]
     assert real_map.meta["coordinate_units"] == "metres_local_tangent_plane"
     assert real_map.meta["directed"] is False

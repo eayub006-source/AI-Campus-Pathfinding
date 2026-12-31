@@ -1,4 +1,4 @@
-# PAF-IAST Campus Data
+# Campus Data
 
 **Dataset:** `data/campus_map.json` (schema version 2.0)
 **Generator/validator:** `tools/build_campus_map.py`
@@ -8,10 +8,8 @@
 
 ## 1. What this dataset is
 
-`data/campus_map.json` models the Pak-Austria Fachhochschule: Institute of
-Applied Sciences and Technology (PAF-IAST) campus at Mang, Khanpur Road,
-Haripur, Khyber Pakhtunkhwa, as an undirected weighted graph for the
-pathfinding coursework app.
+`data/campus_map.json` models the university campus as an undirected weighted
+graph for the pathfinding coursework app.
 
 | Item | Count |
 | --- | --- |
@@ -33,7 +31,7 @@ movement (see §4).
 ## 2. Confidence model — read this before trusting a coordinate
 
 No public source publishes building-level coordinates or a walkable-path map
-for PAF-IAST (OpenStreetMap has no campus building footprints for this site).
+for this campus (OpenStreetMap has no campus building footprints for this site).
 The dataset therefore carries explicit provenance instead of pretending to be
 surveyed:
 
@@ -126,7 +124,7 @@ source of truth), then:
 ```bash
 python tools/build_campus_map.py            # regenerate data/campus_map.json
 python tools/build_campus_map.py --check    # validate only, write nothing
-python -m pytest tests/test_paf_iast_dataset.py -q
+python -m pytest tests/test_campus_dataset.py -q
 ```
 
 Do not hand-edit `data/campus_map.json` for structural changes — regeneration
@@ -137,12 +135,12 @@ would overwrite them and bypass the clearance/connectivity checks.
 Cited per-location in the dataset (`source` fields) and in
 `tools/build_campus_map.py`:
 
-- paf-iast.edu.pk — About, Faculties, Research Centers, BIC, ORIC,
+- official university website — About, Faculties, Research Centers, BIC, ORIC,
   admissions, news and campus-life pages (facility existence).
-- stza.gov.pk PAF-IAST profile — Special Technology Zone, parking, cafeteria.
+- stza.gov.pk profile — Special Technology Zone, parking, cafeteria.
 - Wikipedia / HEC institution profile — campus anchor coordinate.
 - OpenStreetMap via the Overpass API — Mang Lake position, Mang Road /
-  Khanpur Road access (OSM has no PAF-IAST building footprints).
+  Khanpur Road access (OSM has no campus building footprints).
 
 ## 8. Known limitations
 

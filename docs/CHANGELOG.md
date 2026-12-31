@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   notice under each map, the footer, or the "Normal" status. Accuracy limits are
   in About & Documentation; sources stay in the dataset and
   `docs/CAMPUS_DATA.md`.
+- The dataset, README, and docs no longer name the institution. Coordinates,
+  connections, and costs are unchanged.
 
 ### Added (navigation and branding)
 - Explore Campus: look up a place and start a route to or from it.
@@ -271,9 +273,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tests: `test_route_history.py`, `test_analytics.py`,
   `test_result_adapter.py`, plus AppTest coverage (113 total).
 
-### Changed (PAF-IAST campus dataset — `feature/paf-iast-campus`)
+### Changed (campus dataset)
 - Replaced the simulated 15-location/27-connection sample dataset with an
-  approximate PAF-IAST Haripur dataset: **29 locations, 43 connections**
+  approximate campus dataset: **29 locations, 43 connections**
   (28 walkable + Campus Lake landmark; 39 routable connections). `main` was
   not modified for this work.
 - `core/models.py` / `core/campus_map.py`: locations gain `latitude`,
@@ -293,8 +295,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Overview/Campus Map/Route Planner/Environment Simulator, and a rewritten
   About page. Route Planner, Environment Simulator, Algorithm Lab, Route
   History, and Analytics all work unchanged against the new dataset.
-- Tests updated from the old sample IDs/costs to PAF-IAST IDs, plus new
-  `tests/test_paf_iast_dataset.py` (counts/provenance, landmark non-routing,
+- Tests updated from the old sample IDs/costs to the new campus IDs, plus new
+  `tests/test_campus_dataset.py` (counts/provenance, landmark non-routing,
   multi-location Dijkstra=A* agreement, unreachable leaf). Suite: **132 passed**.
 - Docs: new `docs/CAMPUS_DATA.md`; README, ARCHITECTURE, DEVELOPMENT,
   ALGORITHMS, and INTERFACES updated for the new schema and confidence model.
@@ -322,4 +324,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | 8 | Algorithm comparison & visualization (algorithm workstream) | Complete (merged via PR #5 / PR #6) |
 | 9 | Analytics & Route History | Complete |
 | 10 | UI refinement, documentation & final testing | Complete |
-| 11 | PAF-IAST approximate campus dataset | Complete (merged via PR #2) |
+| 11 | Approximate campus dataset | Complete (merged via PR #2) |

@@ -1,7 +1,7 @@
 # Algorithms
 
 **Project:** AI Campus Pathfinding
-**Last updated:** PAF-IAST dataset branch — heuristic admissibility re-verified on the 29-location dataset
+**Last updated:** campus dataset branch — heuristic admissibility re-verified on the 29-location dataset
 
 This document is the reference for the viva. It describes each algorithm,
 pseudocode, complexity, assumptions, and the exact heuristic used by A\*.
@@ -137,8 +137,8 @@ the straight-line (Euclidean) distance between them, because every edge cost is
 defined as the Euclidean distance between its endpoints multiplied by a detour
 factor ≥ 1.0 (`tools/build_campus_map.py` validates this for every edge). With
 `heuristic_scale = 1.0`, `h(n)` never overestimates the true remaining cost,
-so A\* returns the same minimum cost as Dijkstra on the PAF-IAST dataset
-(verified by `tests/test_astar.py` and `tests/test_paf_iast_dataset.py`). If a
+so A\* returns the same minimum cost as Dijkstra on the campus dataset
+(verified by `tests/test_astar.py` and `tests/test_campus_dataset.py`). If a
 scale > 1.0 is used, A\* is **no longer guaranteed optimal**, and this is
 reported to the user.
 
